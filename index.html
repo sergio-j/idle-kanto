@@ -2747,8 +2747,8 @@ function abrirFicha(uid) {
 }
 </script>
 <script>
-// Mercado entre aparelhos. Com um código de turma, os anúncios ficam no banco online (Firebase,
-// regras em regras-firebase.json); sem código, no servidor do PC (celular.ps1), só dentro de casa.
+// Mercado entre aparelhos. Os anúncios ficam no banco online (Firebase, numa sala geral ou privada;
+// regras em regras-firebase.json). O mercado antigo, do servidor do PC (celular.ps1), só devolve o que ficou lá.
 // O que está anunciado sai do seu inventário; pedidos sem resposta são repetidos até confirmar.
 const BANCO = 'https://idle-kanto-default-rtdb.firebaseio.com';
 const SERVIDOR_DE_CASA = /^(localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
@@ -2769,8 +2769,8 @@ function lerAparelho() {
 
 const aparelho = lerAparelho();
 const guardarAparelho = () => localStorage.setItem('idle-kanto-aparelho', JSON.stringify(aparelho));
-const turmaAtual = () => aparelho.turma ?? '';
-const mercadoLigado = () => !!turmaAtual() || SERVIDOR_DE_CASA;
+const SALA_GERAL = 'kantogeral'; // onde todo mundo entra sem digitar nada
+const turmaAtual = () => aparelho.sala || SALA_GERAL;
 let anuncios = [];
 let erroMercado = '';
 let sincronizando = false;
@@ -2903,23 +2903,20 @@ async function sincronizar() {
   try {
     // um pedido que falha (de um mercado fora de alcance) não segura os outros
     for (const pedido of [...estado.pendentes]) await resolverPendente(pedido).catch(() => {});
-    if (mercadoLigado()) {
-      const recebidos = (await chamar(null, turma)).anuncios.filter(anuncioValido);
-      if (turma === turmaAtual()) anuncios = recebidos;
-      for (const a of recebidos.filter((x) => x.vendedor === aparelho.id && x.situacao === 'vendido')) {
-        if (!estado.recebidos[a.id]) {
-          estado.recebidos[a.id] = true;
-          estado.dinheiro += a.preco;
-          salvar();
-          avisar(`Vendido no mercado: ${descricao(a)} por ${dinheiro(a.preco)}.`);
-        }
-        await chamar({ acao: 'receber', id: a.id, aparelho: aparelho.id }, turma);
+    const recebidos = (await chamar(null, turma)).anuncios.filter(anuncioValido);
+    if (turma === turmaAtual()) anuncios = recebidos;
+    for (const a of recebidos.filter((x) => x.vendedor === aparelho.id && x.situacao === 'vendido')) {
+      if (!estado.recebidos[a.id]) {
+        estado.recebidos[a.id] = true;
+        estado.dinheiro += a.preco;
+        salvar();
+        avisar(`Vendido no mercado: ${descricao(a)} por ${dinheiro(a.preco)}.`);
       }
+      await chamar({ acao: 'receber', id: a.id, aparelho: aparelho.id }, turma);
     }
     erroMercado = '';
   } catch (erro) {
-    if (!turma) erroMercado = 'Sem conexão com o PC. Confira se o servidor está ligado e se o aparelho está no mesmo Wi-Fi.';
-    else if (erro.message === 'recusado') erroMercado = 'O banco recusou o acesso. Confira se as regras foram publicadas no Firebase.';
+    if (erro.message === 'recusado') erroMercado = 'O banco recusou o acesso. Confira se as regras foram publicadas no Firebase.';
     else erroMercado = 'Sem conexão com o mercado online. Confira a internet.';
   }
   sincronizando = false;
@@ -2941,9 +2938,6 @@ function descricao(a) {
 // ---------- anunciar ----------
 
 function janelaDeAnuncio(html, campos, aoAnunciar) {
-  if (!mercadoLigado()) {
-    return janela('<p>Para anunciar, primeiro entre numa turma na aba Mercado.</p>', [['Ok']]);
-  }
   const entradas = campos.map(([rotulo, valor, max]) =>
     `<label>${rotulo}<input type="number" min="1" max="${max}" value="${valor}"></label>`).join('');
   janela(`${html}<div class="controles">${entradas}</div>`, [
@@ -2990,8 +2984,9 @@ function abrirAnuncioDeDoces(familiaId) {
 
 // ---------- aba ----------
 
-function entrarNaTurma(codigo) {
-  aparelho.turma = codigo;
+// vazio volta para a sala geral
+function entrarNaSala(codigo) {
+  aparelho.sala = codigo;
   guardarAparelho();
   anuncios = [];
   erroMercado = '';
@@ -2999,33 +2994,64 @@ function entrarNaTurma(codigo) {
   mudou();
 }
 
-// o código da turma é o que separa o seu mercado do de estranhos
-function secaoDaTurma() {
-  const secao = el('div');
-  if (turmaAtual()) {
+let salaAberta = false;
+
+// todo mundo começa na sala geral; quem quiser algo só dos amigos combina um código
+function secaoDaSala() {
+  if (aparelho.sala) {
+    const secao = el('div');
     const texto = el('p');
-    texto.append('Turma: ', el('b'));
-    texto.lastChild.textContent = turmaAtual();
-    secao.append(texto, botao('Sair da turma', () => perguntar(
-      '<p>Sair da turma? Seus anúncios continuam lá e voltam quando você entrar de novo.</p>',
-      () => entrarNaTurma(''),
+    texto.append('Sala privada: ', el('b'));
+    texto.lastChild.textContent = aparelho.sala;
+    secao.append(texto, botao('Voltar para a sala geral', () => perguntar(
+      '<p>Voltar para a sala geral? Seus anúncios continuam na sala privada até você entrar nela de novo.</p>',
+      () => entrarNaSala(''),
     )));
     return secao;
   }
-  const rotulo = el('label', null, 'Código da turma (8 letras ou números, ou mais)');
+  const secao = el('details', null, '<summary>Sala: geral (todo mundo)</summary>');
+  secao.open = salaAberta;
+  secao.ontoggle = () => { salaAberta = secao.open; };
+  const rotulo = el('label', null, 'Sala só dos amigos: código com 8 letras ou números, ou mais');
   const campo = el('input');
   campo.type = 'text';
   campo.maxLength = 32;
   campo.autocapitalize = 'off';
   rotulo.append(campo);
-  secao.append(rotulo, botao('Entrar na turma', () => {
+  secao.append(rotulo, botao('Entrar na sala privada', () => {
     const codigo = campo.value.toLowerCase().replace(/[^a-z0-9]/g, '');
     campo.blur();
     if (codigo.length < 8) return janela('<p>Use pelo menos 8 letras ou números.</p>', [['Ok']]);
-    entrarNaTurma(codigo);
+    entrarNaSala(codigo);
   }, 'comprar'));
   return secao;
 }
+
+// Quem anunciou no mercado antigo (o do servidor de casa) recebe de volta o que ficou lá
+async function resgatarDoMercadoDeCasa() {
+  if (!SERVIDOR_DE_CASA) return;
+  const meus = (await chamarCasa()).anuncios.filter(anuncioValido).filter((a) => a.vendedor === aparelho.id);
+  for (const a of meus) {
+    if (estado.pendentes.some((x) => x.anuncio.id === a.id)) continue;
+    if (a.situacao !== 'vendido') {
+      estado.pendentes.push({ acao: 'cancelar', anuncio: a, turma: '' });
+      continue;
+    }
+    if (!estado.recebidos[a.id]) {
+      estado.recebidos[a.id] = true;
+      estado.dinheiro += a.preco;
+      avisar(`Vendido no mercado: ${descricao(a)} por ${dinheiro(a.preco)}.`);
+    }
+    await chamarCasa({ acao: 'receber', id: a.id, aparelho: aparelho.id });
+  }
+  if (meus.length) {
+    avisar('O que estava no mercado antigo, o de casa, voltou para você.');
+    salvar();
+    sincronizar();
+  }
+}
+// espera o save carregar
+setTimeout(() => resgatarDoMercadoDeCasa().catch(() => {}), 1500);
 
 const nomeDoVendedor = (a) => String(a.nome || 'Sem nome').slice(0, 20);
 
@@ -3046,17 +3072,12 @@ function linhaDeAnuncio(a, comVendedor, acao) {
 }
 
 function abaMercado(aba) {
-  if (!mercadoLigado()) {
-    aba.append(el('p', null, 'Entre numa turma para trocar com os amigos pela internet. Todos precisam usar o <b>mesmo código</b>.'),
-      secaoDaTurma());
-    return;
-  }
   if (Date.now() - ultimaSincronia > 3000) sincronizar();
 
   const nome = el('p');
   nome.append('Você aparece como ', el('b'), ' ', botao('Trocar nickname', pedirApelido));
   nome.querySelector('b').textContent = estado.apelido || aparelho.nome;
-  aba.append(secaoDaTurma(), nome);
+  aba.append(secaoDaSala(), nome);
   if (erroMercado) aba.append(el('p', 'alerta', erroMercado));
   if (estado.pendentes.length) aba.append(el('p', null, `${estado.pendentes.length} pedido(s) aguardando resposta.`));
   aba.append(el('p', null, 'Para anunciar: aba Pokémon, toque no Pokémon (ou abra "Doces").'));
@@ -3097,13 +3118,12 @@ function abaMercado(aba) {
 }
 
 // De tempos em tempos: com a aba aberta, rápido; fechada, só se houver algo seu esperando.
-// O plano gratuito do banco tem limite de tráfego, por isso o online consulta menos.
+// O plano gratuito do banco tem limite de tráfego, por isso não consulta a toda hora.
 setInterval(() => {
-  const online = !!turmaAtual();
   const esperandoAlgo = estado.pendentes.length || anuncios.some((a) => a.vendedor === aparelho.id);
   let intervalo = null;
-  if (abaAtual === 'mercado') intervalo = online ? 6000 : 4000;
-  else if (esperandoAlgo || !ultimaSincronia) intervalo = online ? 60000 : 15000;
+  if (abaAtual === 'mercado') intervalo = 6000;
+  else if (esperandoAlgo || !ultimaSincronia) intervalo = 60000;
   if (intervalo && Date.now() - ultimaSincronia > intervalo) sincronizar();
 }, 2000);
 </script>
@@ -3149,7 +3169,7 @@ async function publicarNoChat(turma, tipo, texto) {
 
 async function lerChat() {
   const turma = turmaAtual();
-  if (!turma || lendoChat) return;
+  if (lendoChat) return;
   lendoChat = true;
   ultimaLeitura = Date.now();
   try {
@@ -3235,7 +3255,7 @@ function comemorar(texto) {
 aoCapturarShiny = (p) => {
   const frase = `capturou um ${ESPECIES[p.id].nome} shiny (IV ${ivPct(p)}%)! Parabéns!!`;
   comemorar(`${estado.apelido || 'Você'} ${frase}`);
-  if (turmaAtual()) publicarNoChat(turmaAtual(), 'shiny', frase).catch(() => {});
+  publicarNoChat(turmaAtual(), 'shiny', frase).catch(() => {});
 };
 
 // shiny dos outros que você ainda não viu (de até um dia atrás)
@@ -3251,16 +3271,11 @@ function comemorarDosOutros(lista) {
 
 // chamado pelo mercado quando uma compra dá certo
 function anunciarVendaNoChat(turma, anuncio) {
-  if (!turma) return;
   publicarNoChat(turma, 'venda', `comprou ${descricao(anuncio)} de ${nomeDoVendedor(anuncio)} por ${dinheiro(anuncio.preco)}`)
     .catch(() => {});
 }
 
 function abaChat(aba) {
-  if (!turmaAtual()) {
-    aba.append(el('p', null, 'Entre numa turma para conversar. Todos precisam usar o <b>mesmo código</b>.'), secaoDaTurma());
-    return;
-  }
   if (turmaDasMensagens !== turmaAtual()) mensagens = [];
   const lista = el('div');
   lista.id = 'chat-lista';
@@ -3284,7 +3299,7 @@ function abaChat(aba) {
 
 // com o chat aberto, confere a cada poucos segundos; fechado, uma vez por minuto
 setInterval(() => {
-  if (turmaAtual() && Date.now() - ultimaLeitura > (abaAtual === 'chat' ? 4000 : 60000)) lerChat();
+  if (Date.now() - ultimaLeitura > (abaAtual === 'chat' ? 4000 : 60000)) lerChat();
 }, 2000);
 
 // ---------- ranking de shiny ----------
@@ -3298,7 +3313,7 @@ const urlDoRanking = (turma, id = '') => `${BANCO}/salas/${turma}/ranking${id ? 
 
 async function publicarNoRanking() {
   const turma = turmaAtual();
-  if (!turma || !ativo()) return;
+  if (!ativo()) return;
   const registro = { nome: meuNome(), shiny: estado.shinyPegos };
   const marca = `${turma}|${registro.nome}|${registro.shiny}`;
   if (marca === publicado) return;
@@ -3323,7 +3338,6 @@ function montarRanking(dados) {
 
 async function lerRanking() {
   const turma = turmaAtual();
-  if (!turma) return;
   ultimoRanking = Date.now();
   try {
     await publicarNoRanking();
@@ -3355,10 +3369,6 @@ function desenharRanking() {
 
 function abaRanking(aba) {
   aba.append(el('h4', null, 'Ranking de shiny'), el('p', null, `Você já capturou <b>${estado.shinyPegos}</b>.`));
-  if (!turmaAtual()) {
-    aba.append(el('p', null, 'Entre numa turma para disputar com os amigos.'), secaoDaTurma());
-    return;
-  }
   const lista = el('div');
   lista.id = 'ranking-lista';
   const erro = el('p', 'alerta');
@@ -3370,7 +3380,6 @@ function abaRanking(aba) {
 
 // com a aba aberta atualiza a lista; fechada, só manda o seu número quando ele muda
 setInterval(() => {
-  if (!turmaAtual()) return;
   if (abaAtual === 'ranking' && Date.now() - ultimoRanking > 10000) lerRanking();
   else publicarNoRanking().catch(() => {});
 }, 15000);
