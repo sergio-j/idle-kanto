@@ -1,0 +1,3464 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#306850">
+<title>Meu Idle de Kanto</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 8px; background: #306850; color: #303030;
+  font: 15px 'DotGothic16', 'Courier New', monospace; /* pixelada, mas com 2 e 5 bem diferentes */
+}
+.caixa {
+  background: #f8f8f0; border: 3px solid #404850; border-radius: 8px;
+  box-shadow: inset 0 0 0 2px #78a8c8; padding: 8px 10px;
+}
+header { display: flex; gap: 14px; max-width: 1100px; margin: 0 auto 8px; white-space: nowrap; }
+header strong { margin-right: auto; overflow: hidden; text-overflow: ellipsis; }
+main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap: 10px; max-width: 1100px; margin: auto; }
+section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+#mapa {
+  width: 100%; aspect-ratio: 3 / 2; display: block; image-rendering: pixelated;
+  border: 3px solid #404850; border-radius: 8px; background: #98d868; touch-action: manipulation; cursor: pointer;
+}
+#xp { height: 6px; background: #505860; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+#xp i { display: block; height: 100%; width: 0; background: #48a8f0; }
+#registro { height: 180px; overflow-y: auto; line-height: 1.4; font-size: 15px; }
+
+select, button, textarea { font: inherit; color: inherit; }
+button {
+  background: #f8f8f0; border: 3px solid #404850; border-radius: 6px; padding: 6px 10px; cursor: pointer;
+}
+button:disabled { opacity: .45; cursor: default; }
+@media (hover: hover) { button:hover:not(:disabled) { background: #f8e8a0; } }
+nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+nav button { padding: 8px 2px; }
+button.on, nav button.on { background: #f8d860; }
+#time { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+#time button { padding: 2px; min-width: 0; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+#time img { width: 44px; height: 44px; image-rendering: pixelated; }
+#time div { width: 90%; height: 5px; background: #505860; border-radius: 3px; overflow: hidden; }
+#time i { display: block; height: 100%; width: 0; background: #58d080; }
+#time .desmaiado img { filter: grayscale(1); opacity: .5; }
+.carta.marcado { background: #f8b0a0; border-color: #c03020; }
+button.vender { background: #f8b0a0; }
+button.evoluir { background: #d8c0f8; }
+.alerta { color: #c03020; font-weight: 700; }
+.forte { color: #208030; font-weight: 700; }
+.fraco { color: #c03020; font-weight: 700; }
+.perigo { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #c03020; color: #fff; font: bold 10px/12px Arial, sans-serif; text-align: center; vertical-align: 1px; }
+/* triangulos lisos (os da fonte pixelada ficam serrilhados); pegam a cor do texto */
+.seta { display: inline-block; width: 11px; height: 9px; background: currentColor; vertical-align: 0; }
+.seta.cima { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.seta.baixo { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px; border: 2px solid #404850; border-radius: 4px; }
+#aviso { z-index: 10; }
+.anuncio { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.anuncio img { width: 56px; height: 56px; image-rendering: pixelated; }
+.anuncio span { margin-right: auto; }
+#aba { height: calc(100vh - 106px); min-height: 380px; overflow-y: auto; }
+
+.controles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+label { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-width: 0; }
+label.marca { flex-direction: row; justify-content: flex-start; align-items: center; gap: 8px; padding: 4px 0; }
+select { width: 100%; padding: 4px; }
+.linha { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0; }
+
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 6px; }
+.carta { display: flex; flex-direction: column; align-items: center; padding: 3px; font-size: 13px; line-height: 1.25; }
+.carta img { width: 64px; height: 64px; image-rendering: pixelated; }
+.carta.ativo { background: #c8f0b0; }
+.carta.oculto img { filter: brightness(0); opacity: .35; }
+.carta.bloqueada { opacity: .5; }
+input[type=search] { width: 100%; font: inherit; padding: 8px; border: 3px solid #404850; border-radius: 6px; }
+details { margin-bottom: 8px; }
+summary { cursor: pointer; padding: 6px 0; font-weight: 700; }
+h4 { margin: 12px 0 6px; }
+.item { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.item span { margin-right: auto; }
+.item img { width: 30px; height: 30px; image-rendering: pixelated; }
+textarea { width: 100%; height: 170px; }
+
+.modal { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 12px; background: #0009; }
+.modal .caixa { width: min(340px, 100%); max-height: 100%; overflow-y: auto; text-align: center; }
+#ficha img { width: 128px; height: 128px; image-rendering: pixelated; }
+#ficha h3, #ficha p { margin: 6px 0; }
+.iv { display: grid; grid-template-columns: 64px 1fr 24px; align-items: center; gap: 6px; text-align: left; }
+.iv div { height: 10px; background: #d0d0c8; border-radius: 5px; overflow: hidden; }
+.iv i { display: block; height: 100%; background: #f09030; }
+.hidden { display: none !important; }
+
+/* codex */
+nav button.premio { background: #f8a040; font-weight: 700; }
+.codex { border: 3px solid #404850; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
+.codex.pronto { background: #f8e8a0; }
+.codex p { margin: 5px 0; }
+.codex-topo { display: flex; align-items: center; gap: 8px; }
+.codex-topo b { margin-left: auto; }
+.tipo { min-width: 82px; padding: 1px 8px; border: 2px solid #404850; border-radius: 4px; text-align: center; text-transform: capitalize; }
+.codex-barra { height: 10px; margin-top: 5px; background: #d0d0c8; border-radius: 5px; overflow: hidden; }
+.codex-barra i { display: block; height: 100%; }
+
+/* confirmação de compra */
+#aviso img.grande { width: 72px; height: 72px; image-rendering: pixelated; }
+#aviso h3 { margin: 4px 0 10px; }
+.recibo { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 4px 12px; text-align: left; }
+.recibo b { text-align: right; }
+button.comprar { background: #c8f0b0; font-weight: 700; }
+
+/* aba Pokémon: o time separado dos guardados */
+.grade-time { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.grade-time .carta { min-height: 132px; justify-content: center; }
+.carta.vaga { border-style: dashed; opacity: .75; }
+.carta.vaga b { font-size: 30px; }
+.carta.escolhida { box-shadow: 0 0 0 3px #f0a020; }
+.escolha { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px; background: #f8e8a0; border: 3px solid #404850; border-radius: 6px; }
+.escolha span { margin-right: auto; }
+
+/* celular */
+@media (max-width: 760px) {
+  body { padding: 4px; font-size: 14px; }
+  header { gap: 8px; margin-bottom: 4px; padding: 5px 8px; }
+  main { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  #registro { height: 110px; font-size: 14px; }
+  #time button { height: 54px; }
+  #time img { width: 38px; height: 38px; }
+  #aba { height: auto; min-height: 260px; overflow: visible; }
+  .grade { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+}
+</style>
+</head>
+<body>
+<header class="caixa">
+  <strong>Idle de Kanto</strong>
+  <span>₽ <b id="dinheiro">0</b></span>
+  <span>◓ <b id="bolas">0</b></span>
+  <span>Dex <b id="dex-total">0</b>/151</span>
+</header>
+
+<main>
+  <section id="jogo">
+    <canvas id="mapa" width="720" height="480"></canvas>
+    <div id="time"></div>
+    <div class="caixa">
+      <div id="parceiro"></div>
+      <div id="xp"><i></i></div>
+    </div>
+    <div id="registro" class="caixa"></div>
+  </section>
+
+  <section id="lado">
+    <nav>
+      <button type="button" data-aba="hunt" class="on">Hunt</button>
+      <button type="button" data-aba="caixa">Pokémon</button>
+      <button type="button" data-aba="dex">Dex</button>
+      <button type="button" data-aba="codex">Codex</button>
+      <button type="button" data-aba="loja">Loja</button>
+      <button type="button" data-aba="mercado">Mercado</button>
+      <button type="button" data-aba="save">Save</button>
+    </nav>
+    <div id="aba" class="caixa"></div>
+  </section>
+</main>
+
+<div id="inicio" class="modal hidden">
+  <div class="caixa">
+    <p>Escolha o seu primeiro Pokémon:</p>
+    <div id="iniciais" class="linha"></div>
+  </div>
+</div>
+<div id="ficha" class="modal hidden"><div class="caixa"></div></div>
+<div id="aviso" class="modal hidden"><div class="caixa"></div></div>
+
+<script>
+try { localStorage.setItem('teste', '1'); localStorage.removeItem('teste'); } catch {
+  const guardado = {};
+  Object.defineProperty(window, 'localStorage', { value: {
+    getItem: (k) => guardado[k] ?? null,
+    setItem: (k, v) => { guardado[k] = String(v); },
+    removeItem: (k) => { delete guardado[k]; },
+  } });
+  addEventListener('load', () => alert('Aberto assim, o jogo nÃ£o consegue salvar. Antes de fechar, copie o texto da aba Save.'));
+}
+</script>
+<script>
+// nome,tipos,taxa de captura (3-255),soma dos status base — na ordem da Pokédex
+const LINHAS = `
+Bulbasaur,grass/poison,45,318
+Ivysaur,grass/poison,45,405
+Venusaur,grass/poison,45,525
+Charmander,fire,45,309
+Charmeleon,fire,45,405
+Charizard,fire/flying,45,534
+Squirtle,water,45,314
+Wartortle,water,45,405
+Blastoise,water,45,530
+Caterpie,bug,255,195
+Metapod,bug,120,205
+Butterfree,bug/flying,45,385
+Weedle,bug/poison,255,195
+Kakuna,bug/poison,120,205
+Beedrill,bug/poison,45,385
+Pidgey,normal/flying,255,251
+Pidgeotto,normal/flying,120,349
+Pidgeot,normal/flying,45,469
+Rattata,normal,255,253
+Raticate,normal,127,413
+Spearow,normal/flying,255,262
+Fearow,normal/flying,90,442
+Ekans,poison,255,288
+Arbok,poison,90,438
+Pikachu,electric,190,300
+Raichu,electric,75,475
+Sandshrew,ground,255,300
+Sandslash,ground,90,450
+Nidoran♀,poison,235,275
+Nidorina,poison,120,365
+Nidoqueen,poison/ground,45,495
+Nidoran♂,poison,235,273
+Nidorino,poison,120,365
+Nidoking,poison/ground,45,495
+Clefairy,normal,150,323
+Clefable,normal,25,473
+Vulpix,fire,190,299
+Ninetales,fire,75,505
+Jigglypuff,normal,170,270
+Wigglytuff,normal,50,425
+Zubat,poison/flying,255,245
+Golbat,poison/flying,90,455
+Oddish,grass/poison,255,320
+Gloom,grass/poison,120,395
+Vileplume,grass/poison,45,480
+Paras,bug/grass,190,285
+Parasect,bug/grass,75,405
+Venonat,bug/poison,190,305
+Venomoth,bug/poison,75,450
+Diglett,ground,255,265
+Dugtrio,ground,50,405
+Meowth,normal,255,290
+Persian,normal,90,440
+Psyduck,water,190,320
+Golduck,water,75,500
+Mankey,fighting,190,305
+Primeape,fighting,75,455
+Growlithe,fire,190,350
+Arcanine,fire,75,555
+Poliwag,water,255,300
+Poliwhirl,water,120,385
+Poliwrath,water/fighting,45,500
+Abra,psychic,200,310
+Kadabra,psychic,100,400
+Alakazam,psychic,50,490
+Machop,fighting,180,305
+Machoke,fighting,90,405
+Machamp,fighting,45,505
+Bellsprout,grass/poison,255,300
+Weepinbell,grass/poison,120,390
+Victreebel,grass/poison,45,480
+Tentacool,water/poison,190,335
+Tentacruel,water/poison,60,515
+Geodude,rock/ground,255,300
+Graveler,rock/ground,120,390
+Golem,rock/ground,45,485
+Ponyta,fire,190,410
+Rapidash,fire,60,500
+Slowpoke,water/psychic,190,315
+Slowbro,water/psychic,75,490
+Magnemite,electric/steel,190,325
+Magneton,electric/steel,60,465
+Farfetch'd,normal/flying,45,352
+Doduo,normal/flying,190,310
+Dodrio,normal/flying,45,460
+Seel,water,190,325
+Dewgong,water/ice,75,475
+Grimer,poison,190,325
+Muk,poison,75,500
+Shellder,water,190,305
+Cloyster,water/ice,60,525
+Gastly,ghost/poison,190,310
+Haunter,ghost/poison,90,405
+Gengar,ghost/poison,45,500
+Onix,rock/ground,45,385
+Drowzee,psychic,190,328
+Hypno,psychic,75,483
+Krabby,water,225,325
+Kingler,water,60,475
+Voltorb,electric,190,330
+Electrode,electric,60,480
+Exeggcute,grass/psychic,90,325
+Exeggutor,grass/psychic,45,520
+Cubone,ground,190,320
+Marowak,ground,75,425
+Hitmonlee,fighting,45,455
+Hitmonchan,fighting,45,455
+Lickitung,normal,45,385
+Koffing,poison,190,340
+Weezing,poison,60,490
+Rhyhorn,ground/rock,120,345
+Rhydon,ground/rock,60,485
+Chansey,normal,30,450
+Tangela,grass,45,435
+Kangaskhan,normal,45,490
+Horsea,water,225,295
+Seadra,water,75,440
+Goldeen,water,225,320
+Seaking,water,60,450
+Staryu,water,225,340
+Starmie,water/psychic,60,520
+Mr. Mime,psychic,45,460
+Scyther,bug/flying,45,500
+Jynx,ice/psychic,45,455
+Electabuzz,electric,45,490
+Magmar,fire,45,495
+Pinsir,bug,45,500
+Tauros,normal,45,490
+Magikarp,water,255,200
+Gyarados,water/flying,45,540
+Lapras,water/ice,45,535
+Ditto,normal,35,288
+Eevee,normal,45,325
+Vaporeon,water,45,525
+Jolteon,electric,45,525
+Flareon,fire,45,525
+Porygon,normal,45,395
+Omanyte,rock/water,45,355
+Omastar,rock/water,45,495
+Kabuto,rock/water,45,355
+Kabutops,rock/water,45,495
+Aerodactyl,rock/flying,45,515
+Snorlax,normal,25,540
+Articuno,ice/flying,3,580
+Zapdos,electric/flying,3,580
+Moltres,fire/flying,3,580
+Dratini,dragon,45,300
+Dragonair,dragon,45,420
+Dragonite,dragon/flying,45,600
+Mewtwo,psychic,3,680
+Mew,psychic,45,600`;
+
+const ESPECIES = [null, ...LINHAS.trim().split('\n').map((linha, i) => {
+  const [nome, tipos, taxa, base] = linha.split(',');
+  return { id: i + 1, nome, tipos: tipos.split('/'), taxa: Number(taxa), base: Number(base) };
+})];
+
+// id: [evolui para, nível]. Eevee vira o primeiro dos três que você ainda não tem.
+const EVOLUCOES = {
+  1: [2, 16], 2: [3, 32], 4: [5, 16], 5: [6, 36], 7: [8, 16], 8: [9, 36],
+  10: [11, 7], 11: [12, 10], 13: [14, 7], 14: [15, 10], 16: [17, 18], 17: [18, 36],
+  19: [20, 20], 21: [22, 20], 23: [24, 22], 25: [26, 30], 27: [28, 22],
+  29: [30, 16], 30: [31, 36], 32: [33, 16], 33: [34, 36], 35: [36, 30], 37: [38, 30],
+  39: [40, 30], 41: [42, 22], 43: [44, 21], 44: [45, 32], 46: [47, 24], 48: [49, 31],
+  50: [51, 26], 52: [53, 28], 54: [55, 33], 56: [57, 28], 58: [59, 34], 60: [61, 25],
+  61: [62, 36], 63: [64, 16], 64: [65, 36], 66: [67, 28], 67: [68, 40], 69: [70, 21],
+  70: [71, 32], 72: [73, 30], 74: [75, 25], 75: [76, 36], 77: [78, 40], 79: [80, 37],
+  81: [82, 30], 84: [85, 31], 86: [87, 34], 88: [89, 38], 90: [91, 34], 92: [93, 25],
+  93: [94, 38], 96: [97, 26], 98: [99, 28], 100: [101, 30], 102: [103, 34],
+  104: [105, 28], 109: [110, 35], 111: [112, 42], 116: [117, 32], 118: [119, 33],
+  120: [121, 34], 129: [130, 20], 133: [[134, 135, 136], 30], 138: [139, 40],
+  140: [141, 40], 147: [148, 30], 148: [149, 55],
+};
+
+// as áreas liberam quando um Pokémon seu alcança, lutando, o primeiro nível da área
+const ROTAS = [
+  { nome: 'Rota 1', niveis: [1, 3], ids: [16, 19, 10, 13] },
+  { nome: 'Floresta de Viridian', niveis: [6, 9], ids: [10, 11, 13, 14, 25, 21, 16, 29, 32] },
+  { nome: 'Monte Lua', niveis: [10, 14], ids: [41, 74, 46, 35, 39, 27, 23, 95] },
+  { nome: 'Cerulean', niveis: [15, 20], ids: [43, 69, 60, 54, 118, 129, 63, 52, 56, 1, 4, 7] },
+  { nome: 'Vermilion', niveis: [22, 28], ids: [96, 98, 100, 81, 84, 50, 83, 72, 116, 17, 20, 133] },
+  { nome: 'Torre de Lavender', niveis: [30, 36], ids: [92, 93, 104, 109, 88, 48, 37, 58, 122] },
+  { nome: 'Zona Safari', niveis: [40, 46], ids: [111, 102, 115, 123, 127, 128, 113, 108, 114, 30, 33, 147] },
+  { nome: 'Usina de Força', niveis: [50, 56], ids: [81, 82, 100, 101, 25, 125, 137, 66, 106, 107, 145] },
+  { nome: 'Ilhas Seafoam', niveis: [60, 66], ids: [86, 87, 90, 120, 79, 124, 131, 138, 140, 144] },
+  { nome: 'Ilha Cinnabar', niveis: [70, 76], ids: [77, 126, 4, 58, 37, 142, 132, 143, 146] },
+  { nome: 'Victory Road', niveis: [80, 88], ids: [67, 75, 95, 112, 42, 57, 24, 148, 22, 28, 53] },
+  { nome: 'Caverna de Cerulean', niveis: [90, 100], ids: [132, 64, 47, 49, 97, 85, 40, 26, 150, 151] },
+];
+
+// lendários aparecem bem menos que os outros
+const LENDARIOS = { 144: 0.02, 145: 0.02, 146: 0.02, 150: 0.01, 151: 0.005 };
+
+const BOLAS = {
+  poke: { nome: 'Poké Ball', mult: 1, preco: 8, img: 'poke-ball', cor: '#ff5848' },
+  great: { nome: 'Great Ball', mult: 1.5, preco: 25, img: 'great-ball', cor: '#4898ff' },
+  ultra: { nome: 'Ultra Ball', mult: 2.2, preco: 60, img: 'ultra-ball', cor: '#ffd020' },
+  master: { nome: 'Master Ball', mult: Infinity, preco: null, img: 'master-ball', cor: '#c060f0' },
+};
+
+// poções da loja; cura em HP (Infinity = enche tudo)
+const POCOES = {
+  pocao: { nome: 'Poção', cura: 25, preco: 15, img: 'potion' },
+  super: { nome: 'Super Poção', cura: 60, preco: 35, img: 'super-potion' },
+  hiper: { nome: 'Hiper Poção', cura: 150, preco: 80, img: 'hyper-potion' },
+  max: { nome: 'Poção Máxima', cura: Infinity, preco: 180, img: 'max-potion' },
+};
+
+// tipo atacante: [bate 2x], [bate metade], [quase nada: imunidade dos jogos]
+const TIPOS = {
+  normal: [[], ['rock', 'steel'], ['ghost']],
+  fire: [['grass', 'ice', 'bug', 'steel'], ['fire', 'water', 'rock', 'dragon'], []],
+  water: [['fire', 'ground', 'rock'], ['water', 'grass', 'dragon'], []],
+  grass: [['water', 'ground', 'rock'], ['fire', 'grass', 'poison', 'flying', 'bug', 'dragon', 'steel'], []],
+  electric: [['water', 'flying'], ['electric', 'grass', 'dragon'], ['ground']],
+  ice: [['grass', 'ground', 'flying', 'dragon'], ['fire', 'water', 'ice', 'steel'], []],
+  fighting: [['normal', 'ice', 'rock', 'steel'], ['poison', 'flying', 'psychic', 'bug'], ['ghost']],
+  poison: [['grass'], ['poison', 'ground', 'rock', 'ghost'], ['steel']],
+  ground: [['fire', 'electric', 'poison', 'rock', 'steel'], ['grass', 'bug'], ['flying']],
+  flying: [['grass', 'fighting', 'bug'], ['electric', 'rock', 'steel'], []],
+  psychic: [['fighting', 'poison'], ['psychic', 'steel'], []],
+  bug: [['grass', 'psychic'], ['fire', 'fighting', 'poison', 'flying', 'ghost', 'steel'], []],
+  rock: [['fire', 'ice', 'flying', 'bug'], ['fighting', 'ground', 'steel'], []],
+  ghost: [['psychic', 'ghost'], [], ['normal']],
+  dragon: [['dragon'], ['steel'], []],
+  steel: [['ice', 'rock'], ['fire', 'water', 'electric', 'steel'], []],
+};
+
+const NOMES_TIPOS = {
+  normal: 'normal', fire: 'fogo', water: 'água', grass: 'grama', electric: 'elétrico', ice: 'gelo',
+  fighting: 'lutador', poison: 'veneno', ground: 'terra', flying: 'voador', psychic: 'psíquico',
+  bug: 'inseto', rock: 'pedra', ghost: 'fantasma', dragon: 'dragão', steel: 'aço',
+};
+
+// Mapas temáticos. layout: [manchas de cobertura, lagos, tamanho dos lagos, grupos de obstáculos]
+const MAPAS = {
+  campo: { nome: 'Campo', chao: '#98d868', mato: '#58a840', copa: '#287038', agua: '#60a8f0',
+    obstaculo: 'arvore', cobertura: 'capim', enfeite: 'flor', cerca: ['#d8a868', '#885828'], layout: [9, 2, 2.5, 10] },
+  floresta: { nome: 'Floresta', chao: '#70b050', mato: '#388030', copa: '#185028', agua: '#4890c8',
+    obstaculo: 'arvore', cobertura: 'capim', enfeite: 'cogumelo', cerca: ['#a87848', '#583818'], layout: [14, 2, 2, 20] },
+  praia: { nome: 'Praia', chao: '#f0e0a0', mato: '#c8a860', copa: '#38a048', agua: '#40a0f0',
+    obstaculo: 'palmeira', cobertura: 'pedrinhas', enfeite: 'concha', cerca: ['#e0c090', '#987048'], layout: [5, 7, 3.5, 7] },
+  vulcao: { nome: 'Vulcão', chao: '#806058', mato: '#583830', copa: '#483038', agua: '#f06820',
+    obstaculo: 'pedra', cobertura: 'pedrinhas', enfeite: 'brasa', cerca: ['#706068', '#302028'], layout: [8, 5, 3, 12] },
+  usina: { nome: 'Usina elétrica', chao: '#b8bcc0', mato: '#787c88', copa: '#586078', agua: '#50c8e8',
+    obstaculo: 'gerador', cobertura: 'listras', enfeite: 'parafuso', cerca: ['#f0c830', '#404048'], layout: [6, 1, 2, 14] },
+  neve: { nome: 'Montanha de neve', chao: '#e8f4f8', mato: '#b0d0e8', copa: '#286858', agua: '#88c8f0',
+    obstaculo: 'pinheiro', cobertura: 'neve', enfeite: 'floco', cerca: ['#b89878', '#685040'], layout: [10, 3, 3, 12] },
+  caverna: { nome: 'Caverna', chao: '#b89870', mato: '#886848', copa: '#786050', agua: '#4878a8',
+    obstaculo: 'pedra', cobertura: 'pedrinhas', enfeite: 'rachadura', cerca: ['#a89078', '#504030'], layout: [8, 2, 2, 18] },
+  cemiterio: { nome: 'Cemitério', chao: '#807898', mato: '#585070', copa: '#403860', agua: '#403060',
+    obstaculo: 'lapide', cobertura: 'capim', enfeite: 'rachadura', cerca: ['#585868', '#202028'], layout: [8, 2, 2.5, 16] },
+  pantano: { nome: 'Pântano', chao: '#90a068', mato: '#607038', copa: '#604878', agua: '#8850a0',
+    obstaculo: 'arvore', cobertura: 'capim', enfeite: 'cogumelo', cerca: ['#807050', '#403828'], layout: [10, 6, 2.8, 10] },
+  mistico: { nome: 'Campo místico', chao: '#e0c0e8', mato: '#b880c8', copa: '#e860b0', agua: '#8880f0',
+    obstaculo: 'cristal', cobertura: 'capim', enfeite: 'floco', cerca: ['#f0d0f8', '#9860a8'], layout: [9, 2, 2.5, 11] },
+  dragao: { nome: 'Vale dos dragões', chao: '#78b8a0', mato: '#488878', copa: '#4878e0', agua: '#2858a8',
+    obstaculo: 'cristal', cobertura: 'pedrinhas', enfeite: 'brasa', cerca: ['#8890b8', '#383860'], layout: [8, 4, 3, 11] },
+};
+
+const TIPO_MAPA = {
+  normal: 'campo', flying: 'campo', grass: 'floresta', bug: 'floresta', water: 'praia', fire: 'vulcao',
+  electric: 'usina', ice: 'neve', rock: 'caverna', ground: 'caverna', fighting: 'caverna',
+  ghost: 'cemiterio', poison: 'pantano', psychic: 'mistico', dragon: 'dragao',
+};
+</script>
+<script>
+// Status base da era GBA: HP Atk Def SpA SpD Vel, na ordem da Pokédex
+const STATS = `45 49 49 65 65 45,60 62 63 80 80 60,80 82 83 100 100 80,39 52 43 60 50 65,58 64 58 80 65 80,
+78 84 78 109 85 100,44 48 65 50 64 43,59 63 80 65 80 58,79 83 100 85 105 78,45 30 35 20 20 45,
+50 20 55 25 25 30,60 45 50 80 80 70,40 35 30 20 20 50,45 25 50 25 25 35,65 80 40 45 80 75,
+40 45 40 35 35 56,63 60 55 50 50 71,83 80 75 70 70 91,30 56 35 25 35 72,55 81 60 50 70 97,
+40 60 30 31 31 70,65 90 65 61 61 100,35 60 44 40 54 55,60 85 69 65 79 80,35 55 30 50 40 90,
+60 90 55 90 80 100,50 75 85 20 30 40,75 100 110 45 55 65,55 47 52 40 40 41,70 62 67 55 55 56,
+90 82 87 75 85 76,46 57 40 40 40 50,61 72 57 55 55 65,81 92 77 85 75 85,70 45 48 60 65 35,
+95 70 73 85 90 60,38 41 40 50 65 65,73 76 75 81 100 100,115 45 20 45 25 20,140 70 45 75 50 45,
+40 45 35 30 40 55,75 80 70 65 75 90,45 50 55 75 65 30,60 65 70 85 75 40,75 80 85 100 90 50,
+35 70 55 45 55 25,60 95 80 60 80 30,60 55 50 40 55 45,70 65 60 90 75 90,10 55 25 35 45 95,
+35 80 50 50 70 120,40 45 35 40 40 90,65 70 60 65 65 115,50 52 48 65 50 55,80 82 78 95 80 85,
+40 80 35 35 45 70,65 105 60 60 70 95,55 70 45 70 50 60,90 110 80 100 80 95,40 50 40 40 40 90,
+65 65 65 50 50 90,90 85 95 70 90 70,25 20 15 105 55 90,40 35 30 120 70 105,55 50 45 135 85 120,
+70 80 50 35 35 35,80 100 70 50 60 45,90 130 80 65 85 55,50 75 35 70 30 40,65 90 50 85 45 55,
+80 105 65 100 60 70,40 40 35 50 100 70,80 70 65 80 120 100,40 80 100 30 30 20,55 95 115 45 45 35,
+80 110 130 55 65 45,50 85 55 65 65 90,65 100 70 80 80 105,90 65 65 40 40 15,95 75 110 100 80 30,
+25 35 70 95 55 45,50 60 95 120 70 70,52 65 55 58 62 60,35 85 45 35 35 75,60 110 70 60 60 100,
+65 45 55 45 70 45,90 70 80 70 95 70,80 80 50 40 50 25,105 105 75 65 100 50,30 65 100 45 25 40,
+50 95 180 85 45 70,30 35 30 100 35 80,45 50 45 115 55 95,60 65 60 130 75 110,35 45 160 30 45 70,
+60 48 45 43 90 42,85 73 70 73 115 67,30 105 90 25 25 50,55 130 115 50 50 75,40 30 50 55 55 100,
+60 50 70 80 80 140,60 40 80 60 45 40,95 95 85 125 65 55,50 50 95 40 50 35,60 80 110 50 80 45,
+50 120 53 35 110 87,50 105 79 35 110 76,90 55 75 60 75 30,40 65 95 60 45 35,65 90 120 85 70 60,
+80 85 95 30 30 25,105 130 120 45 45 40,250 5 5 35 105 50,65 55 115 100 40 60,105 95 80 40 80 90,
+30 40 70 70 25 60,55 65 95 95 45 85,45 67 60 35 50 63,80 92 65 65 80 68,30 45 55 70 55 85,
+60 75 85 100 85 115,40 45 65 100 120 90,70 110 80 55 80 105,65 50 35 115 95 95,65 83 57 95 85 105,
+65 95 57 100 85 93,65 125 100 55 70 85,75 100 95 40 70 110,20 10 55 15 20 80,95 125 79 60 100 81,
+130 85 80 85 95 60,48 48 48 48 48 48,55 55 50 45 65 55,130 65 60 110 95 65,65 65 60 110 95 130,
+65 130 60 95 110 65,65 60 70 85 75 40,35 40 100 90 55 35,70 60 125 115 70 55,30 80 90 55 45 55,
+60 115 105 65 70 80,80 105 65 60 75 130,160 110 65 65 110 30,90 85 100 95 125 85,90 90 85 125 90 100,
+90 100 90 125 85 90,41 64 45 50 50 50,61 84 65 70 70 70,91 134 95 100 100 80,106 110 90 154 90 130,
+100 100 100 100 100 100`.split(',').map((s) => s.trim().split(/\s+/).map(Number));
+
+// Converte para os status do Pokémon GO (mesma fórmula do GO, sem os ajustes caso a caso)
+for (const e of ESPECIES.slice(1)) {
+  const [hp, atk, def, spa, spd, vel] = STATS[e.id - 1];
+  const modVel = 1 + (vel - 75) / 500;
+  e.goAtk = Math.round(Math.round(2 * (0.875 * Math.max(atk, spa) + 0.125 * Math.min(atk, spa))) * modVel);
+  e.goDef = Math.round(Math.round(2 * (0.625 * Math.max(def, spd) + 0.375 * Math.min(def, spd))) * modVel);
+  e.goSta = Math.floor(hp * 1.75 + 50);
+}
+</script>
+<script>
+// Regras do jogo. Não toca na tela: roda igual com o jogo aberto ou calculando o tempo fora.
+const CHAVE = 'idle-kanto-v2';
+const NIVEL_MAX = 100;
+const POTENCIA = 40; // força base dos golpes
+const FORCA_DO_SEU_GOLPE = 0.55; // só o seu lado: de igual para igual são uns 4 ou 5 golpes para derrubar
+const CAIXA_MAX = 600;
+const CHANCE_SHINY = 1 / 512;
+const MAPA_L = 30;
+const MAPA_A = 22;
+
+// Multiplicador de nível do GO até o 50; daí até o 100 é nosso, para as áreas finais serem bem mais fortes
+const PONTOS_CPM = [[1, 0.094], [5, 0.29], [10, 0.4225], [15, 0.5174], [20, 0.5974],
+  [25, 0.6679], [30, 0.7317], [35, 0.7616], [40, 0.7903], [50, 0.8403], [60, 0.95], [75, 1.15], [100, 1.5]];
+
+function cpm(nivel) {
+  for (let i = 1; i < PONTOS_CPM.length; i++) {
+    const [n1, v1] = PONTOS_CPM[i - 1];
+    const [n2, v2] = PONTOS_CPM[i];
+    if (nivel <= n2) return v1 + ((v2 - v1) * (nivel - n1)) / (n2 - n1);
+  }
+  return PONTOS_CPM.at(-1)[1];
+}
+
+// shiny: IV de no mínimo 90% (41 de 45), +10% em todos os atributos e +50% de XP
+// normal: IV de no máximo 89% (40 de 45), sempre abaixo de qualquer shiny
+const SHINY_SOMA_MIN = 41;
+const NORMAL_SOMA_MAX = 40;
+const SHINY_BONUS = 1.1;
+const SHINY_XP = 1.5;
+const bonusDe = (p) => (p.shiny ? SHINY_BONUS : 1);
+
+// abaixo do piso, sorteia de novo até passar: assim saem todas as notas de 91% a 100%
+// (completar ponto a ponto parava quase sempre em 91%)
+function melhorarShiny(p) {
+  if (!p.shiny) return p;
+  while (p.a + p.d + p.s < SHINY_SOMA_MIN) {
+    p.a = sorteio(0, 15);
+    p.d = sorteio(0, 15);
+    p.s = sorteio(0, 15);
+  }
+  return p;
+}
+
+// aplica o piso do shiny ou o teto do normal em quem já existe (save antigo, mercado)
+function ajustarIV(p) {
+  if (p.shiny) return melhorarShiny(p);
+  if (p.a + p.d + p.s <= NORMAL_SOMA_MAX) return p;
+  p.ivAntes ??= [p.a, p.d, p.s]; // guarda o original, caso a regra mude
+  while (p.a + p.d + p.s > NORMAL_SOMA_MAX) {
+    const maior = ['a', 'd', 's'].sort((x, y) => p[y] - p[x])[0];
+    p[maior]--;
+  }
+  return p;
+}
+
+function atributos(p) {
+  const e = ESPECIES[p.id];
+  const m = cpm(p.nivel) * bonusDe(p);
+  return {
+    atk: (e.goAtk + p.a) * m,
+    def: (e.goDef + p.d) * m,
+    hp: Math.max(10, Math.floor((e.goSta + p.s) * m)),
+  };
+}
+
+const ivPct = (p) => Math.round(((p.a + p.d + p.s) / 45) * 100);
+
+// Mesmas faixas da avaliação do GO. 4 = perfeito.
+function estrelas(p) {
+  const soma = p.a + p.d + p.s;
+  return soma === 45 ? 4 : soma >= 37 ? 3 : soma >= 30 ? 2 : soma >= 23 ? 1 : 0;
+}
+
+const sorteio = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const xpParaSubir = (nivel) => Math.round(20 + 4 * nivel * nivel + 0.08 * nivel ** 3);
+
+function estadoNovo() {
+  return {
+    dinheiro: 500,
+    bolas: { poke: 30, great: 0, ultra: 0, master: 0 },
+    caixa: [], // { uid, id, nivel, xp, a, d, s, shiny }
+    proximo: 1,
+    ativo: null, // uid
+    capturados: {},
+    vistos: {},
+    hunt: [16], // espécies que aparecem no mapa
+    capturar: 'tudo', // tudo, novos ou nada (shiny é sempre capturado)
+    time: [], // até 6 uids
+    trocaAuto: true,
+    doces: {}, // por família
+    vendaAbaixo: 0, // vende na hora da captura quem tiver IV menor que isto (0 = desligado)
+    limiteBom: 80, // IV a partir do qual a venda pede confirmação
+    pendentes: [], // pedidos ao mercado ainda sem resposta
+    recebidos: {}, // anúncios cujo pagamento já entrou
+    rota: 0, // área do mapa, definida pela hunt
+    bolaComum: 'poke',
+    bolaRara: 'poke',
+    autoComprar: true,
+    ganhouMaster: false,
+    codex: {}, // capturas por tipo
+    codexResgatado: {}, // quantos prêmios de cada tipo já foram pegos
+    nivelRecorde: 1, // maior nível alcançado lutando; é o que libera as áreas
+    pocoes: { pocao: 10, super: 0, hiper: 0, max: 0 },
+    autoPocao: true,
+    pocaoAbaixo: 50, // usa quando o HP cai abaixo desta porcentagem
+    pocoesUsadas: ['pocao', 'super', 'hiper'], // quais o automático pode gastar
+    autoComprarPocao: true,
+    ultimo: Date.now(),
+  };
+}
+
+let estado = estadoNovo();
+let mundo = null;
+let silencioso = false;
+let sujo = true;
+let avisar = () => {}; // a tela troca por uma função que escreve no registro
+
+function escrever(texto) {
+  if (!silencioso) avisar(texto);
+}
+
+const total = () => Object.keys(estado.capturados).length;
+const doUid = (uid) => estado.caixa.find((p) => p.uid === uid);
+const ativo = () => doUid(estado.ativo);
+
+function criar(id, nivel, shiny) {
+  const p = { id, nivel, xp: 0, a: 0, d: 0, s: 0, shiny: !!shiny };
+  do { // normal acima do teto é sorteado de novo
+    p.a = sorteio(0, 15);
+    p.d = sorteio(0, 15);
+    p.s = sorteio(0, 15);
+  } while (!p.shiny && p.a + p.d + p.s > NORMAL_SOMA_MAX);
+  return melhorarShiny(p);
+}
+
+function guardar(p) {
+  ajustarIV(p); // vale também para o que chega do mercado
+  p.uid = estado.proximo++;
+  estado.caixa.push(p);
+  estado.capturados[p.id] = true;
+  estado.vistos[p.id] = true;
+  if (!estado.ganhouMaster && total() >= 100) {
+    estado.ganhouMaster = true;
+    estado.bolas.master++;
+    escrever('100 espécies! Você ganhou uma Master Ball.');
+  }
+  sujo = true;
+}
+
+// ---------- codex ----------
+// capturas por tipo (quem tem dois tipos conta nos dois); cada meta dá um prêmio em Ultra Balls
+const CODEX_METAS = [1000, 5000, 10000];
+const CODEX_PREMIOS = [1000, 2000, 3000];
+
+function codexDaCaixa(caixa) {
+  const contagem = {};
+  for (const p of caixa) for (const t of ESPECIES[p.id].tipos) contagem[t] = (contagem[t] ?? 0) + 1;
+  return contagem;
+}
+
+function contarNoCodex(id) {
+  for (const t of ESPECIES[id].tipos) {
+    estado.codex[t] = (estado.codex[t] ?? 0) + 1;
+    if (CODEX_METAS.includes(estado.codex[t])) {
+      escrever(`📖 Codex: ${estado.codex[t]} capturas de ${NOMES_TIPOS[t]}! Resgate o prêmio.`);
+    }
+  }
+  sujo = true;
+}
+
+const codexPegos = (tipo) => estado.codexResgatado[tipo] ?? 0;
+
+// há prêmio esperando neste tipo?
+const codexTemPremio = (tipo) => codexPegos(tipo) < CODEX_METAS.length
+  && (estado.codex[tipo] ?? 0) >= CODEX_METAS[codexPegos(tipo)];
+
+function resgatarCodex(tipo) {
+  if (!codexTemPremio(tipo)) return 0;
+  const premio = CODEX_PREMIOS[codexPegos(tipo)];
+  estado.bolas.ultra += premio;
+  estado.codexResgatado[tipo] = codexPegos(tipo) + 1;
+  sujo = true;
+  return premio;
+}
+
+// ---------- time ----------
+
+const TIME_MAX = 6;
+const noTime = (uid) => estado.time.includes(uid);
+
+// garante um time válido: só quem existe, até 6, e o ativo sempre dentro
+function arrumarTime() {
+  estado.time = [...new Set(Array.isArray(estado.time) ? estado.time : [])].filter((uid) => doUid(uid)).slice(0, TIME_MAX);
+  if (!ativo()) estado.ativo = estado.time[0] ?? estado.caixa[0]?.uid ?? null;
+  if (estado.ativo !== null && !noTime(estado.ativo)) estado.time = [estado.ativo, ...estado.time].slice(0, TIME_MAX);
+}
+
+function porNoTime(uid) {
+  if (noTime(uid) || estado.time.length >= TIME_MAX || !doUid(uid)) return false;
+  estado.time.push(uid);
+  sujo = true;
+  return true;
+}
+
+// quem entra pega o mesmo lugar (e o campo, se quem sai estava lutando)
+function trocarNoTime(sai, entra) {
+  const i = estado.time.indexOf(sai);
+  if (i < 0 || noTime(entra) || !doUid(entra)) return false;
+  estado.time[i] = entra;
+  if (estado.ativo === sai) {
+    estado.ativo = entra;
+    if (mundo) mundo.t = 0;
+  }
+  sujo = true;
+  return true;
+}
+
+function moverNoTime(uid, passos) {
+  const i = estado.time.indexOf(uid);
+  const j = i + passos;
+  if (i < 0 || j < 0 || j >= estado.time.length) return;
+  [estado.time[i], estado.time[j]] = [estado.time[j], estado.time[i]];
+  sujo = true;
+}
+
+function tirarDoTime(uid) {
+  if (estado.time.length <= 1) return;
+  estado.time = estado.time.filter((x) => x !== uid);
+  if (estado.ativo === uid) estado.ativo = estado.time[0];
+  sujo = true;
+}
+
+const vidaDe = (p) => Math.min(mundo?.vidas[p.uid] ?? atributos(p).hp, atributos(p).hp);
+const desmaiado = (uid) => mundo?.fora[uid] > 0;
+
+// coloca em campo; quem não está no time entra (no lugar do ativo se estiver cheio)
+function usar(uid) {
+  if (!doUid(uid) || desmaiado(uid)) return false;
+  if (!noTime(uid) && !porNoTime(uid)) estado.time[estado.time.indexOf(estado.ativo)] = uid;
+  estado.ativo = uid;
+  if (mundo) {
+    mundo.descanso = 0;
+    mundo.t = 0;
+  }
+  sujo = true;
+  return true;
+}
+
+// quem está no banco se recupera aos poucos
+function cuidarDoBanco(dt) {
+  for (const uid of estado.time) {
+    const p = doUid(uid);
+    if (mundo.fora[uid] > 0) {
+      mundo.fora[uid] -= dt;
+      if (mundo.fora[uid] <= 0) {
+        delete mundo.fora[uid];
+        mundo.vidas[uid] = atributos(p).hp;
+      }
+    } else if (uid !== estado.ativo) {
+      mundo.vidas[uid] = Math.min(atributos(p).hp, vidaDe(p) + atributos(p).hp * 0.03 * dt);
+    }
+  }
+}
+
+function desmaiar(p) {
+  mundo.vidas[p.uid] = 0;
+  const proximo = estado.trocaAuto
+    && estado.time.map(doUid).filter((x) => x.uid !== p.uid && !desmaiado(x.uid) && vidaDe(x) > 0)
+      .sort((a, b) => vidaDe(b) / atributos(b).hp - vidaDe(a) / atributos(a).hp)[0];
+  if (proximo) {
+    mundo.fora[p.uid] = 30;
+    estado.ativo = proximo.uid; // continua a mesma luta
+    mundo.t = 0;
+    sujo = true;
+    escrever(`${ESPECIES[p.id].nome} desmaiou. Vai, ${ESPECIES[proximo.id].nome}!`);
+    return;
+  }
+  mundo.descanso = 10;
+  escrever(`${ESPECIES[p.id].nome} desmaiou. Descansando 10 segundos.`);
+  dispensarOnda(); // volta uma onda nova depois do descanso
+}
+
+// ---------- doces e evolução (como no GO) ----------
+
+// família = o primeiro estágio; os doces são compartilhados entre as evoluções
+const ANTERIOR = {};
+for (const [de, [para]] of Object.entries(EVOLUCOES)) {
+  for (const id of [].concat(para)) ANTERIOR[id] = Number(de);
+}
+
+function familia(id) {
+  while (ANTERIOR[id]) id = ANTERIOR[id];
+  return id;
+}
+
+const evolucoesDe = (id) => (EVOLUCOES[id] ? [].concat(EVOLUCOES[id][0]) : []);
+const CUSTOS_ESPECIAIS = { 10: 12, 11: 50, 13: 12, 14: 50, 16: 12, 17: 50, 129: 400, 133: 25 };
+
+function custoEvolucao(id) {
+  if (CUSTOS_ESPECIAIS[id]) return CUSTOS_ESPECIAIS[id];
+  if (ANTERIOR[id]) return 100; // segundo para terceiro estágio
+  return evolucoesDe(evolucoesDe(id)[0]).length ? 25 : 50;
+}
+
+const docesDe = (id) => estado.doces[familia(id)] ?? 0;
+
+function ganharDoces(id, qtd) {
+  const f = familia(id);
+  estado.doces[f] = (estado.doces[f] ?? 0) + qtd;
+}
+
+function evoluir(uid, nova) {
+  const p = doUid(uid);
+  if (!p || !evolucoesDe(p.id).includes(nova)) return false;
+  const custo = custoEvolucao(p.id);
+  if (docesDe(p.id) < custo) return false;
+  estado.doces[familia(p.id)] -= custo;
+  escrever(`Seu ${ESPECIES[p.id].nome} evoluiu para ${ESPECIES[nova].nome}!`);
+  p.id = nova; // nível e IVs continuam os mesmos
+  estado.capturados[nova] = estado.vistos[nova] = true;
+  if (mundo) delete mundo.vidas[uid];
+  sujo = true;
+  return true;
+}
+
+// ---------- venda ----------
+
+// o IV é o que mais pesa (ao quadrado): IV 80 vale uns 5x o de IV 20; nível e raridade também contam
+function preco(p) {
+  const peloIV = 0.2 + 1.8 * (ivPct(p) / 100) ** 2;
+  return Math.max(1, Math.round((2 + p.nivel) * peloIV
+    * Math.sqrt(255 / ESPECIES[p.id].taxa) * (p.shiny ? 10 : 1)));
+}
+
+const podeVender = (p) => !noTime(p.uid) && p.uid !== estado.ativo;
+const ehBom = (p) => p.shiny || ivPct(p) >= estado.limiteBom;
+
+// bolas escolhidas que acabaram e que a compra automática não consegue repor
+function bolasEmFalta() {
+  const usadas = estado.capturar === 'nada' ? [estado.bolaRara] : [...new Set([estado.bolaComum, estado.bolaRara])];
+  return usadas.filter((k) => !estado.bolas[k]
+    && !(estado.autoComprar && BOLAS[k].preco && estado.dinheiro >= BOLAS[k].preco));
+}
+
+// sem a escolhida, a Poké Ball entra no lugar (menos no da própria Poké Ball ou da Master)
+const temReserva = (k) => k !== 'poke' && k !== 'master' && estado.bolas.poke > 0;
+
+function vender(uids) {
+  const saem = new Set(uids);
+  let valor = 0;
+  estado.caixa = estado.caixa.filter((p) => {
+    if (!saem.has(p.uid) || !podeVender(p)) return true;
+    valor += preco(p);
+    return false;
+  });
+  estado.dinheiro += valor;
+  sujo = true;
+  return valor;
+}
+
+// o que passa de `manter` por espécie, ficando os de melhor IV; nunca shiny, 100% ou do time
+function repetidos(manter = 1) {
+  const quantos = {};
+  return [...estado.caixa]
+    .sort((a, b) => noTime(b.uid) - noTime(a.uid) || ivPct(b) - ivPct(a) || b.nivel - a.nivel)
+    .filter((p) => {
+      quantos[p.id] = (quantos[p.id] ?? 0) + 1;
+      return quantos[p.id] > manter && podeVender(p) && !p.shiny && ivPct(p) < 100;
+    });
+}
+
+// ---------- mapa ----------
+// 0 chão, 1 cobertura (mato, cascalho...), 2 obstáculo, 3 água ou lava, 4 cerca
+
+function aleatorio(semente) {
+  return () => {
+    semente = (semente * 48271) % 2147483647;
+    return semente / 2147483647;
+  };
+}
+
+function criarMapa(tema) {
+  const [cobertura, lagos, raioLago, grupos] = MAPAS[tema].layout;
+  const r = aleatorio(1000 + Object.keys(MAPAS).indexOf(tema) * 977);
+  const g = Array.from({ length: MAPA_A }, (_, y) =>
+    Array.from({ length: MAPA_L }, (_, x) => (x === 0 || y === 0 || x === MAPA_L - 1 || y === MAPA_A - 1 ? 4 : 0)));
+  const mancha = (tipo, quantas, raio) => {
+    for (let n = 0; n < quantas; n++) {
+      const cx = 2 + Math.floor(r() * (MAPA_L - 4));
+      const cy = 2 + Math.floor(r() * (MAPA_A - 4));
+      const rr = 1 + r() * raio;
+      for (let y = 1; y < MAPA_A - 1; y++) {
+        for (let x = 1; x < MAPA_L - 1; x++) {
+          if (Math.hypot(x - cx, (y - cy) * 1.4) < rr) g[y][x] = tipo;
+        }
+      }
+    }
+  };
+  mancha(1, cobertura, 3);
+  mancha(3, lagos, raioLago);
+  mancha(2, grupos, 1.2);
+  const meio = { x: MAPA_L >> 1, y: MAPA_A >> 1 };
+  for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) g[meio.y + y][meio.x + x] = 0;
+  // fecha o que não dá para alcançar
+  const alcance = distancias(g, meio);
+  for (let y = 0; y < MAPA_A; y++) {
+    for (let x = 0; x < MAPA_L; x++) if (g[y][x] < 2 && alcance[y][x] < 0) g[y][x] = 2;
+  }
+  return g;
+}
+
+// busca em largura: distância de `de` até cada casa livre (-1 = não alcança)
+function distancias(g, de) {
+  const d = g.map((linha) => linha.map(() => -1));
+  d[de.y][de.x] = 0;
+  const fila = [de];
+  for (let i = 0; i < fila.length; i++) {
+    const { x, y } = fila[i];
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+      if (g[ny]?.[nx] === undefined || g[ny][nx] >= 2 || d[ny][nx] >= 0) continue;
+      d[ny][nx] = d[y][x] + 1;
+      fila.push({ x: nx, y: ny });
+    }
+  }
+  return d;
+}
+
+function caminho(d, ate) {
+  if (d[ate.y]?.[ate.x] === undefined || d[ate.y][ate.x] < 0) return [];
+  const passos = [];
+  let { x, y } = ate;
+  while (d[y][x] > 0) {
+    passos.unshift({ x, y });
+    [x, y] = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].find(([nx, ny]) => d[ny]?.[nx] === d[y][x] - 1);
+  }
+  return passos;
+}
+
+// ---------- hunt ----------
+
+// área onde cada espécie vive; evoluções que não são selvagens ficam 2 áreas depois da anterior
+const AREA = {};
+ROTAS.forEach((r, i) => r.ids.forEach((id) => { AREA[id] ??= i; }));
+for (let volta = 0; volta < 3; volta++) {
+  for (const [de, [para]] of Object.entries(EVOLUCOES)) {
+    if (AREA[de] === undefined) continue;
+    for (const id of [].concat(para)) AREA[id] ??= Math.min(ROTAS.length - 1, AREA[de] + 2);
+  }
+}
+
+// pelo nível da área, ou porque você já tem a espécie (uma evolução, por exemplo)
+const liberada = (id) => AREA[id] === 0 || estado.nivelRecorde >= ROTAS[AREA[id]].niveis[0] || !!estado.capturados[id];
+
+// garante uma hunt válida (save antigo ou importado)
+function arrumarHunt() {
+  const lista = Array.isArray(estado.hunt) ? estado.hunt.filter((id) => AREA[id] !== undefined && liberada(id)) : [];
+  estado.hunt = lista.length ? lista : [16];
+  estado.rota = AREA[estado.hunt[0]];
+}
+
+// o mapa segue o tipo principal do primeiro Pokémon da hunt
+const temaDaHunt = () => TIPO_MAPA[ESPECIES[estado.hunt[0]].tipos[0]];
+
+const soLendarios = () => estado.hunt.every((id) => LENDARIOS[id]);
+// os selvagens vêm em ondas: só chega mais quando a onda acaba
+const tamanhoDaOnda = () => (soLendarios() ? 1 : 5);
+// na Rota 1 eles são mansos; nas outras vêm para cima
+const agressivos = () => estado.rota > 0;
+
+// tira os que estão de pé (os caídos continuam esperando a bola)
+function dispensarOnda() {
+  mundo.selvagens = mundo.selvagens.filter((s) => s.caido);
+  mundo.alvo = null;
+  mundo.trilha = [];
+  mundo.fase = 'procurar';
+  mundo.espera = 0.5;
+}
+
+function definirHunt(ids) {
+  const tema = mundo?.tema;
+  estado.hunt = ids;
+  arrumarHunt();
+  if (!mundo || temaDaHunt() !== tema) return entrarNaRota();
+  dispensarOnda();
+}
+
+// ---------- mundo ----------
+
+// perto o bastante para a onda ficar à vista, longe o bastante para dar tempo
+function casaLivre() {
+  for (let tentativa = 0; ; tentativa++) {
+    const x = sorteio(1, MAPA_L - 2);
+    const y = sorteio(1, MAPA_A - 2);
+    const d = Math.hypot(x - mundo.par.x, y - mundo.par.y);
+    if (mundo.mapa[y][x] < 2 && d > 3.5 && (d < 7 || tentativa > 300)) return { x, y };
+  }
+}
+
+function criarSelvagem() {
+  const pesos = estado.hunt.map((id) => LENDARIOS[id] ?? 1);
+  let r = Math.random() * pesos.reduce((a, b) => a + b, 0);
+  const id = estado.hunt.find((_, i) => (r -= pesos[i]) <= 0) ?? estado.hunt[0];
+  const nivel = sorteio(...ROTAS[AREA[id]].niveis);
+  const s = {
+    ...criar(id, nivel, Math.random() < CHANCE_SHINY),
+    ...casaLivre(),
+    anda: Math.random() * 3,
+    destino: null,
+    trilha: [],
+    angulo: Math.random() * Math.PI * 2, // por que lado chega no seu Pokémon
+    golpe: 0.5 + Math.random() * 1.5, // segundos até atacar
+    caido: false,
+    some: null, // caído que não vai ser capturado: segundos até sumir
+  };
+  s.vida = atributos(s).hp;
+  estado.vistos[id] = true;
+  if (s.shiny) escrever(`✨ Um ${ESPECIES[id].nome} SHINY apareceu no mapa!`);
+  return s;
+}
+
+function entrarNaRota() {
+  arrumarHunt();
+  arrumarTime();
+  const meio = { x: MAPA_L >> 1, y: MAPA_A >> 1 };
+  mundo = {
+    tema: temaDaHunt(),
+    mapa: criarMapa(temaDaHunt()),
+    heroi: { x: meio.x - 1, y: meio.y, dir: 'direita', andando: false, andado: 0 },
+    par: { x: meio.x + 1, y: meio.y, andando: false }, // o Pokémon vai na frente, o treinador segue
+    rumo: { x: 1, y: 0 }, // para onde o Pokémon está indo ou atacando
+    posto: null, // onde o treinador quer parar
+    voltaDoTreinador: [],
+    selvagens: [],
+    trilha: [],
+    alvo: null,
+    fase: 'procurar', // procurar, andar, lutar
+    t: 0,
+    espera: 0, // segundos até a próxima onda
+    fila: [], // caídos esperando a bola
+    capturas: [], // bolas no ar ou balançando: { s, bola, t }
+    esperaArremesso: 0,
+    efeitos: [], // golpes sendo animados
+    esperaArea: 3,
+    descanso: 0,
+    vidas: {}, // hp de cada um do time
+    fora: {}, // desmaiados: segundos para voltar
+    textos: [], // números de dano e cura subindo
+    esperaPocao: 0,
+    semPocao: false,
+  };
+  novaOnda();
+  sujo = true;
+}
+
+function novaOnda() {
+  mundo.espera = soLendarios() ? 45 : 0.5; // pausa depois desta; lendário sozinho demora a voltar
+  for (let i = 0; i < tamanhoDaOnda(); i++) mundo.selvagens.push(criarSelvagem());
+}
+
+const querCapturar = (s) =>
+  s.shiny || estado.capturar === 'tudo' || (estado.capturar === 'novos' && !estado.capturados[s.id]);
+
+// ---------- movimento livre ----------
+
+const casaDe = (p) => ({ x: Math.round(p.x), y: Math.round(p.y) });
+const entre = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function livre(x, y) {
+  return [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]
+    .every(([dx, dy]) => mundo.mapa[Math.round(y + dy)]?.[Math.round(x + dx)] < 2);
+}
+
+// dá para ir em linha reta de a até b sem bater em nada?
+function livreEntre(a, b) {
+  const n = Math.max(1, Math.ceil(entre(a, b) / 0.2));
+  for (let i = 1; i <= n; i++) {
+    if (!livre(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n)) return false;
+  }
+  return true;
+}
+
+// aproxima `p` de `alvo` até ficar a `folga` de distância; devolve o quanto andou
+function aproximar(p, alvo, velocidade, dt, folga = 0) {
+  const d = entre(p, alvo);
+  const anda = Math.max(0, Math.min(velocidade * dt, d - folga));
+  if (anda > 0) {
+    p.x += ((alvo.x - p.x) / d) * anda;
+    p.y += ((alvo.y - p.y) / d) * anda;
+  }
+  return anda;
+}
+
+function olharPara(alvo) {
+  const dx = alvo.x - mundo.heroi.x;
+  const dy = alvo.y - mundo.heroi.y;
+  mundo.heroi.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'direita' : 'esquerda') : (dy > 0 ? 'baixo' : 'cima');
+}
+
+function escolherAlvo() {
+  const vivos = mundo.selvagens.filter((s) => !s.caido);
+  // quem já está em cima do seu Pokémon vem primeiro
+  const colado = vivos.filter((s) => entre(s, mundo.par) <= 2.6)
+    .sort((a, b) => entre(a, mundo.par) - entre(b, mundo.par))[0];
+  if (colado) {
+    mundo.alvo = colado;
+    mundo.fase = 'lutar';
+    mundo.t = 0.6;
+    return;
+  }
+  const d = distancias(mundo.mapa, casaDe(mundo.par));
+  let melhor = null;
+  let menor = Infinity;
+  for (const s of vivos) {
+    const casa = casaDe(s);
+    const dist = d[casa.y][casa.x];
+    if (dist >= 0 && dist < menor) {
+      melhor = s;
+      menor = dist;
+    }
+  }
+  if (!melhor) return;
+  melhor.destino = null;
+  mundo.alvo = melhor;
+  mundo.trilha = caminho(d, casaDe(melhor));
+  mundo.fase = 'andar';
+}
+
+// o jogador tocou no mapa
+function andarAte(x, y) {
+  if (!mundo) return;
+  const trilha = caminho(distancias(mundo.mapa, casaDe(mundo.par)), { x, y });
+  if (!trilha.length) return;
+  mundo.trilha = trilha;
+  mundo.alvo = null;
+  mundo.fase = 'andar';
+}
+
+// leva `quem` pela `trilha`, cortando caminho em linha reta quando dá; devolve o quanto andou
+function seguirTrilha(quem, trilha, distancia) {
+  let sobra = distancia;
+  while (sobra > 0.0001 && trilha.length) {
+    while (trilha.length > 1 && livreEntre(quem, trilha[1])) trilha.shift();
+    const p = trilha[0];
+    const andou = aproximar(quem, p, sobra, 1);
+    sobra -= andou;
+    if (entre(quem, p) < 0.001) trilha.shift();
+    mundo.rumo = { x: p.x - quem.x || mundo.rumo.x, y: p.y - quem.y };
+  }
+  return distancia - sobra;
+}
+
+// quem anda pelo mapa é o Pokémon; o treinador vem atrás
+function andar(dt) {
+  const { par, alvo } = mundo;
+  // chegou perto o bastante para a luta
+  if (alvo && entre(par, alvo) <= 2.2 && livreEntre(par, alvo)) mundo.trilha = [];
+  const antes = { x: par.x, y: par.y };
+  seguirTrilha(par, mundo.trilha, dt * 4.5); // casas por segundo
+  par.andando = mundo.trilha.length > 0;
+  if (entre(antes, par) > 0.001) mundo.rumo = { x: par.x - antes.x, y: par.y - antes.y };
+}
+
+// na luta o Pokémon mantém uma distância em que o golpe aparece; já nessa faixa, não se mexe
+function moverParceiro(dt) {
+  const { par, alvo } = mundo;
+  if (mundo.fase === 'andar') return; // quem move é andar()
+  let andou = 0;
+  if (alvo && mundo.fase === 'lutar') {
+    const longe = entre(par, alvo) || 1;
+    if (longe < 1.4 || longe > 2.4) {
+      const ponto = { x: alvo.x + ((par.x - alvo.x) / longe) * 1.9, y: alvo.y + ((par.y - alvo.y) / longe) * 1.9 };
+      if (livre(ponto.x, ponto.y)) andou = aproximar(par, ponto, 5, dt);
+    }
+    mundo.rumo = { x: alvo.x - par.x, y: alvo.y - par.y };
+  }
+  par.andando = andou > 0.001;
+}
+
+// o desenho do treinador é alto (2 casas acima dos pés); isto diz se ele e um Pokémon se cobrem
+function cobre(bicho, h) {
+  const dy = bicho.y - h.y; // negativo: o Pokémon está acima dele na tela
+  return Math.abs(bicho.x - h.x) < 1.35 && dy > -2.1 && dy < 1.25;
+}
+
+// onde o treinador para: de preferência atrás do Pokémon, sem cobrir e sem dar uma volta grande
+function lugarDoTreinador() {
+  const { par, rumo, heroi } = mundo;
+  const atras = Math.atan2(-rumo.y, -rumo.x);
+  let melhor = null;
+  let menor = Infinity;
+  for (const giro of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
+    const a = atras + giro;
+    const ponto = { x: par.x + Math.cos(a) * 2.1, y: par.y + Math.sin(a) * (Math.sin(a) > 0 ? 2.4 : 1.8) };
+    if (!livre(ponto.x, ponto.y) || cobre(par, ponto)) continue;
+    const ocupado = mundo.selvagens.filter((s) => !s.caido && cobre(s, ponto)).length;
+    const custo = Math.abs(giro) * 0.9 + entre(heroi, ponto) * 0.5 + ocupado * 2;
+    if (custo < menor) {
+      melhor = ponto;
+      menor = custo;
+    }
+  }
+  return melhor;
+}
+
+function moverTreinador(dt) {
+  const { par, heroi } = mundo;
+  // só sai do lugar se ficou para trás ou se está cobrindo o Pokémon
+  const atrapalhado = !mundo.posto && mundo.selvagens.some((s) => !s.caido && !s.destino && cobre(s, heroi));
+  if (cobre(par, heroi) || atrapalhado || entre(par, heroi) > (par.andando ? 2.5 : 3.2)) {
+    mundo.posto = lugarDoTreinador() ?? mundo.posto;
+  }
+  const posto = mundo.posto;
+  let andou = 0;
+  if (posto) {
+    if (livreEntre(heroi, posto)) {
+      mundo.voltaDoTreinador = [];
+      andou = aproximar(heroi, posto, 7, dt);
+    } else { // tem obstáculo no meio
+      const volta = mundo.voltaDoTreinador;
+      if (!volta.length) volta.push(...caminho(distancias(mundo.mapa, casaDe(heroi)), casaDe(posto)));
+      let sobra = 7 * dt;
+      while (sobra > 0.0001 && volta.length) {
+        const passoDado = aproximar(heroi, volta[0], sobra, 1);
+        sobra -= passoDado;
+        andou += passoDado;
+        if (entre(heroi, volta[0]) < 0.001) volta.shift();
+      }
+    }
+    if (entre(heroi, posto) < 0.05) mundo.posto = null;
+  }
+  heroi.andando = andou > 0.001;
+  heroi.andado += andou;
+  olharPara(heroi.andando && posto ? posto : mundo.capturas.at(-1)?.s ?? par);
+}
+
+function passear(s, dt) {
+  if (s.destino) {
+    aproximar(s, s.destino, 1.2, dt);
+    if (entre(s, s.destino) < 0.001) s.destino = null;
+  } else if ((s.anda -= dt) <= 0) {
+    s.anda = 0.5 + Math.random() * 3;
+    const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][sorteio(0, 3)];
+    const casa = { x: Math.round(s.x) + dx, y: Math.round(s.y) + dy };
+    if (mundo.mapa[casa.y]?.[casa.x] < 2 && livreEntre(s, casa)) s.destino = casa;
+  }
+}
+
+// vai para cima do seu Pokémon, cada um por um lado
+function perseguir(s, dt) {
+  const { par, heroi } = mundo;
+  let destino = { x: par.x + Math.cos(s.angulo) * 1.8, y: par.y + Math.sin(s.angulo) * 1.5 };
+  // o lado onde está o treinador não serve: procura outro
+  if (cobre(destino, heroi)) s.angulo += 0.9;
+  if (!livre(destino.x, destino.y)) destino = { x: par.x, y: par.y };
+  if (entre(s, destino) < 0.15 || (entre(s, par) < 1.5 && !cobre(s, heroi))) {
+    s.destino = null;
+    return;
+  }
+  s.destino = destino;
+  if (livreEntre(s, destino)) {
+    s.trilha = [];
+    aproximar(s, destino, 2.4, dt);
+    return;
+  }
+  // tem obstáculo no meio: contorna
+  if (!s.trilha.length) s.trilha = caminho(distancias(mundo.mapa, casaDe(s)), casaDe(par));
+  if (!s.trilha.length) return;
+  aproximar(s, s.trilha[0], 2.4, dt);
+  if (entre(s, s.trilha[0]) < 0.05) s.trilha.shift();
+}
+
+function moverSelvagens(dt) {
+  for (const s of mundo.selvagens) {
+    if (s.caido) s.destino = null;
+    else if (agressivos()) perseguir(s, dt);
+    else if (s !== mundo.alvo) passear(s, dt);
+  }
+}
+
+// o quanto um tipo atacante rende nos tipos do defensor; vale o melhor tipo de quem ataca
+function efeito(idAtacante, idDefensor) {
+  const alvo = ESPECIES[idDefensor].tipos;
+  return Math.max(...ESPECIES[idAtacante].tipos.map((tipo) => {
+    const [forte, fraco, quaseNada] = TIPOS[tipo] ?? [[], [], []];
+    return alvo.reduce((m, t) => m * (forte.includes(t) ? 2 : fraco.includes(t) ? 0.5 : quaseNada.includes(t) ? 0.25 : 1), 1);
+  }));
+}
+
+// cresce com o nível de quem bate, senão as lutas ficariam eternas nos níveis altos
+function dano(atacante, defensor) {
+  const forca = POTENCIA * cpm(atacante.nivel) * (atributos(atacante).atk / atributos(defensor).def);
+  // cada nível de diferença pesa 3%: é o que segura quem tenta uma área acima do próprio nível
+  const pesoDoNivel = Math.max(0.25, Math.min(4, 1.03 ** (atacante.nivel - defensor.nivel)));
+  return Math.max(1, Math.floor(forca * pesoDoNivel * efeito(atacante.id, defensor.id) * (0.85 + Math.random() * 0.3)));
+}
+
+// número que sobe no mapa
+function textoNoMapa(onde, texto, cor, grande = false) {
+  if (!silencioso) mundo.textos.push({ x: onde.x, y: onde.y, texto, cor, grande, t: 0 });
+}
+
+function golpear(atacante, defensor, onde, reducao = 1) {
+  const mult = efeito(atacante.id, defensor.id);
+  const valor = Math.max(1, Math.ceil(dano(atacante, defensor) * reducao));
+  // seu golpe em branco (amarelo se super efetivo); o que você leva em vermelho
+  const cor = mult < 1 ? '#c0c0c8' : onde === mundo.par ? '#ff7060' : mult > 1 ? '#ffe030' : '#ffffff';
+  textoNoMapa(onde, `${valor}${mult > 1 ? '!' : ''}`, cor, mult > 1);
+  return valor;
+}
+
+// ---------- poções ----------
+
+function comprarPocao(tipo, qtd) {
+  const total = POCOES[tipo].preco * qtd;
+  if (qtd < 1 || estado.dinheiro < total) return false;
+  estado.dinheiro -= total;
+  estado.pocoes[tipo] += qtd;
+  return true;
+}
+
+// a menor poção liberada que cobre o que falta; sem ela no estoque, compra ou usa outra
+function escolherPocao(falta) {
+  const liberadas = Object.keys(POCOES).filter((k) => estado.pocoesUsadas.includes(k));
+  if (!liberadas.length) return null;
+  const ideal = liberadas.find((k) => POCOES[k].cura >= falta) ?? liberadas.at(-1);
+  if (!estado.pocoes[ideal] && estado.autoComprarPocao) {
+    comprarPocao(ideal, Math.min(5, Math.floor(estado.dinheiro / POCOES[ideal].preco)));
+  }
+  if (estado.pocoes[ideal]) return ideal;
+  return liberadas.filter((k) => estado.pocoes[k]).at(-1) ?? null;
+}
+
+function usarPocaoAutomatica(p, dt) {
+  mundo.esperaPocao -= dt;
+  const max = atributos(p).hp;
+  const vida = vidaDe(p);
+  if (!estado.autoPocao || mundo.esperaPocao > 0 || vida <= 0 || vida >= (max * estado.pocaoAbaixo) / 100) return;
+  mundo.esperaPocao = 1.5;
+  const tipo = escolherPocao(max - vida);
+  if (!tipo) {
+    if (!mundo.semPocao) escrever('Sem poções. Compre na Loja.');
+    mundo.semPocao = true;
+    return;
+  }
+  mundo.semPocao = false;
+  estado.pocoes[tipo]--;
+  mundo.vidas[p.uid] = Math.min(max, vida + POCOES[tipo].cura);
+  textoNoMapa(mundo.par, `+${Math.round(mundo.vidas[p.uid] - vida)}`, '#60f870', true);
+  sujo = true;
+}
+
+function subirRecorde(nivel) {
+  const novas = ROTAS.filter((r) => r.niveis[0] > estado.nivelRecorde && r.niveis[0] <= nivel);
+  estado.nivelRecorde = nivel;
+  for (const r of novas) escrever(`🔓 Área liberada: ${r.nome} (Nv${r.niveis.join('-')})`);
+}
+
+// quem está muito acima do selvagem quase não aprende com ele
+const xpPorDiferenca = (meu, dele) => Math.max(0.05, Math.min(1, 1 - (meu - dele - 8) / 20));
+
+function ganharXp(p, xp) {
+  p.xp += xp;
+  while (p.nivel < NIVEL_MAX && p.xp >= xpParaSubir(p.nivel)) {
+    p.xp -= xpParaSubir(p.nivel);
+    p.nivel++;
+    mundo.vidas[p.uid] = atributos(p).hp;
+    if (p.nivel > estado.nivelRecorde) subirRecorde(p.nivel);
+    sujo = true;
+  }
+}
+
+function escolherBola(rara) {
+  const preferida = rara ? estado.bolaRara : estado.bolaComum;
+  const { preco } = BOLAS[preferida];
+  if (estado.autoComprar && preco && estado.bolas[preferida] === 0) {
+    const qtd = Math.min(10, Math.floor(estado.dinheiro / preco));
+    estado.dinheiro -= qtd * preco;
+    estado.bolas[preferida] += qtd;
+  }
+  // nunca troca sozinho para uma bola melhor do que a escolhida
+  if (estado.bolas[preferida] > 0) return preferida;
+  return preferida !== 'poke' && preferida !== 'master' && estado.bolas.poke > 0 ? 'poke' : null;
+}
+
+function removerSelvagem(s) {
+  mundo.selvagens = mundo.selvagens.filter((x) => x !== s);
+}
+
+function derrotar(p, s) {
+  const premio = 12 + s.nivel * 3;
+  estado.dinheiro += premio;
+  escrever(`${ESPECIES[s.id].nome} caiu. +₽${premio}`);
+  const max = atributos(p).hp;
+  mundo.vidas[p.uid] = Math.min(max, vidaDe(p) + Math.round(max * 0.1));
+  // em ondas se derruba bem mais por minuto, então cada um vale um pouco menos de XP
+  const xp = (Math.round((s.nivel * ESPECIES[s.id].base) / 45) + 4) * (p.shiny ? SHINY_XP : 1);
+  ganharXp(p, Math.max(1, Math.round(xp * xpPorDiferenca(p.nivel, s.nivel))));
+  s.caido = true;
+  s.destino = null;
+  if (querCapturar(s)) mundo.fila.push(s);
+  else s.some = 0.4;
+  if (mundo.alvo === s) {
+    mundo.alvo = null;
+    mundo.trilha = [];
+    mundo.fase = 'procurar';
+  }
+  sujo = true;
+}
+
+// ---------- capturas (várias de uma vez, enquanto a luta continua) ----------
+
+const CHANCE_DOCE = 0.25; // de a captura render um doce
+const TEMPO_CAPTURA = 0.85; // do arremesso ao resultado
+const ENTRE_ARREMESSOS = 0.12;
+
+function arremessar(s) {
+  const cheia = estado.caixa.length + mundo.capturas.length >= CAIXA_MAX;
+  const bola = cheia ? null : escolherBola(!estado.capturados[s.id] || s.shiny);
+  if (!bola) {
+    escrever(cheia ? 'Caixa cheia. Venda alguns Pokémon.' : 'Sem bolas para capturar.');
+    s.some = 0.3;
+    return;
+  }
+  estado.bolas[bola]--;
+  mundo.capturas.push({ s, bola, t: 0 });
+  sujo = true;
+}
+
+// dos difíceis (taxa até 45) fica a taxa do jogo; o que passa disso conta bem menos, e só a Master garante
+function chanceDeCaptura(id, tipo) {
+  const { mult } = BOLAS[tipo];
+  if (mult === Infinity) return 1;
+  const { taxa } = ESPECIES[id];
+  const ajustada = Math.min(taxa, 45) + Math.max(0, taxa - 45) * 0.4;
+  return Math.min(0.9, (ajustada / 255) * 0.6 * mult + 0.02);
+}
+
+function resolverCaptura({ s, bola: tipo }) {
+  const chance = chanceDeCaptura(s.id, tipo);
+  const nome = ESPECIES[s.id].nome;
+  const bola = BOLAS[tipo];
+  if (Math.random() >= chance) {
+    textoNoMapa(s, 'Escapou!', '#ffffff', true);
+    return escrever(`${nome} escapou da ${bola.nome}.`);
+  }
+  textoNoMapa(s, 'Capturou!', bola.cor, true);
+  contarNoCodex(s.id);
+  const novo = !estado.capturados[s.id];
+  const p = { id: s.id, nivel: s.nivel, xp: 0, a: s.a, d: s.d, s: s.s, shiny: s.shiny };
+  const resumo = `${nome} IV ${ivPct(p)}%`;
+  const doce = Math.random() < CHANCE_DOCE;
+  if (doce) ganharDoces(p.id, 1);
+  const premioDoce = doce ? ' · +1 doce' : '';
+  if (!novo && !p.shiny && ivPct(p) < estado.vendaAbaixo) {
+    estado.dinheiro += preco(p);
+    estado.capturados[p.id] = true;
+    return escrever(`Capturou com ${bola.nome} e vendeu ${resumo} por ₽${preco(p)}.${premioDoce}`);
+  }
+  guardar(p);
+  escrever(`Capturou ${resumo} com ${bola.nome}${novo ? ' (novo!)' : ''}${premioDoce}`);
+}
+
+// uma bola logo atrás da outra, sem esperar a anterior terminar
+function cuidarDosCaidos(dt) {
+  for (const c of mundo.capturas) c.t += dt;
+  for (const c of mundo.capturas.filter((x) => x.t >= TEMPO_CAPTURA)) {
+    resolverCaptura(c);
+    removerSelvagem(c.s);
+  }
+  mundo.capturas = mundo.capturas.filter((c) => c.t < TEMPO_CAPTURA);
+  mundo.esperaArremesso -= dt;
+  if (mundo.fila.length && mundo.esperaArremesso <= 0) {
+    arremessar(mundo.fila.shift());
+    mundo.esperaArremesso = ENTRE_ARREMESSOS;
+  }
+  for (const s of mundo.selvagens) {
+    if (s.some !== null && (s.some -= dt) <= 0) removerSelvagem(s);
+  }
+}
+
+// ---------- golpes ----------
+
+const ALCANCE_AREA = 3;
+const ESPERA_AREA = 8;
+
+// o ataque em área é de quem está na última evolução (ou não evolui)
+const temArea = (id) => !evolucoesDe(id).length;
+
+// o tipo que aparece na animação; normal/voador ataca como voador
+function tipoDoGolpe(id) {
+  const [primeiro, segundo] = ESPECIES[id].tipos;
+  return primeiro === 'normal' && segundo ? segundo : primeiro;
+}
+
+function efeitoVisual(forma, de, ate, tipo) {
+  if (silencioso) return;
+  mundo.efeitos.push({
+    forma, tipo, de: { x: de.x, y: de.y }, ate: { x: ate.x, y: ate.y }, t: 0, dura: forma === 'area' ? 0.8 : 0.45,
+  });
+}
+
+function atacarEmArea(p, dt) {
+  mundo.esperaArea -= dt;
+  if (!temArea(p.id) || mundo.esperaArea > 0 || mundo.fase !== 'lutar') return;
+  const vivos = mundo.selvagens.filter((s) => !s.caido);
+  const perto = vivos.filter((s) => entre(s, mundo.par) <= ALCANCE_AREA);
+  // espera juntar pelo menos dois, a não ser que só reste um
+  if (!perto.length || perto.length < Math.min(2, vivos.length)) return;
+  mundo.esperaArea = ESPERA_AREA;
+  efeitoVisual('area', mundo.par, mundo.par, tipoDoGolpe(p.id));
+  for (const s of perto) {
+    s.vida -= golpear(p, s, s, FORCA_DO_SEU_GOLPE * 0.8);
+    if (s.vida <= 0) derrotar(p, s);
+  }
+}
+
+function atacarAlvo(p, dt) {
+  const s = mundo.alvo;
+  if (!s || s.caido || entre(mundo.par, s) > 3.5) {
+    mundo.alvo = null;
+    mundo.fase = 'procurar';
+    return;
+  }
+  mundo.t += dt;
+  if (mundo.t < 1 || entre(mundo.par, s) > 2.6) return;
+  mundo.t = 0;
+  efeitoVisual('tiro', mundo.par, s, tipoDoGolpe(p.id));
+  s.vida -= golpear(p, s, s, FORCA_DO_SEU_GOLPE);
+  if (s.vida <= 0) derrotar(p, s);
+}
+
+// mansos só revidam quem os ataca; agressivos batem assim que chegam perto
+function ataquesDosSelvagens(p, dt) {
+  for (const s of mundo.selvagens) {
+    if (s.caido) continue;
+    const alvo = s === mundo.alvo;
+    const pode = agressivos() ? entre(s, mundo.par) <= 2.4 : alvo && mundo.fase === 'lutar';
+    if (!pode || (s.golpe -= dt) > 0) continue;
+    s.golpe = 2;
+    efeitoVisual('tiro', s, mundo.par, tipoDoGolpe(s.id));
+    // quem não é o seu alvo bate mais fraco, para cinco de uma vez não serem injustos
+    mundo.vidas[p.uid] = vidaDe(p) - golpear(s, p, mundo.par, alvo ? 0.45 : 0.16);
+    if (mundo.vidas[p.uid] <= 0) return desmaiar(p);
+  }
+}
+
+function passo(dt) {
+  const p = ativo();
+  if (!p || !mundo) return;
+  mundo.vidas[p.uid] ??= atributos(p).hp;
+  cuidarDoBanco(dt);
+  for (const x of mundo.textos) x.t += dt;
+  mundo.textos = mundo.textos.filter((x) => x.t < 0.9);
+  for (const x of mundo.efeitos) x.t += dt;
+  mundo.efeitos = mundo.efeitos.filter((x) => x.t < x.dura);
+  cuidarDosCaidos(dt);
+
+  if (mundo.descanso > 0) {
+    mundo.descanso -= dt;
+    if (mundo.descanso <= 0) {
+      mundo.vidas = {};
+      mundo.fora = {};
+    }
+    return;
+  }
+  // desmaiou com a troca desligada e foi trocado na mão, por exemplo
+  if (vidaDe(p) <= 0 && !desmaiado(p.uid)) mundo.vidas[p.uid] = atributos(p).hp;
+
+  usarPocaoAutomatica(p, dt);
+  moverSelvagens(dt);
+  moverParceiro(dt);
+  if (!mundo.selvagens.length && (mundo.espera -= dt) <= 0) novaOnda();
+
+  if (mundo.fase === 'procurar') {
+    escolherAlvo();
+  } else if (mundo.fase === 'andar') {
+    andar(dt);
+    if (!mundo.trilha.length) {
+      mundo.fase = mundo.alvo ? 'lutar' : 'procurar';
+      mundo.t = 0.6;
+    }
+  } else if (mundo.fase === 'lutar') {
+    atacarAlvo(p, dt);
+  }
+  moverTreinador(dt);
+  atacarEmArea(p, dt);
+  ataquesDosSelvagens(p, dt);
+}
+
+// ---------- save ----------
+
+// traz o progresso da primeira versão (um registro por espécie, sem IVs)
+function migrar(antigo) {
+  const novo = { ...estadoNovo(), dinheiro: antigo.dinheiro, bolas: antigo.bolas };
+  estado = novo;
+  for (const [id, m] of Object.entries(antigo.meus ?? {})) {
+    const p = criar(Number(id), Math.min(NIVEL_MAX, m.nivel), m.shiny);
+    guardar(p);
+    if (Number(id) === antigo.ativo) novo.ativo = p.uid;
+  }
+  for (const p of novo.caixa) novo.doces[familia(p.id)] = (novo.doces[familia(p.id)] ?? 0) + 3;
+  return novo;
+}
+
+// completa um save de versão anterior (carregado ou colado na aba Save)
+function atualizarSave(salvo) {
+  const novo = { ...estadoNovo(), ...salvo };
+  // opções antigas viram o limite de IV; das estrelas, só vale a sequência a partir de 0★
+  if (salvo.vendaAbaixo === undefined) {
+    let estrelasSeguidas = 0;
+    while (salvo.autoVender?.includes(estrelasSeguidas)) estrelasSeguidas++;
+    novo.vendaAbaixo = salvo.autoVender ? [0, 51, 67, 82, 90][estrelasSeguidas] : salvo.soltarAbaixo ?? 0;
+  }
+  delete novo.autoVender;
+  delete novo.soltarAbaixo;
+  novo.caixa.forEach(ajustarIV); // guardados antes das regras de IV
+  novo.limiteBom = Math.min(novo.limiteBom, 89);
+  if (!salvo.codex) novo.codex = codexDaCaixa(novo.caixa); // save antigo: conta quem está guardado
+  // save de antes das áreas por nível: vale o maior nível que você já tem
+  if (!salvo.nivelRecorde) novo.nivelRecorde = Math.max(1, ...novo.caixa.map((p) => p.nivel));
+  // save de antes dos doces: cada Pokémon guardado vale os 3 da captura
+  if (!salvo.doces) {
+    novo.doces = {};
+    for (const p of novo.caixa) novo.doces[familia(p.id)] = (novo.doces[familia(p.id)] ?? 0) + 3;
+  }
+  return novo;
+}
+
+function carregar() {
+  try {
+    const salvo = JSON.parse(localStorage.getItem(CHAVE));
+    // save sem hunt: continua caçando os Pokémon da área em que estava
+    if (salvo?.caixa) return atualizarSave({ hunt: [...ROTAS[salvo.rota ?? 0].ids], ...salvo });
+    const antigo = JSON.parse(localStorage.getItem('idle-kanto-v1'));
+    if (antigo?.meus) return migrar(antigo);
+  } catch {
+    // save corrompido: começa do zero sem apagar o texto guardado
+  }
+  return estadoNovo();
+}
+
+function salvar() {
+  localStorage.setItem(CHAVE, JSON.stringify(estado));
+}
+</script>
+<script>
+// Desenha o mapa, o treinador e os Pokémon. Câmera segue o treinador.
+// Cada pixel do GBA vira 3x3 na tela: uma casa de 16px mede 48.
+const CASA = 48;
+const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites';
+const TREINADOR = 'https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/red_normal.png';
+const tela = document.querySelector('#mapa');
+const ctx = tela.getContext('2d');
+const camera = { x: 0, y: 0 };
+const imagens = {};
+
+function imagem(url) {
+  if (!imagens[url]) {
+    imagens[url] = new Image();
+    imagens[url].src = url;
+  }
+  return imagens[url];
+}
+
+const icone = (id) => imagem(`${SPRITES}/pokemon/versions/generation-vii/icons/${id}.png`);
+// a PokeAPI não tem ícone shiny; o pokesprite tem o mesmo desenho nas cores shiny, por nome
+const iconeShiny = (id) => imagem('https://raw.githubusercontent.com/msikma/pokesprite/master/pokemon-gen7x/shiny/'
+  + `${ESPECIES[id].nome.toLowerCase().replace('♀', '-f').replace('♂', '-m').replace(/[.'’]/g, '').replace(/ /g, '-')}.png`);
+const carregada = (img) => img.complete && img.naturalWidth > 0;
+
+function bloco(cor, x, y, l, a) {
+  ctx.fillStyle = cor;
+  ctx.fillRect(x, y, l, a);
+}
+
+// retângulo em pixels de GBA dentro de uma casa
+const pixel = (cor, x, y, dx, dy, l, a) => bloco(cor, x + dx * 3, y + dy * 3, l * 3, a * 3);
+
+// ---------- cenário ----------
+
+function desenharEnfeite(tipo, x, y, mapa, mx) {
+  const dx = 3 + (mx % 7);
+  if (tipo === 'flor') {
+    const petala = mx % 2 ? '#f85860' : '#f8f8f8';
+    pixel(petala, x, y, dx, 6, 4, 2);
+    pixel(petala, x, y, dx + 1, 5, 2, 4);
+    pixel('#f8d030', x, y, dx + 1, 6, 2, 2);
+  } else if (tipo === 'cogumelo') {
+    pixel('#f0e8d0', x, y, dx + 1, 8, 2, 3);
+    pixel('#d84838', x, y, dx, 6, 4, 2);
+    pixel('#f8f8f8', x, y, dx + 1, 6, 1, 1);
+  } else if (tipo === 'concha') {
+    pixel('#f8a890', x, y, dx, 8, 4, 2);
+    pixel('#f8d0c0', x, y, dx + 1, 7, 2, 1);
+  } else if (tipo === 'brasa') {
+    const fase = (Math.floor(Date.now() / 400) + mx) % 3;
+    pixel(fase ? '#f89030' : '#f8e060', x, y, dx, 8, 2, 2);
+    pixel('#f05018', x, y, dx + 4, 11, 1, 1);
+  } else if (tipo === 'parafuso') {
+    pixel(mapa.mato, x, y, dx, 7, 3, 3);
+    pixel('#e8e8f0', x, y, dx + 1, 8, 1, 1);
+  } else if (tipo === 'floco') {
+    pixel('#ffffff', x, y, dx + 1, 5, 1, 5);
+    pixel('#ffffff', x, y, dx - 1, 7, 5, 1);
+  } else { // rachadura
+    pixel('#00000040', x, y, dx, 6, 4, 1);
+    pixel('#00000040', x, y, dx + 3, 7, 1, 3);
+    pixel('#00000040', x, y, dx + 4, 10, 3, 1);
+  }
+}
+
+function desenharCobertura(tipo, x, y, { mato }) {
+  if (tipo === 'capim') {
+    for (const [dx, dy] of [[0, 1], [8, 1], [4, 8], [12, 8]]) {
+      pixel(mato, x, y, dx, dy + 4, 4, 3);
+      pixel(mato, x, y, dx, dy + 2, 1, 2);
+      pixel(mato, x, y, dx + 3, dy + 2, 1, 2);
+      pixel(mato, x, y, dx + 1, dy, 2, 4);
+      pixel('#ffffff40', x, y, dx + 1, dy + 1, 1, 2);
+    }
+  } else if (tipo === 'pedrinhas') {
+    for (const [dx, dy] of [[1, 2], [9, 4], [4, 10], [12, 12]]) {
+      pixel(mato, x, y, dx, dy, 3, 2);
+      pixel('#ffffff50', x, y, dx, dy, 2, 1);
+    }
+  } else if (tipo === 'listras') {
+    pixel(mato, x, y, 0, 0, 16, 16);
+    for (let i = 0; i < 16; i += 4) pixel('#f0c830', x, y, i, 13, 2, 3);
+    pixel('#ffffff30', x, y, 1, 1, 14, 1);
+  } else { // neve
+    for (const [dx, dy] of [[1, 5], [8, 11]]) {
+      pixel(mato, x, y, dx, dy, 7, 2);
+      pixel('#ffffff', x, y, dx + 1, dy - 1, 5, 2);
+    }
+  }
+}
+
+function desenharChao(tipo, x, y, mapa, mx, my) {
+  bloco(tipo === 3 ? mapa.agua : mapa.chao, x, y, CASA, CASA);
+  if (tipo === 3) {
+    const onda = ((Math.floor(Date.now() / 600) + mx) % 2) * 2;
+    const brilho = mapa === MAPAS.vulcao ? '#ffe060' : '#ffffff88';
+    pixel(brilho, x, y, 2 + onda, 4, 5, 1);
+    pixel(brilho, x, y, 8 - onda, 11, 5, 1);
+    return;
+  }
+  if (mapa === MAPAS.usina) { // piso de placas
+    pixel('#00000020', x, y, 0, 15, 16, 1);
+    pixel('#00000020', x, y, 15, 0, 1, 16);
+  } else if ((mx + my) % 2) {
+    pixel('#ffffff10', x, y, 0, 0, 16, 16);
+  }
+  if (tipo === 1) desenharCobertura(mapa.cobertura, x, y, mapa);
+  else if (tipo === 0 && (mx * 7 + my * 13) % 9 === 0) desenharEnfeite(mapa.enfeite, x, y, mapa, mx);
+}
+
+// obstáculos em pixels de GBA; podem passar um pouco para cima
+const OBSTACULOS = {
+  arvore(x, y, { mato, copa }) {
+    pixel('#604020', x, y, 6, 11, 4, 4);
+    pixel('#00000050', x, y, 4, -4, 8, 1);
+    pixel(copa, x, y, 4, -3, 8, 3);
+    pixel(copa, x, y, 2, 0, 12, 4);
+    pixel(copa, x, y, 0, 4, 16, 7);
+    pixel(copa, x, y, 2, 11, 12, 1);
+    pixel(mato, x, y, 5, -2, 5, 2);
+    pixel(mato, x, y, 3, 2, 5, 2);
+    pixel(mato, x, y, 2, 6, 4, 2);
+    pixel('#00000030', x, y, 9, 8, 6, 3);
+  },
+  pinheiro(x, y, { copa }) {
+    pixel('#604020', x, y, 6, 12, 4, 3);
+    for (const [dy, l] of [[-5, 4], [-2, 8], [1, 6], [3, 10], [6, 8], [8, 14], [11, 12]]) {
+      pixel(copa, x, y, 8 - l / 2, dy, l, 3);
+    }
+    pixel('#ffffff', x, y, 6, -5, 4, 2);
+    pixel('#ffffff', x, y, 4, 1, 5, 1);
+    pixel('#ffffff', x, y, 2, 8, 6, 1);
+  },
+  palmeira(x, y, { copa }) {
+    pixel('#a87038', x, y, 7, 1, 3, 14);
+    for (const dy of [3, 6, 9, 12]) pixel('#785028', x, y, 7, dy, 3, 1);
+    pixel(copa, x, y, 1, -2, 14, 2);
+    pixel(copa, x, y, 0, 0, 4, 3);
+    pixel(copa, x, y, 12, 0, 4, 3);
+    pixel(copa, x, y, 4, -4, 3, 3);
+    pixel(copa, x, y, 10, -4, 3, 3);
+    pixel('#806020', x, y, 6, 0, 2, 2);
+  },
+  pedra(x, y, { copa }) {
+    pixel('#00000070', x, y, 3, 2, 10, 1);
+    pixel(copa, x, y, 3, 3, 10, 2);
+    pixel(copa, x, y, 1, 5, 14, 8);
+    pixel(copa, x, y, 2, 13, 12, 2);
+    pixel('#ffffff40', x, y, 4, 4, 5, 2);
+    pixel('#ffffff30', x, y, 2, 7, 3, 3);
+    pixel('#00000040', x, y, 8, 10, 6, 3);
+  },
+  gerador(x, y, { copa }) {
+    pixel('#303038', x, y, 1, 0, 14, 15);
+    pixel(copa, x, y, 2, 1, 12, 13);
+    pixel('#f0c830', x, y, 3, 3, 10, 3);
+    pixel('#303038', x, y, 4, 8, 8, 4);
+    pixel(Math.floor(Date.now() / 500) % 2 ? '#60f890' : '#f85050', x, y, 5, 9, 2, 2);
+    pixel('#c8c8d8', x, y, 4, -3, 2, 3);
+    pixel('#c8c8d8', x, y, 10, -3, 2, 3);
+  },
+  lapide(x, y) {
+    pixel('#605040', x, y, 1, 13, 14, 3);
+    pixel('#383848', x, y, 4, 0, 8, 1);
+    pixel('#383848', x, y, 3, 1, 10, 13);
+    pixel('#b0b0c0', x, y, 4, 1, 8, 12);
+    pixel('#d0d0e0', x, y, 4, 1, 6, 2);
+    pixel('#484858', x, y, 7, 4, 2, 7);
+    pixel('#484858', x, y, 5, 6, 6, 2);
+  },
+  cristal(x, y, { copa }) {
+    pixel('#00000030', x, y, 2, 13, 12, 2);
+    for (const [dx, topo, l] of [[6, -3, 5], [2, 4, 4], [11, 3, 4]]) {
+      pixel(copa, x, y, dx + 1, topo, l - 2, 2);
+      pixel(copa, x, y, dx, topo + 2, l, 12 - topo);
+      pixel('#ffffff90', x, y, dx + 1, topo + 2, 1, 8 - topo);
+    }
+  },
+};
+
+function desenharCerca(x, y, mx, my, { cerca: [claro, escuro] }) {
+  if (mx === 0 || mx === MAPA_L - 1) { // lateral: travessa de cima para baixo
+    pixel(escuro, x, y, 6, 0, 4, 16);
+    pixel(claro, x, y, 7, 0, 2, 16);
+  }
+  if (my === 0 || my === MAPA_A - 1) { // topo e base: duas travessas
+    for (const dy of [5, 10]) {
+      pixel(escuro, x, y, 0, dy, 16, 3);
+      pixel(claro, x, y, 0, dy, 16, 2);
+    }
+  }
+  pixel('#00000030', x, y, 4, 14, 10, 2);
+  pixel(escuro, x, y, 5, 2, 6, 13);
+  pixel(claro, x, y, 6, 3, 4, 11);
+  pixel(escuro, x, y, 6, 1, 4, 1);
+  pixel('#ffffff60', x, y, 6, 3, 1, 9);
+}
+
+// ---------- personagens ----------
+
+// folha do FireRed: 9 quadros de 16x32 (parado sul/norte/oeste, depois os passos)
+const QUADROS = { baixo: [0, 3, 0, 4], cima: [1, 5, 1, 6], esquerda: [2, 7, 2, 8], direita: [2, 7, 2, 8] };
+
+function desenharTreinador(x, y, { dir, andando, andado }) {
+  pixel('#00000040', x, y, 2, 13, 12, 2);
+  const img = imagem(TREINADOR);
+  if (!img.complete || !img.naturalWidth) return;
+  const quadro = QUADROS[dir][andando ? Math.floor(andado * 3) % 4 : 0];
+  ctx.save();
+  ctx.translate(x + CASA / 2, y + CASA);
+  if (dir === 'direita') ctx.scale(-1, 1);
+  ctx.drawImage(img, quadro * 16, 0, 16, 32, -24, -96, 48, 96);
+  ctx.restore();
+}
+
+function barra(x, y, fracao) {
+  bloco('#303840', x + 6, y - 1, 38, 8);
+  bloco(fracao > 0.5 ? '#58d080' : fracao > 0.2 ? '#f8c030' : '#f05848', x + 7, y, Math.max(0, 36 * fracao), 6);
+}
+
+function desenharPokemon(id, x, y, { virado, caido, shiny, pulo = 0 } = {}) {
+  const colorido = shiny && carregada(iconeShiny(id));
+  const img = colorido ? iconeShiny(id) : icone(id);
+  pixel('#00000030', x, y, 3, 13, 10, 2);
+  if (!carregada(img)) return bloco('#f8f8f8', x + 14, y + 14, 20, 20);
+  ctx.save();
+  ctx.translate(x + CASA / 2, y + CASA - 4 - pulo);
+  if (virado) ctx.scale(-1, 1);
+  if (caido) {
+    ctx.globalAlpha = 0.65;
+    ctx.scale(1, 0.55);
+  }
+  // ampliados 2x; o normal tem 40x30 e o shiny 68x56, com o desenho em outra posição
+  if (colorido) ctx.drawImage(img, -68, -108, 136, 112);
+  else ctx.drawImage(img, -40, -58, 80, 60);
+  ctx.restore();
+}
+
+// ícone redondo da bola, girando enquanto voa
+function desenharBola(x, y, tipo, giro) {
+  const img = imagem(`${SPRITES}/items/${BOLAS[tipo].img}.png`);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(giro);
+  if (img.complete && img.naturalWidth) {
+    ctx.drawImage(img, -15, -15, 30, 30);
+  } else {
+    ctx.fillStyle = '#e03830';
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+const pulinho = (andando) => (andando ? Math.abs(Math.sin(Date.now() / 90)) * 5 : 0);
+
+// ---------- captura ----------
+
+const TEMPO_VOO = 0.35;
+
+function circulo(x, y, raio) {
+  ctx.beginPath();
+  ctx.arc(x, y, Math.max(0, raio), 0, Math.PI * 2);
+}
+
+// plaquinha com o ícone e o nome da bola
+function placaDeBola(x, y, tipo, texto) {
+  ctx.font = "22px 'DotGothic16', monospace";
+  const largura = ctx.measureText(texto).width + 48;
+  bloco(BOLAS[tipo].cor, x, y, largura, 34);
+  bloco('#f8f8f0', x + 4, y + 4, largura - 8, 26);
+  desenharBola(x + 21, y + 17, tipo, 0);
+  ctx.fillStyle = '#303030';
+  ctx.textAlign = 'left';
+  ctx.fillText(texto, x + 40, y + 25);
+}
+
+// arremesso e estouro no alvo na cor da bola usada, depois ela balança; t = segundos desde o arremesso
+function desenharCaptura(de, ate, tipo, t) {
+  const { cor } = BOLAS[tipo];
+  const noAr = (k) => [de.x + (ate.x - de.x) * k, de.y + (ate.y - de.y) * k - Math.sin(k * Math.PI) * 60];
+  const k = Math.min(1, t / TEMPO_VOO);
+  ctx.save();
+  ctx.fillStyle = ctx.strokeStyle = cor;
+  if (k < 1) { // rastro
+    for (let i = 7; i > 0; i--) {
+      if (k - i * 0.06 < 0) continue;
+      ctx.globalAlpha = 1 - i / 8;
+      circulo(...noAr(k - i * 0.06), 12 - i);
+      ctx.fill();
+    }
+  } else if (t < TEMPO_VOO + 0.3) { // estouro: anel e faíscas
+    const q = (t - TEMPO_VOO) / 0.3;
+    ctx.globalAlpha = 1 - q;
+    ctx.lineWidth = 7;
+    circulo(ate.x, ate.y, 10 + q * 44);
+    ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const angulo = (i * Math.PI) / 4;
+      bloco(cor, ate.x + Math.cos(angulo) * (14 + q * 54) - 4, ate.y + Math.sin(angulo) * (14 + q * 54) - 4, 8, 8);
+    }
+  }
+  ctx.restore();
+  const balanco = k === 1 ? Math.sin(t * 18) * 4 : 0;
+  const [x, y] = noAr(k);
+  desenharBola(x + balanco, y, tipo, k < 1 ? k * Math.PI * 4 : Math.sin(t * 18) * 0.35);
+}
+
+// no canto do mapa: qual bola está sendo usada e quantas restam
+function desenharBolaEmUso() {
+  const linha = (tipo, prefixo) => `${prefixo}${BOLAS[tipo].nome} ×${estado.bolas[tipo]}`;
+  if (estado.capturar === 'nada') return placaDeBola(8, 8, estado.bolaRara, linha(estado.bolaRara, 'Só shiny: '));
+  placaDeBola(8, 8, estado.bolaComum, linha(estado.bolaComum, ''));
+  if (estado.bolaRara !== estado.bolaComum) placaDeBola(8, 46, estado.bolaRara, linha(estado.bolaRara, 'Novos/shiny: '));
+}
+
+function desenhar() {
+  if (!mundo) return;
+  const h = mundo.heroi;
+  const limite = (v, max) => Math.max(0, Math.min(max, v));
+  camera.x = Math.round(limite(((h.x + mundo.par.x) / 2) * CASA + CASA / 2 - tela.width / 2, MAPA_L * CASA - tela.width));
+  camera.y = Math.round(limite(((h.y + mundo.par.y) / 2) * CASA + CASA / 2 - tela.height / 2, MAPA_A * CASA - tela.height));
+  ctx.imageSmoothingEnabled = false;
+  const mapa = MAPAS[mundo.tema];
+  const px = (v) => Math.round(v * CASA - camera.x);
+  const py = (v) => Math.round(v * CASA - camera.y);
+
+  const altos = []; // obstáculos e cerca entram na ordem de profundidade
+  for (let y = Math.floor(camera.y / CASA); y <= Math.ceil((camera.y + tela.height) / CASA); y++) {
+    for (let x = Math.floor(camera.x / CASA); x <= Math.ceil((camera.x + tela.width) / CASA); x++) {
+      const tipo = mundo.mapa[y]?.[x];
+      if (tipo === undefined) continue;
+      desenharChao(tipo, px(x), py(y), mapa, x, y);
+      if (tipo === 2) altos.push({ y, pintar: () => OBSTACULOS[mapa.obstaculo](px(x), py(y), mapa) });
+      if (tipo === 4) altos.push({ y, pintar: () => desenharCerca(px(x), py(y), x, y, mapa) });
+    }
+  }
+
+  const p = ativo();
+  const alvo = mundo.alvo;
+  const lutando = mundo.fase === 'lutar' && !!alvo;
+  // dentro da bola o selvagem some
+  const naBola = new Set(mundo.capturas.filter((c) => c.t > TEMPO_VOO).map((c) => c.s));
+  const coisas = mundo.selvagens.map((s) => ({
+    y: s.y,
+    pintar: () => {
+      if (naBola.has(s)) return;
+      desenharPokemon(s.id, px(s.x), py(s.y), {
+        virado: !s.caido && s.destino && mundo.par.x > s.x,
+        caido: s.caido,
+        shiny: s.shiny,
+        pulo: pulinho(s.destino),
+      });
+      const max = atributos(s).hp;
+      if (!s.caido && (s === alvo || s.vida < max)) barra(px(s.x), py(s.y) - 18, s.vida / max);
+    },
+  }));
+  const par = mundo.par;
+  if (p) {
+    coisas.push({
+      y: par.y,
+      pintar: () => {
+        desenharPokemon(p.id, px(par.x), py(par.y), {
+          virado: lutando ? alvo.x > par.x : mundo.rumo.x > 0,
+          shiny: p.shiny,
+          pulo: pulinho(par.andando),
+        });
+        barra(px(par.x), py(par.y) - 18, vidaDe(p) / atributos(p).hp);
+        if (temArea(p.id)) { // carga do ataque em área, na cor do tipo
+          const carga = 1 - Math.max(0, mundo.esperaArea) / ESPERA_AREA;
+          bloco('#303840', px(par.x) + 6, py(par.y) - 11, 38, 6);
+          bloco(carga >= 1 ? '#ffffff' : COR_TIPO[tipoDoGolpe(p.id)], px(par.x) + 7, py(par.y) - 10, 36 * Math.min(1, carga), 4);
+        }
+      },
+    });
+  }
+  coisas.push({ y: h.y + 0.05, pintar: () => desenharTreinador(px(h.x), py(h.y), h) });
+  coisas.concat(altos).sort((a, b) => a.y - b.y).forEach((c) => c.pintar());
+
+  desenharGolpes(px, py);
+  for (const c of mundo.capturas) {
+    const meio = (q) => ({ x: px(q.x) + CASA / 2, y: py(q.y) + CASA / 2 });
+    desenharCaptura(meio(h), meio(c.s), c.bola, c.t);
+  }
+  // números de dano e cura subindo
+  ctx.textAlign = 'center';
+  for (const x of mundo.textos) {
+    ctx.font = `bold ${x.grande ? 22 : 17}px monospace`;
+    const tx = px(x.x) + CASA / 2;
+    const ty = py(x.y) - 16 - x.t * 34;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#303030';
+    ctx.strokeText(x.texto, tx, ty);
+    ctx.fillStyle = x.cor;
+    ctx.fillText(x.texto, tx, ty);
+  }
+  ctx.textAlign = 'left';
+
+  if (mundo.descanso > 0) {
+    bloco('#000000a0', 0, tela.height / 2 - 26, tela.width, 52);
+    ctx.fillStyle = '#fff';
+    ctx.font = '24px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Descansando... ${Math.ceil(mundo.descanso)}s`, tela.width / 2, tela.height / 2 + 8);
+    ctx.textAlign = 'left';
+  }
+  desenharBolaEmUso();
+  desenharAvisoDeBolas();
+}
+
+// faixa fixa embaixo do mapa enquanto não der para capturar
+function desenharAvisoDeBolas() {
+  const acabou = bolasEmFalta().find((k) => !temReserva(k));
+  if (!acabou) return;
+  const piscando = Math.floor(Date.now() / 500) % 2;
+  bloco(piscando ? '#e03828' : '#b82818', 0, tela.height - 46, tela.width, 46);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = "26px 'DotGothic16', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText(`⚠ ${BOLAS[acabou].nome} acabou! Compre na Loja`, tela.width / 2, tela.height - 14);
+  ctx.textAlign = 'left';
+}
+
+tela.addEventListener('pointerdown', (ev) => {
+  const r = tela.getBoundingClientRect();
+  const x = ((ev.clientX - r.left) * tela.width) / r.width + camera.x;
+  const y = ((ev.clientY - r.top) * tela.height) / r.height + camera.y;
+  andarAte(Math.floor(x / CASA), Math.floor(y / CASA));
+});
+</script>
+<script>
+// Animações dos golpes: um disparo na cor do tipo e, para o ataque em área, um desenho por tipo.
+// Só desenha; quem decide o dano é o motor.js.
+const COR_TIPO = {
+  normal: '#f0ead8', fire: '#ff6818', water: '#2888ff', grass: '#38b030', electric: '#ffe018',
+  ice: '#80e8ff', fighting: '#e04828', poison: '#a848d0', ground: '#d09840', flying: '#d0e8ff',
+  psychic: '#ff58b0', bug: '#98c010', rock: '#a08050', ghost: '#6848b8', dragon: '#5858f8', steel: '#b0bcd0',
+};
+
+const VOLTA = Math.PI * 2;
+const ACHATADO = 0.75; // o chão é visto meio de lado
+
+function disco(x, y, raio, cor, alfa = 1) {
+  ctx.globalAlpha = Math.max(0, alfa);
+  ctx.fillStyle = cor;
+  circulo(x, y, raio);
+  ctx.fill();
+}
+
+function anel(x, y, raio, cor, largura, alfa = 1) {
+  ctx.globalAlpha = Math.max(0, alfa);
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = largura;
+  ctx.beginPath();
+  ctx.ellipse(x, y, Math.max(0, raio), Math.max(0, raio * ACHATADO), 0, 0, VOLTA);
+  ctx.stroke();
+}
+
+// linha quebrada, tremendo a cada quadro
+function raioEletrico(x1, y1, x2, y2, largura) {
+  const comprimento = Math.hypot(x2 - x1, y2 - y1) || 1;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  for (let i = 1; i < 5; i++) {
+    const k = i / 5;
+    const treme = (i % 2 ? 1 : -1) * (6 + Math.random() * 8);
+    ctx.lineTo(
+      x1 + (x2 - x1) * k - ((y2 - y1) / comprimento) * treme,
+      y1 + (y2 - y1) * k + ((x2 - x1) / comprimento) * treme,
+    );
+  }
+  ctx.lineTo(x2, y2);
+  ctx.lineWidth = largura + 4;
+  ctx.strokeStyle = '#806000';
+  ctx.stroke();
+  ctx.lineWidth = largura;
+  ctx.strokeStyle = '#fff060';
+  ctx.stroke();
+}
+
+// golpe comum: voa de quem ataca até o alvo e estoura
+function desenharTiro(de, ate, tipo, t) {
+  const cor = COR_TIPO[tipo];
+  if (t < 0.25) {
+    const k = t / 0.25;
+    const em = (q) => [de.x + (ate.x - de.x) * q, de.y + (ate.y - de.y) * q];
+    if (tipo === 'electric') return raioEletrico(de.x, de.y, ...em(k), 5);
+    for (let i = 5; i > 0; i--) disco(...em(Math.max(0, k - i * 0.1)), 14 - i * 2, cor, 1 - i / 6);
+    disco(...em(k), 16, '#303030', 0.8);
+    disco(...em(k), 13, cor);
+    disco(...em(k), 6, '#ffffff');
+    return;
+  }
+  const q = (t - 0.25) / 0.2;
+  disco(ate.x, ate.y, 14 + q * 20, '#ffffff', 0.85 * (1 - q));
+  anel(ate.x, ate.y, 16 + q * 24, cor, 6, 1 - q);
+  ctx.globalAlpha = Math.max(0, 1 - q * q);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * VOLTA) / 8;
+    const x = ate.x + Math.cos(a) * (14 + q * 28);
+    const y = ate.y + Math.sin(a) * (14 + q * 28);
+    bloco('#303030', x - 6, y - 6, 12, 12);
+    bloco(cor, x - 4, y - 4, 8, 8);
+  }
+}
+
+// cada um recebe o centro (x, y), o alcance R, o progresso q (0 a 1) e a cor do tipo
+const EM_AREA = {
+  fire(x, y, R, q) {
+    for (let i = 0; i < 18; i++) {
+      const a = (i * VOLTA) / 18;
+      const fx = x + Math.cos(a) * R * q;
+      const fy = y + Math.sin(a) * R * q * ACHATADO;
+      const alto = 22 + Math.random() * 14;
+      ctx.globalAlpha = 1 - q * q;
+      for (const [cor, l, h] of [['#d82800', 16, alto], ['#ff8018', 11, alto * 0.7], ['#ffe860', 5, alto * 0.4]]) {
+        ctx.fillStyle = cor;
+        ctx.beginPath();
+        ctx.moveTo(fx - l / 2, fy);
+        ctx.quadraticCurveTo(fx - l / 2, fy - h * 0.5, fx, fy - h);
+        ctx.quadraticCurveTo(fx + l / 2, fy - h * 0.5, fx + l / 2, fy);
+        ctx.arc(fx, fy, l / 2, 0, Math.PI);
+        ctx.fill();
+      }
+    }
+  },
+  water(x, y, R, q) {
+    for (let onda = 0; onda < 3; onda++) {
+      const k = q * 1.5 - onda * 0.25;
+      if (k <= 0 || k > 1) continue;
+      anel(x, y, R * k, '#1858c0', 14, 1 - k);
+      anel(x, y, R * k, '#50a8ff', 9, 1 - k * k);
+      for (let i = 0; i < 14; i++) {
+        const a = (i * VOLTA) / 14 + onda;
+        disco(x + Math.cos(a) * R * k, y + Math.sin(a) * R * k * ACHATADO - Math.sin(k * Math.PI) * 18, 5, '#ffffff', 1 - k);
+      }
+    }
+  },
+  electric(x, y, R, q) {
+    ctx.globalAlpha = 1 - q * q;
+    const d = R * Math.min(1, q * 2);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * VOLTA) / 8 + Math.floor(q * 8) * 0.4;
+      raioEletrico(x, y, x + Math.cos(a) * d, y + Math.sin(a) * d * ACHATADO, 4);
+    }
+  },
+  grass(x, y, R, q) {
+    for (let i = 0; i < 22; i++) {
+      const a = (i * VOLTA) / 22 + q * 5;
+      const d = R * q * (0.55 + (i % 3) * 0.22);
+      ctx.save();
+      ctx.globalAlpha = 1 - q * q;
+      ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d * ACHATADO);
+      ctx.rotate(a * 3);
+      ctx.fillStyle = i % 2 ? '#38a028' : '#80d840';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 11, 5, 0, 0, VOLTA);
+      ctx.fill();
+      bloco('#206018', -10, -1, 20, 2);
+      ctx.restore();
+    }
+  },
+  ice(x, y, R, q) {
+    anel(x, y, R * q, '#e0ffff', 6, 1 - q);
+    for (let i = 0; i < 20; i++) {
+      const a = (i * VOLTA) / 20;
+      const d = R * q * (i % 2 ? 1 : 0.65);
+      const cx = x + Math.cos(a) * d;
+      const cy = y + Math.sin(a) * d * ACHATADO;
+      ctx.globalAlpha = 1 - q * q;
+      bloco('#2878a8', cx - 3, cy - 11, 7, 23);
+      bloco('#2878a8', cx - 11, cy - 3, 23, 7);
+      bloco('#d0f8ff', cx - 1, cy - 9, 3, 19);
+      bloco('#d0f8ff', cx - 9, cy - 1, 19, 3);
+    }
+  },
+  ground(x, y, R, q) {
+    anel(x, y, R * q, '#805820', 18, 0.8 * (1 - q));
+    for (let i = 0; i < 20; i++) {
+      const a = (i * VOLTA) / 20 + i;
+      const d = R * (0.3 + ((i * 7) % 10) / 14);
+      const k = Math.max(0, Math.min(1, q * 1.8 - d / R / 1.5));
+      if (!k) continue;
+      const cx = x + Math.cos(a) * d;
+      const cy = y + Math.sin(a) * d * ACHATADO - Math.sin(k * Math.PI) * 34;
+      ctx.globalAlpha = Math.max(0, 1 - q * q * q);
+      bloco('#503818', cx - 9, cy - 8, 18, 15);
+      bloco('#b08848', cx - 7, cy - 6, 12, 10);
+    }
+  },
+  psychic(x, y, R, q) {
+    for (let i = 0; i < 5; i++) {
+      const k = q * 1.6 - i * 0.15;
+      if (k > 0 && k <= 1) anel(x, y, R * k, i % 2 ? '#ffb0e0' : '#e02888', 7, 1 - k);
+    }
+  },
+  poison(x, y, R, q) {
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4;
+      const d = R * Math.sqrt((i + 1) / 26) * Math.min(1, q * 1.7);
+      const cx = x + Math.cos(a) * d;
+      const cy = y + Math.sin(a) * d * ACHATADO - q * 12 * ((i % 3) + 1);
+      const r = 5 + (i % 4) * 2.5;
+      disco(cx, cy, r + 2, '#501868', 1 - q * q);
+      disco(cx, cy, r, '#b850e0', 1 - q * q);
+      disco(cx - r / 3, cy - r / 3, r / 3, '#f0c0ff', 1 - q * q);
+    }
+  },
+  ghost(x, y, R, q) {
+    for (let i = 0; i < 9; i++) {
+      for (let r = 3; r >= 0; r--) {
+        const a = (i * VOLTA) / 9 + (q - r * 0.05) * 4;
+        const d = R * Math.max(0, q - r * 0.05);
+        disco(x + Math.cos(a) * d, y + Math.sin(a) * d * ACHATADO, 13 - r * 2, r ? '#8060d0' : '#281848', (1 - q * q) * (1 - r / 4));
+      }
+    }
+  },
+  dragon(x, y, R, q) {
+    for (let braco = 0; braco < 3; braco++) {
+      for (let i = 0; i < 16; i++) {
+        const k = (i / 16) * Math.min(1, q * 1.5);
+        const a = (braco * VOLTA) / 3 + k * 4 + q * 5;
+        disco(x + Math.cos(a) * R * k, y + Math.sin(a) * R * k * ACHATADO, 4 + k * 8, i % 2 ? '#a838f0' : '#3868ff', 1 - q * q);
+      }
+    }
+  },
+  flying(x, y, R, q) {
+    for (let i = 0; i < 12; i++) {
+      const d = R * q * (0.3 + (i % 4) * 0.23);
+      const inicio = i * 1.7 + q * 12;
+      ctx.globalAlpha = 1 - q * q;
+      ctx.beginPath();
+      ctx.ellipse(x, y - (i % 3) * 10, d, d * ACHATADO, 0, inicio, inicio + 1.4);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#6890c0';
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+    }
+  },
+  bug(x, y, R, q) {
+    for (let i = 0; i < 40; i++) {
+      const a = i * 2.4 + q * 3;
+      const d = R * q * (0.35 + ((i * 11) % 10) / 14);
+      const treme = Math.sin(q * 40 + i) * 7;
+      const cx = x + Math.cos(a) * d + treme;
+      const cy = y + Math.sin(a) * d * ACHATADO - treme;
+      ctx.globalAlpha = 1 - q * q;
+      bloco('#304000', cx - 4, cy - 4, 9, 9);
+      bloco('#c0e820', cx - 2, cy - 2, 5, 5);
+    }
+  },
+  // normal, lutador e aço: onda de choque com estrelas
+  choque(x, y, R, q, cor) {
+    anel(x, y, R * q, '#303030', 20, 0.6 * (1 - q));
+    anel(x, y, R * q, cor, 13, 1 - q);
+    anel(x, y, R * q * 0.7, '#ffffff', 6, 1 - q);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * VOLTA) / 8;
+      const cx = x + Math.cos(a) * R * q;
+      const cy = y + Math.sin(a) * R * q * ACHATADO;
+      ctx.globalAlpha = 1 - q * q;
+      bloco(cor, cx - 12, cy - 3, 25, 7);
+      bloco(cor, cx - 3, cy - 12, 7, 25);
+      bloco('#ffffff', cx - 4, cy - 4, 9, 9);
+    }
+  },
+};
+EM_AREA.rock = EM_AREA.ground;
+
+function desenharArea(centro, tipo, q) {
+  const R = ALCANCE_AREA * CASA;
+  const cor = COR_TIPO[tipo];
+  const aberto = R * Math.min(1, q * 2);
+  // chão marcado, para ver até onde o golpe chega
+  ctx.globalAlpha = Math.max(0, 0.35 * (1 - q));
+  ctx.fillStyle = cor;
+  ctx.beginPath();
+  ctx.ellipse(centro.x, centro.y, aberto, aberto * ACHATADO, 0, 0, VOLTA);
+  ctx.fill();
+  (EM_AREA[tipo] ?? EM_AREA.choque)(centro.x, centro.y, R, q, cor);
+}
+
+// px e py convertem casas do mapa para a tela
+function desenharGolpes(px, py) {
+  const meio = (p) => ({ x: px(p.x) + CASA / 2, y: py(p.y) + CASA / 2 });
+  for (const g of mundo.efeitos) {
+    ctx.save();
+    if (g.forma === 'area') desenharArea(meio(g.ate), g.tipo, g.t / g.dura);
+    else desenharTiro(meio(g.de), meio(g.ate), g.tipo, g.t);
+    ctx.restore();
+  }
+}
+</script>
+<script>
+// Aba Pokémon: filtros, seleção, venda em lote e ficha de cada um.
+const filtro = { estrelas: new Set(), especie: 0, tipo: '', ivAbaixo: '', shiny: false };
+const marcados = new Set();
+let selecionando = false;
+let noTimeTocado = null; // uid do time com os botões abertos
+let trocandoLugar = null; // posição do time esperando um guardado
+let ordem = 'recentes';
+let manterRepetidos = 1;
+let ivDaVenda = 70;
+let filtrosAbertos = false;
+let vendaAberta = false;
+let docesAbertos = false;
+
+const estrelinhas = (p) => (estrelas(p) === 4 ? '💯' : '★'.repeat(estrelas(p)) + '☆'.repeat(3 - estrelas(p)));
+const dinheiro = (v) => `₽${v.toLocaleString('pt-BR')}`;
+
+// ---------- janela de pergunta ----------
+
+function janela(html, botoes) {
+  const caixa = $('#aviso .caixa');
+  caixa.innerHTML = html;
+  const linha = el('div', 'linha');
+  for (const [texto, aoClicar, classe] of botoes) {
+    linha.append(botao(texto, () => {
+      $('#aviso').classList.add('hidden');
+      aoClicar?.();
+    }, classe));
+  }
+  caixa.append(linha);
+  $('#aviso').classList.remove('hidden');
+}
+
+const perguntar = (html, aoConfirmar) => janela(html, [['Sim', aoConfirmar], ['Não']]);
+
+// toda venda passa por aqui; se houver Pokémon bom no meio, avisa antes
+function venderComAviso(lista, depois) {
+  const vendiveis = lista.filter(podeVender);
+  if (!vendiveis.length) return janela('<p>Nada para vender. Quem está no time não pode ser vendido.</p>', [['Ok']]);
+  const valor = vendiveis.reduce((soma, p) => soma + preco(p), 0);
+  const bons = vendiveis.filter(ehBom).sort((a, b) => ivPct(b) - ivPct(a));
+  let texto = `<p>Vender <b>${vendiveis.length}</b> Pokémon por <b>${dinheiro(valor)}</b>?</p>`;
+  if (bons.length) {
+    const nomes = bons.slice(0, 8)
+      .map((p) => `${p.shiny ? '✨ ' : ''}${ESPECIES[p.id].nome} com IV <b>${ivPct(p)}%</b>`).join('<br>');
+    texto = `<p class="alerta">⚠ Você está tentando vender ${bons.length === 1 ? 'um Pokémon bom' : `${bons.length} Pokémon bons`}:</p>
+      <p>${nomes}${bons.length > 8 ? `<br>e mais ${bons.length - 8}` : ''}</p>
+      <p>Total da venda: ${vendiveis.length} por <b>${dinheiro(valor)}</b>. Tem certeza?</p>`;
+  }
+  perguntar(texto, () => {
+    vender(vendiveis.map((p) => p.uid));
+    marcados.clear();
+    depois?.();
+    mudou();
+  });
+}
+
+// ---------- lista ----------
+
+const guardados = () => estado.caixa.filter((p) => !noTime(p.uid));
+
+// só os guardados: quem está no time aparece separado, em cima
+function filtrados() {
+  const criterios = {
+    recentes: (a, b) => b.uid - a.uid,
+    nivel: (a, b) => b.nivel - a.nivel || ivPct(b) - ivPct(a),
+    iv: (a, b) => ivPct(b) - ivPct(a) || b.nivel - a.nivel,
+    ivPior: (a, b) => ivPct(a) - ivPct(b) || a.nivel - b.nivel,
+    numero: (a, b) => a.id - b.id || ivPct(b) - ivPct(a),
+  };
+  const limite = filtro.ivAbaixo === '' ? null : Number(filtro.ivAbaixo);
+  return guardados().filter((p) =>
+    (!filtro.estrelas.size || filtro.estrelas.has(estrelas(p)))
+    && (!filtro.especie || p.id === filtro.especie)
+    && (!filtro.tipo || ESPECIES[p.id].tipos.includes(filtro.tipo))
+    && (limite === null || ivPct(p) < limite)
+    && (!filtro.shiny || p.shiny)).sort(criterios[ordem]);
+}
+
+function painel(titulo, aberto, aoAlternar) {
+  const d = el('details', null, `<summary>${titulo}</summary>`);
+  d.open = aberto;
+  d.ontoggle = () => aoAlternar(d.open);
+  return d;
+}
+
+function campoNumero(rotulo, valor, aoMudar) {
+  const l = el('label', null, rotulo);
+  const i = el('input');
+  i.type = 'number';
+  i.min = 0;
+  i.max = 100;
+  i.value = valor;
+  i.onchange = () => { aoMudar(i.value); i.blur(); mudou(); };
+  l.append(i);
+  return l;
+}
+
+function painelFiltros() {
+  const d = painel('Filtros', filtrosAbertos, (v) => { filtrosAbertos = v; });
+  const fichas = el('div', 'linha');
+  [['0★', 0], ['1★', 1], ['2★', 2], ['3★', 3], ['💯', 4]].forEach(([texto, n]) => {
+    fichas.append(botao(texto, () => {
+      if (!filtro.estrelas.delete(n)) filtro.estrelas.add(n);
+      marcados.clear();
+      mudou();
+    }, filtro.estrelas.has(n) ? 'on' : ''));
+  });
+
+  const meus = [...new Set(guardados().map((p) => p.id))].sort((a, b) => a - b);
+  const tipos = [...new Set(meus.flatMap((id) => ESPECIES[id].tipos))].sort();
+  const trocar = (campo, valor) => { filtro[campo] = valor; marcados.clear(); };
+  const controles = el('div', 'controles');
+  controles.append(
+    opcao('Pokémon', filtro.especie, [[0, 'todos'], ...meus.map((id) => [id, ESPECIES[id].nome])], (v) => trocar('especie', Number(v))),
+    opcao('Tipo', filtro.tipo, [['', 'todos'], ...tipos.map((t) => [t, t])], (v) => trocar('tipo', v)),
+    campoNumero('Mostrar só IV abaixo de (%)', filtro.ivAbaixo, (v) => trocar('ivAbaixo', v)),
+    opcao('Avisar ao vender IV a partir de', estado.limiteBom,
+      [[67, '67%'], [70, '70%'], [80, '80%'], [85, '85%'], [89, '89%']], (v) => { estado.limiteBom = Number(v); }),
+  );
+  const brilho = el('label', 'marca', '<input type="checkbox"> Só shiny');
+  brilho.querySelector('input').checked = filtro.shiny;
+  brilho.querySelector('input').onchange = (ev) => { trocar('shiny', ev.target.checked); mudou(); };
+  d.append(fichas, controles, brilho, botao('Limpar filtros', () => {
+    filtro.estrelas.clear();
+    Object.assign(filtro, { especie: 0, tipo: '', ivAbaixo: '', shiny: false });
+    marcados.clear();
+    mudou();
+  }));
+  return d;
+}
+
+function painelVendaRapida() {
+  const d = painel('Venda rápida', vendaAberta, (v) => { vendaAberta = v; });
+  const controles = el('div', 'controles');
+  controles.append(
+    campoNumero('IV abaixo de (%)', ivDaVenda, (v) => { ivDaVenda = Number(v); }),
+    botao(`Vender abaixo de ${ivDaVenda}%`,
+      () => venderComAviso(estado.caixa.filter((p) => !p.shiny && ivPct(p) < ivDaVenda && podeVender(p)))),
+    opcao('Repetidos: manter por espécie', manterRepetidos,
+      [1, 2, 3, 6, 10].map((n) => [n, `${n} melhores`]), (v) => { manterRepetidos = Number(v); }),
+    botao(`Vender ${repetidos(manterRepetidos).length} repetidos`, () => venderComAviso(repetidos(manterRepetidos))),
+  );
+  d.append(controles);
+  return d;
+}
+
+function painelDoces() {
+  const d = painel('Doces', docesAbertos, (v) => { docesAbertos = v; });
+  const com = Object.entries(estado.doces).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  if (!com.length) d.append(el('p', null, 'Capture Pokémon para ganhar doces.'));
+  for (const [id, n] of com) {
+    const linha = el('div', 'anuncio',
+      `<img alt="" loading="lazy" src="${retrato(Number(id))}"><span>🍬 ${ESPECIES[id].nome}: <b>${n}</b></span>`);
+    linha.append(botao('Anunciar', () => abrirAnuncioDeDoces(Number(id))));
+    d.append(linha);
+  }
+  return d;
+}
+
+// ---------- o time ----------
+
+function rolarAte(seletor) {
+  $(seletor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// passa a mostrar os guardados para tocar em quem vai ocupar o lugar
+function escolherPara(lugar) {
+  trocandoLugar = lugar;
+  noTimeTocado = null;
+  selecionando = false;
+  marcados.clear();
+  mudou();
+  rolarAte('#escolha');
+}
+
+function colocarNoLugar(uid) {
+  const sai = estado.time[trocandoLugar];
+  if (sai === undefined) porNoTime(uid);
+  else trocarNoTime(sai, uid);
+  trocandoLugar = null;
+  mudou();
+  rolarAte('#meu-time');
+}
+
+function secaoTime() {
+  const secao = el('div', null, `<h4>Seu time (${estado.time.length}/${TIME_MAX})</h4>`);
+  secao.id = 'meu-time';
+  const grade = el('div', 'grade-time');
+  for (let i = 0; i < TIME_MAX; i++) {
+    const p = doUid(estado.time[i]);
+    if (!p) {
+      grade.append(botao('<b>+</b><span>Adicionar</span>', () => escolherPara(estado.time.length),
+        'carta vaga'));
+      continue;
+    }
+    const marca = p.uid === estado.ativo ? '<br><b>EM CAMPO</b>' : desmaiado(p.uid) ? '<br><b class="fraco">DESMAIADO</b>' : '';
+    grade.append(carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel} · IV ${ivPct(p)}%${marca}`, {
+      shiny: p.shiny,
+      classe: `${p.uid === estado.ativo ? 'ativo' : ''} ${noTimeTocado === p.uid || trocandoLugar === i ? 'escolhida' : ''}`,
+      aoClicar: () => {
+        noTimeTocado = noTimeTocado === p.uid ? null : p.uid;
+        trocandoLugar = null;
+        mudou();
+      },
+    }));
+  }
+  secao.append(grade);
+
+  const p = noTime(noTimeTocado) ? doUid(noTimeTocado) : null;
+  if (!p) {
+    secao.append(el('p', null, 'Toque em um Pokémon do time para usar, trocar, mover ou tirar.'));
+    return secao;
+  }
+  const lugar = estado.time.indexOf(p.uid);
+  const acoes = el('div', 'linha');
+  const usarAgora = botao('Usar agora', () => { usar(p.uid); noTimeTocado = null; mudou(); });
+  usarAgora.disabled = p.uid === estado.ativo || desmaiado(p.uid);
+  const tirar = botao('Tirar do time', () => { tirarDoTime(p.uid); noTimeTocado = null; mudou(); });
+  tirar.disabled = estado.time.length <= 1;
+  const antes = botao('◀ Mover', () => { moverNoTime(p.uid, -1); mudou(); });
+  antes.disabled = lugar === 0;
+  const depois = botao('Mover ▶', () => { moverNoTime(p.uid, 1); mudou(); });
+  depois.disabled = lugar === estado.time.length - 1;
+  acoes.append(usarAgora, botao('Trocar', () => escolherPara(lugar)), tirar,
+    botao('Ver ficha', () => abrirFicha(p.uid)), antes, depois);
+  secao.append(el('p', null, `<b>${ESPECIES[p.id].nome}</b>, ${lugar + 1}º do time`), acoes);
+  return secao;
+}
+
+// da ficha de um guardado; com o time cheio, pergunta quem sai
+function mandarParaOTime(uid) {
+  if (porNoTime(uid)) return mudou();
+  const nome = (p) => `${ESPECIES[p.id].nome} Nv${p.nivel}`;
+  janela(`<p>O time está cheio. <b>${nome(doUid(uid))}</b> entra no lugar de quem?</p>`, [
+    ...estado.time.map((sai) => [nome(doUid(sai)), () => { trocarNoTime(sai, uid); mudou(); }]),
+    ['Cancelar'],
+  ]);
+}
+
+// ---------- os guardados ----------
+
+function abaCaixa(aba) {
+  const lista = filtrados();
+  for (const uid of [...marcados]) {
+    const p = doUid(uid);
+    if (!p || !podeVender(p)) marcados.delete(uid);
+  }
+  aba.append(secaoTime());
+
+  if (trocandoLugar !== null) {
+    const sai = doUid(estado.time[trocandoLugar]);
+    const faixa = el('div', 'escolha',
+      `<span>${sai ? `Quem entra no lugar de <b>${ESPECIES[sai.id].nome}</b>?` : 'Quem entra no time?'} Toque abaixo.</span>`);
+    faixa.id = 'escolha';
+    faixa.append(botao('Cancelar', () => { trocandoLugar = null; mudou(); }));
+    aba.append(faixa);
+  }
+
+  aba.append(
+    el('h4', null, `Guardados: ${lista.length} de ${guardados().length}`),
+    opcao('Ordenar', ordem,
+      [['recentes', 'mais recentes'], ['nivel', 'maior nível'], ['iv', 'melhor IV'], ['ivPior', 'pior IV'], ['numero', 'número']],
+      (v) => { ordem = v; }),
+    painelFiltros(),
+  );
+
+  // durante a troca, as opções de venda ficam fora do caminho
+  if (trocandoLugar === null) {
+    aba.append(painelVendaRapida(), painelDoces());
+    const acoes = el('div', 'linha');
+    acoes.append(botao(selecionando ? 'Sair da seleção' : 'Selecionar para vender', () => {
+      selecionando = !selecionando;
+      marcados.clear();
+      mudou();
+    }, selecionando ? 'on' : ''));
+    if (selecionando) {
+      const valor = [...marcados].reduce((soma, uid) => soma + preco(doUid(uid)), 0);
+      const vende = botao(`Vender ${marcados.size} por ${dinheiro(valor)}`,
+        () => venderComAviso([...marcados].map(doUid)), 'vender');
+      vende.disabled = !marcados.size;
+      acoes.append(
+        botao('Marcar todos da lista', () => { for (const p of filtrados().filter(podeVender)) marcados.add(p.uid); mudou(); }),
+        botao('Desmarcar', () => { marcados.clear(); mudou(); }),
+        vende,
+      );
+    }
+    aba.append(acoes, el('p', null, selecionando ? 'Toque para marcar ou desmarcar.' : 'Toque em um Pokémon para ver os IVs.'));
+  }
+
+  const grade = el('div', 'grade');
+  for (const p of lista) {
+    const especie = trocandoLugar === null ? '' : `${ESPECIES[p.id].nome}<br>`;
+    const c = carta(p.id, `${especie}${p.shiny ? '✨' : ''}Nv ${p.nivel}<br>IV ${ivPct(p)}%<br>${estrelinhas(p)}`, {
+      shiny: p.shiny,
+      classe: marcados.has(p.uid) ? 'marcado' : '',
+      aoClicar: () => {
+        if (trocandoLugar !== null) return colocarNoLugar(p.uid);
+        if (!selecionando) return abrirFicha(p.uid);
+        if (!marcados.delete(p.uid)) marcados.add(p.uid);
+        mudou();
+      },
+    });
+    c.querySelector('img').loading = 'lazy';
+    grade.append(c);
+  }
+  aba.append(grade);
+}
+
+// ---------- ficha ----------
+
+// em quais tipos ele bate 2x e de quais apanha 2x ou mais
+function vantagens(especie) {
+  const nomes = (lista) => lista.map((t) => NOMES_TIPOS[t]).join(', ') || 'nenhum';
+  const forte = [...new Set(especie.tipos.flatMap((t) => TIPOS[t][0]))];
+  const apanha = Object.keys(TIPOS).filter((ataque) => especie.tipos
+    .reduce((m, t) => m * (TIPOS[ataque][0].includes(t) ? 2 : TIPOS[ataque][1].includes(t) ? 0.5 : TIPOS[ataque][2].includes(t) ? 0.25 : 1), 1) > 1);
+  return `<span class="forte">Bate 2x em: ${nomes(forte)}</span><br><span class="fraco">Apanha forte de: ${nomes(apanha)}</span>`;
+}
+
+function abrirFicha(uid) {
+  const p = doUid(uid);
+  if (!p) return;
+  const e = ESPECIES[p.id];
+  const a = atributos(p);
+  const linha = (nome, v) => `<div class="iv"><span>${nome}</span><div><i style="width:${(v / 15) * 100}%"></i></div><b>${v}</b></div>`;
+  const ficha = $('#ficha .caixa');
+  ficha.innerHTML = `
+    <img alt="" src="${retrato(p.id, p.shiny)}">
+    <h3>${p.shiny ? '✨ ' : ''}${e.nome}</h3>
+    <p>Nv ${p.nivel} · HP ${a.hp} · ${e.tipos.map((t) => NOMES_TIPOS[t]).join(' / ')}</p>
+    <p>${vantagens(e)}</p>
+    <p>💥 Ataque em área: <b>${temArea(p.id) ? 'liberado' : 'só na última evolução'}</b></p>
+    <p><b>IV ${ivPct(p)}% ${estrelinhas(p)}</b></p>
+    <p>🍬 Doces de ${ESPECIES[familia(p.id)].nome}: <b>${docesDe(p.id)}</b></p>
+    ${linha('Ataque', p.a)}${linha('Defesa', p.d)}${linha('HP', p.s)}`;
+  const fechar = () => $('#ficha').classList.add('hidden');
+  const depois = () => { fechar(); mudou(); };
+
+  const acoes = el('div', 'linha');
+  const lutar = botao('Usar agora', () => { usar(uid); depois(); });
+  lutar.disabled = uid === estado.ativo || desmaiado(uid);
+  lutar.classList.toggle('hidden', !noTime(uid)); // quem está guardado entra pelo time
+  const time = noTime(uid)
+    ? botao('Tirar do time', () => { tirarDoTime(uid); depois(); })
+    : botao('Pôr no time', () => { fechar(); mandarParaOTime(uid); });
+  time.disabled = noTime(uid) && estado.time.length <= 1;
+  const venda = botao(`Vender ${dinheiro(preco(p))}`, () => { fechar(); venderComAviso([p]); });
+  const anuncio = botao('Anunciar', () => { fechar(); abrirAnuncio(uid); });
+  venda.disabled = anuncio.disabled = !podeVender(p);
+  acoes.append(lutar, time, venda, anuncio, botao('Fechar', fechar));
+  const evolucoes = el('div', 'linha');
+  for (const nova of evolucoesDe(p.id)) {
+    const custo = custoEvolucao(p.id);
+    const b = botao(`Evoluir para ${ESPECIES[nova].nome} (🍬 ${custo})`, () => {
+      perguntar(`<p>Evoluir ${e.nome} (IV ${ivPct(p)}%) para <b>${ESPECIES[nova].nome}</b> gastando ${custo} doces?</p>`, () => {
+        evoluir(uid, nova);
+        mudou();
+        abrirFicha(uid);
+      });
+      fechar();
+    }, 'evoluir');
+    b.disabled = docesDe(p.id) < custo;
+    evolucoes.append(b);
+  }
+  ficha.append(evolucoes, acoes);
+  $('#ficha').classList.remove('hidden');
+}
+</script>
+<script>
+// Mercado entre os aparelhos da casa. Os anúncios ficam no servidor do PC (celular.ps1).
+// O que está anunciado sai do seu inventário; pedidos sem resposta são repetidos até confirmar.
+// o mercado só existe no servidor de casa (celular.ps1): nem pelo arquivo, nem num site publicado
+const NO_SERVIDOR = /^(localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+const idAleatorio = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join('');
+
+// identidade do aparelho fica fora do save, para copiar o save não duplicar o vendedor
+function lerAparelho() {
+  try {
+    const salvo = JSON.parse(localStorage.getItem('idle-kanto-aparelho'));
+    if (salvo?.id) return salvo;
+  } catch {
+    // refaz abaixo
+  }
+  const novo = { id: idAleatorio(), nome: /Android|iPhone|iPad/.test(navigator.userAgent) ? 'Celular' : 'PC' };
+  localStorage.setItem('idle-kanto-aparelho', JSON.stringify(novo));
+  return novo;
+}
+
+const aparelho = lerAparelho();
+let anuncios = [];
+let erroMercado = '';
+let sincronizando = false;
+let ultimaSincronia = 0;
+
+async function chamar(corpo) {
+  const resposta = await fetch('/mercado', corpo
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }
+    : { cache: 'no-store' });
+  if (!resposta.ok) throw new Error(`servidor respondeu ${resposta.status}`);
+  return resposta.json();
+}
+
+const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+
+// não confia no que vem da rede
+function anuncioValido(a) {
+  if (!a || !/^[a-z0-9]{8,32}$/.test(a.id) || !inteiro(a.preco, 1, 999999999)) return false;
+  if (a.tipo === 'doces') return inteiro(a.familia, 1, 151) && inteiro(a.qtd, 1, 99999);
+  const p = a.pokemon;
+  return a.tipo === 'pokemon' && !!p && inteiro(p.id, 1, 151) && inteiro(p.nivel, 1, NIVEL_MAX)
+    && inteiro(p.a, 0, 15) && inteiro(p.d, 0, 15) && inteiro(p.s, 0, 15);
+}
+
+// devolve ao inventário o conteúdo de um anúncio (comprado ou cancelado)
+function receberMercadoria(a) {
+  if (a.tipo === 'doces') {
+    estado.doces[a.familia] = (estado.doces[a.familia] ?? 0) + a.qtd;
+  } else {
+    const { id, nivel, xp, a: atk, d, s, shiny } = a.pokemon;
+    guardar({ id, nivel, xp: xp ?? 0, a: atk, d, s, shiny: !!shiny });
+  }
+  sujo = true;
+}
+
+async function resolverPendente(pedido) {
+  const { acao, anuncio } = pedido;
+  const corpo = acao === 'anunciar'
+    ? { acao, ...anuncio, vendedor: aparelho.id, nome: aparelho.nome }
+    : { acao, id: anuncio.id, aparelho: aparelho.id };
+  const r = await chamar(corpo);
+  estado.pendentes = estado.pendentes.filter((x) => x !== pedido);
+  if (acao === 'anunciar') {
+    if (!r.ok) {
+      receberMercadoria(anuncio);
+      avisar('O mercado recusou o anúncio; o item voltou para você.');
+    }
+  } else if (acao === 'comprar') {
+    if (r.ok && anuncioValido(r.anuncio)) {
+      receberMercadoria(r.anuncio);
+      avisar(`Compra concluída: ${descricao(r.anuncio)}.`);
+    } else {
+      estado.dinheiro += anuncio.preco;
+      avisar('Esse anúncio não está mais disponível. Dinheiro devolvido.');
+    }
+  } else if (r.ok && anuncioValido(r.anuncio)) { // cancelar
+    receberMercadoria(r.anuncio);
+    salvar();
+    chamar({ acao: 'receber', id: anuncio.id, aparelho: aparelho.id }).catch(() => {});
+  } else {
+    avisar('Não deu para cancelar: o anúncio já foi vendido.');
+  }
+  salvar();
+}
+
+async function sincronizar() {
+  if (!NO_SERVIDOR || sincronizando) return;
+  sincronizando = true;
+  ultimaSincronia = Date.now();
+  const antes = JSON.stringify([anuncios, estado.pendentes.length, erroMercado]);
+  try {
+    for (const pedido of [...estado.pendentes]) await resolverPendente(pedido);
+    anuncios = (await chamar()).anuncios.filter(anuncioValido);
+    for (const a of anuncios.filter((x) => x.vendedor === aparelho.id && x.situacao === 'vendido')) {
+      if (!estado.recebidos[a.id]) {
+        estado.recebidos[a.id] = true;
+        estado.dinheiro += a.preco;
+        salvar();
+        avisar(`Vendido no mercado: ${descricao(a)} por ${dinheiro(a.preco)}.`);
+      }
+      await chamar({ acao: 'receber', id: a.id, aparelho: aparelho.id });
+    }
+    erroMercado = '';
+  } catch {
+    erroMercado = 'Sem conexão com o PC. Confira se o servidor está ligado e se o aparelho está no mesmo Wi-Fi.';
+  }
+  sincronizando = false;
+  const mudouAlgo = antes !== JSON.stringify([anuncios, estado.pendentes.length, erroMercado]);
+  if (mudouAlgo && abaAtual === 'mercado' && document.activeElement?.tagName !== 'INPUT') desenharAba();
+}
+
+function pedir(acao, anuncio) {
+  estado.pendentes.push({ acao, anuncio });
+  salvar();
+  sincronizar();
+}
+
+function descricao(a) {
+  if (a.tipo === 'doces') return `${a.qtd} doces de ${ESPECIES[a.familia].nome}`;
+  const p = a.pokemon;
+  return `${p.shiny ? '✨ ' : ''}${ESPECIES[p.id].nome} Nv${p.nivel} IV ${ivPct(p)}%`;
+}
+
+// ---------- anunciar ----------
+
+function janelaDeAnuncio(html, campos, aoAnunciar) {
+  if (!NO_SERVIDOR) {
+    return janela('<p>Para usar o mercado, abra o jogo pelo endereço do servidor (http://...), não pelo arquivo.</p>', [['Ok']]);
+  }
+  const entradas = campos.map(([rotulo, valor, max]) =>
+    `<label>${rotulo}<input type="number" min="1" max="${max}" value="${valor}"></label>`).join('');
+  janela(`${html}<div class="controles">${entradas}</div>`, [
+    ['Anunciar', () => {
+      const valores = [...$('#aviso').querySelectorAll('input')].map((i) => Math.floor(Number(i.value)));
+      if (valores.every((v, i) => inteiro(v, 1, campos[i][2]))) aoAnunciar(valores);
+      else janela('<p>Valor inválido.</p>', [['Ok']]);
+    }],
+    ['Cancelar'],
+  ]);
+}
+
+function abrirAnuncio(uid) {
+  const p = doUid(uid);
+  if (!p || !podeVender(p)) return;
+  const aviso = ehBom(p) ? '<p class="alerta">⚠ Esse é um Pokémon bom.</p>' : '';
+  janelaDeAnuncio(
+    `<p>Anunciar <b>${ESPECIES[p.id].nome}</b> com IV ${ivPct(p)}%</p>${aviso}`,
+    [['Preço (₽)', preco(p) * 3, 999999999]],
+    ([valor]) => {
+      if (!doUid(uid) || !podeVender(p)) return;
+      estado.caixa = estado.caixa.filter((x) => x.uid !== uid);
+      const { id, nivel, xp, a, d, s, shiny } = p;
+      pedir('anunciar', { id: idAleatorio(), tipo: 'pokemon', preco: valor, pokemon: { id, nivel, xp, a, d, s, shiny } });
+      mudou();
+    },
+  );
+}
+
+function abrirAnuncioDeDoces(familiaId) {
+  const tem = estado.doces[familiaId] ?? 0;
+  if (!tem) return;
+  janelaDeAnuncio(
+    `<p>Anunciar doces de <b>${ESPECIES[familiaId].nome}</b> (você tem ${tem})</p>`,
+    [['Quantidade', tem, Math.min(tem, 99999)], ['Preço total (₽)', tem * 5, 999999999]],
+    ([qtd, valor]) => {
+      if ((estado.doces[familiaId] ?? 0) < qtd) return;
+      estado.doces[familiaId] -= qtd;
+      pedir('anunciar', { id: idAleatorio(), tipo: 'doces', preco: valor, familia: familiaId, qtd });
+      mudou();
+    },
+  );
+}
+
+// ---------- aba ----------
+
+function linhaDeAnuncio(a, texto, acao) {
+  const imagemDe = a.tipo === 'doces' ? retrato(a.familia) : retrato(a.pokemon.id, a.pokemon.shiny);
+  const linha = el('div', 'anuncio', `<img alt="" src="${imagemDe}">`);
+  const info = el('span');
+  // textContent: o nome do vendedor vem da rede
+  info.textContent = `${a.tipo === 'doces' ? '🍬 ' : ''}${descricao(a)} · ${dinheiro(a.preco)}${texto}`;
+  linha.append(info);
+  if (acao) linha.append(acao);
+  return linha;
+}
+
+function abaMercado(aba) {
+  if (!NO_SERVIDOR) {
+    aba.append(el('p', null, `O mercado funciona pelo servidor do PC. Ligue o servidor e abra o jogo
+      pelo endereço <b>http://...</b> nos aparelhos. Para trazer este progresso, use a aba Save.`));
+    return;
+  }
+  if (Date.now() - ultimaSincronia > 3000) sincronizar();
+
+  const nome = el('label', null, 'Nome deste aparelho');
+  const campo = el('input');
+  campo.type = 'text';
+  campo.maxLength = 20;
+  campo.value = aparelho.nome;
+  campo.onchange = () => {
+    aparelho.nome = campo.value.trim() || aparelho.nome;
+    localStorage.setItem('idle-kanto-aparelho', JSON.stringify(aparelho));
+    campo.blur();
+  };
+  nome.append(campo);
+  aba.append(nome);
+  if (erroMercado) aba.append(el('p', 'alerta', erroMercado));
+  if (estado.pendentes.length) aba.append(el('p', null, `${estado.pendentes.length} pedido(s) aguardando o servidor.`));
+  aba.append(el('p', null, 'Para anunciar: aba Pokémon, toque no Pokémon (ou abra "Doces").'));
+
+  const abertos = anuncios.filter((a) => a.situacao === 'aberto');
+  const esperando = (a) => estado.pendentes.some((x) => x.anuncio.id === a.id);
+
+  aba.append(el('h4', null, 'À venda por outros aparelhos'));
+  const dosOutros = abertos.filter((a) => a.vendedor !== aparelho.id);
+  if (!dosOutros.length) aba.append(el('p', null, 'Nada por enquanto.'));
+  for (const a of dosOutros) {
+    const comprar = botao('Comprar', () => {
+      perguntar(`<p>Comprar <b></b> por ${dinheiro(a.preco)}?</p>`, () => {
+        if (estado.dinheiro < a.preco || esperando(a)) return;
+        if (a.tipo === 'pokemon' && estado.caixa.length >= CAIXA_MAX) return janela('<p>Sua caixa está cheia.</p>', [['Ok']]);
+        estado.dinheiro -= a.preco;
+        pedir('comprar', a);
+        mudou();
+      });
+      $('#aviso b').textContent = descricao(a);
+    });
+    comprar.disabled = estado.dinheiro < a.preco || esperando(a);
+    aba.append(linhaDeAnuncio(a, ` · de ${String(a.nome).slice(0, 20)}`, comprar));
+  }
+
+  aba.append(el('h4', null, 'Seus anúncios'));
+  const meus = abertos.filter((a) => a.vendedor === aparelho.id);
+  if (!meus.length) aba.append(el('p', null, 'Você não tem anúncios abertos.'));
+  for (const a of meus) {
+    const cancelar = botao('Cancelar', () => {
+      if (!esperando(a)) pedir('cancelar', a);
+      mudou();
+    });
+    cancelar.disabled = esperando(a);
+    aba.append(linhaDeAnuncio(a, '', cancelar));
+  }
+}
+
+// confere vendas de tempos em tempos (mais rápido com a aba aberta)
+setInterval(() => {
+  if (Date.now() - ultimaSincronia > (abaAtual === 'mercado' ? 4000 : 15000)) sincronizar();
+}, 2000);
+</script>
+<script>
+// Telas, botões e o relógio do jogo.
+const LIMITE_OFFLINE_S = 8 * 3600;
+const PASSO_S = 0.2;
+const $ = (s) => document.querySelector(s);
+const retrato = (id, shiny) =>
+  imagem(`${SPRITES}/pokemon/versions/generation-iii/firered-leafgreen/${shiny ? 'shiny/' : ''}${id}.png`).src;
+
+let abaAtual = 'hunt';
+let ultimaAba = 0;
+
+avisar = (texto) => {
+  const linha = document.createElement('div');
+  linha.textContent = texto;
+  const caixa = $('#registro');
+  caixa.append(linha);
+  while (caixa.children.length > 40) caixa.firstChild.remove();
+  caixa.scrollTop = caixa.scrollHeight;
+};
+
+function el(tag, classe, html) {
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+}
+
+function botao(texto, aoClicar, classe) {
+  const b = el('button', classe, texto);
+  b.type = 'button';
+  b.onclick = aoClicar;
+  return b;
+}
+
+function mudou() {
+  sujo = false;
+  salvar();
+  desenharTopo();
+  desenharAba();
+}
+
+function opcao(rotulo, valor, escolhas, aoMudar) {
+  const l = el('label', null, rotulo);
+  const s = el('select');
+  for (const [v, texto, bloqueada] of escolhas) {
+    const o = new Option(texto, v);
+    o.disabled = !!bloqueada;
+    s.add(o);
+  }
+  s.value = valor;
+  s.onchange = () => { aoMudar(s.value); mudou(); };
+  l.append(s);
+  return l;
+}
+
+function marca(rotulo, campo) {
+  const l = el('label', 'marca', `<input type="checkbox"> ${rotulo}`);
+  const c = l.querySelector('input');
+  c.checked = estado[campo];
+  c.onchange = () => { estado[campo] = c.checked; mudou(); };
+  return l;
+}
+
+function carta(id, texto, { shiny, classe = '', aoClicar } = {}) {
+  const b = botao(`<img alt="" src="${retrato(id, shiny)}"><span>${texto}</span>`, aoClicar, `carta ${classe}`);
+  return b;
+}
+
+// os 6 lugares do time, embaixo do mapa; toque troca quem está em campo
+function desenharTime() {
+  const barra = $('#time');
+  while (barra.children.length < TIME_MAX) {
+    const i = barra.children.length;
+    barra.append(botao('<img alt=""><div><i></i></div>', () => {
+      const uid = estado.time[i];
+      if (uid === undefined) { // vaga livre: vai para a caixa já escolhendo quem entra
+        document.querySelector('[data-aba=caixa]').click();
+        return escolherPara(estado.time.length);
+      }
+      if (usar(uid)) mudou();
+    }));
+  }
+  [...barra.children].forEach((vaga, i) => {
+    const p = doUid(estado.time[i]);
+    const img = vaga.querySelector('img');
+    const hp = vaga.querySelector('i');
+    vaga.classList.toggle('on', !!p && p.uid === estado.ativo);
+    vaga.classList.toggle('desmaiado', !!p && !!desmaiado(p.uid));
+    img.classList.toggle('hidden', !p);
+    vaga.title = p ? `${ESPECIES[p.id].nome} Nv${p.nivel}` : 'Vaga livre';
+    if (!p) {
+      hp.style.width = '0';
+      return;
+    }
+    const url = retrato(p.id, p.shiny);
+    if (img.getAttribute('src') !== url) img.src = url;
+    hp.style.width = `${desmaiado(p.uid) ? 0 : (100 * vidaDe(p)) / atributos(p).hp}%`;
+  });
+}
+
+function desenharTopo() {
+  $('#dinheiro').textContent = estado.dinheiro.toLocaleString('pt-BR');
+  $('#dex-total').textContent = total();
+  document.querySelector('[data-aba=codex]').classList.toggle('premio', Object.keys(NOMES_TIPOS).some(codexTemPremio));
+  $('#bolas').textContent = estado.bolas[estado.bolaComum];
+  const p = ativo();
+  $('#parceiro').textContent = p
+    ? `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome} Nv${p.nivel} · IV ${ivPct(p)}%`
+    : '';
+  $('#xp i').style.width = p ? `${Math.min(100, (100 * p.xp) / xpParaSubir(p.nivel))}%` : '0';
+  desenharTime();
+}
+
+// ---------- abas ----------
+
+let escolherVarios = false;
+let busca = '';
+let listaDesenhada = '';
+let pocoesAbertas = false;
+let vendaAutoAberta = false;
+let opcoesAbertas = false;
+
+function escolherHunt(id) {
+  let lista = [id];
+  if (escolherVarios) {
+    lista = estado.hunt.includes(id) ? estado.hunt.filter((x) => x !== id) : [...estado.hunt, id];
+    if (!lista.length) return; // sempre fica pelo menos um
+  }
+  definirHunt(lista);
+  mudou();
+  if (!escolherVarios) $('#mapa').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// limite da venda na hora da captura; acima de 90 não faz sentido, normal vai até 89
+function definirVendaAbaixo(valor) {
+  const v = Math.max(0, Math.min(90, Math.floor(Number(valor) || 0)));
+  const aplicar = () => { estado.vendaAbaixo = v; mudou(); };
+  if (v > estado.limiteBom) {
+    return perguntar(`<p class="alerta">⚠ Isso vende Pokémon bons (IV a partir de ${estado.limiteBom}%).</p>
+      <p>Vender automaticamente tudo abaixo de ${v}%. Tem certeza?</p>`, aplicar);
+  }
+  aplicar();
+}
+
+function menuDeVenda() {
+  const atual = estado.vendaAbaixo;
+  const caixa = el('details', null, `<summary>Venda automática: ${atual ? `abaixo de ${atual}% IV` : 'desligada'}</summary>`);
+  caixa.open = vendaAutoAberta;
+  caixa.ontoggle = () => { vendaAutoAberta = caixa.open; };
+  const linha = el('div', 'linha');
+  for (const v of [0, 50, 60, 70, 80]) {
+    linha.append(botao(v ? `< ${v}%` : 'Desligada', () => definirVendaAbaixo(v), atual === v ? 'on' : ''));
+  }
+  caixa.append(
+    el('p', null, '<b>Ao capturar, vender quem tiver IV abaixo de:</b>'),
+    linha,
+    campoNumero('Outro valor (%)', atual, definirVendaAbaixo),
+    el('p', null, 'Nunca vende shiny nem o primeiro de cada espécie.'),
+  );
+  return caixa;
+}
+
+function opcoesDePocao() {
+  const caixa = el('details', null, `<summary>Poções automáticas: ${estado.autoPocao ? 'ligadas' : 'desligadas'}</summary>`);
+  caixa.open = pocoesAbertas;
+  caixa.ontoggle = () => { pocoesAbertas = caixa.open; };
+  const controles = el('div', 'controles');
+  controles.append(opcao('Usar quando o HP cair abaixo de', estado.pocaoAbaixo,
+    [30, 50, 70, 90].map((v) => [v, `${v}%`]), (v) => { estado.pocaoAbaixo = Number(v); }));
+  caixa.append(marca('Usar poções sozinho', 'autoPocao'), controles, el('p', null, '<b>Pode gastar:</b>'));
+  for (const [k, pocao] of Object.entries(POCOES)) {
+    const l = el('label', 'marca', `<input type="checkbox"> ${pocao.nome} (${estado.pocoes[k]})`);
+    const c = l.querySelector('input');
+    c.checked = estado.pocoesUsadas.includes(k);
+    c.onchange = () => {
+      estado.pocoesUsadas = Object.keys(POCOES).filter((x) => (x === k ? c.checked : estado.pocoesUsadas.includes(x)));
+      mudou();
+    };
+    caixa.append(l);
+  }
+  caixa.append(marca('Comprar poções quando acabar', 'autoComprarPocao'));
+  return caixa;
+}
+
+// como o Pokémon em campo se sai contra essa espécie
+function confronto(id) {
+  const p = ativo();
+  if (!p) return '';
+  const bato = efeito(p.id, id);
+  const apanho = efeito(id, p.id);
+  const ataque = bato > 1 ? `<span class="forte"><i class="seta cima"></i> ${bato}x</span>` : bato < 1 ? `<span class="fraco"><i class="seta baixo"></i> ${bato}x</span>` : '';
+  return `${ataque}${apanho > 1 ? ' <span class="perigo">!</span>' : ''}`;
+}
+
+const marcaDaLista = () => `${total()}-${estado.nivelRecorde}`;
+
+function abaHunt(aba) {
+  listaDesenhada = marcaDaLista();
+  aba.append(el('p', null, `<b>Caçando:</b> ${estado.hunt.map((id) => ESPECIES[id].nome).join(', ')}<br><b>Mapa:</b> ${MAPAS[temaDaHunt()].nome}`));
+  aba.append(el('p', null, `Seu recorde de nível: <b>${estado.nivelRecorde}</b> (libera as áreas). Contra o Pokémon em campo: <span class="forte"><i class="seta cima"></i></span> bate forte, <span class="fraco"><i class="seta baixo"></i></span> bate fraco, <span class="perigo">!</span> ele bate forte em você.`));
+
+  const opcoes = el('details', null, '<summary>Opções de captura</summary>');
+  opcoes.open = opcoesAbertas;
+  opcoes.ontoggle = () => { opcoesAbertas = opcoes.open; };
+  const controles = el('div', 'controles');
+  const bolas = Object.entries(BOLAS).map(([k, b]) => [k, `${b.nome} (${estado.bolas[k]})`]);
+  controles.append(
+    opcao('Capturar', estado.capturar,
+      [['tudo', 'todos que caírem'], ['novos', 'só novos e shiny'], ['nada', 'só shiny']],
+      (v) => { estado.capturar = v; }),
+    opcao('Bola para repetidos', estado.bolaComum, bolas, (v) => { estado.bolaComum = v; }),
+    opcao('Bola para novos e shiny', estado.bolaRara, bolas, (v) => { estado.bolaRara = v; }),
+  );
+  opcoes.append(controles, marca('Comprar bolas quando acabar', 'autoComprar'),
+    marca('Trocar de Pokémon quando um desmaiar', 'trocaAuto'));
+
+  const varios = el('label', 'marca', '<input type="checkbox"> Escolher vários de uma vez');
+  varios.querySelector('input').checked = escolherVarios;
+  varios.querySelector('input').onchange = (ev) => { escolherVarios = ev.target.checked; };
+
+  const campo = el('input');
+  campo.type = 'search';
+  campo.placeholder = 'Buscar Pokémon pelo nome ou número';
+  campo.value = busca;
+  const lista = el('div');
+  const filtrar = () => {
+    busca = campo.value;
+    const q = busca.trim().toLowerCase();
+    for (const secao of lista.children) {
+      let visiveis = 0;
+      for (const c of secao.querySelectorAll('.carta')) {
+        const some = q && !c.dataset.nome.includes(q);
+        c.classList.toggle('hidden', !!some);
+        if (!some) visiveis++;
+      }
+      secao.classList.toggle('hidden', !visiveis);
+    }
+  };
+  campo.oninput = filtrar;
+
+  ROTAS.forEach((rota, area) => {
+    const aberta = area === 0 || estado.nivelRecorde >= rota.niveis[0];
+    const secao = el('div', null,
+      `<h4>${rota.nome} · Nv${rota.niveis.join('-')}${aberta ? '' : ` · 🔒 chegue ao nível ${rota.niveis[0]}`}</h4>`);
+    const grade = el('div', 'grade');
+    for (const e of ESPECIES.slice(1).filter((x) => AREA[x.id] === area)) {
+      const c = carta(e.id, `${e.nome}<br>${confronto(e.id)}`, {
+        // silhueta enquanto nunca capturou
+        classe: `${estado.hunt.includes(e.id) ? 'ativo' : ''} ${liberada(e.id) ? '' : 'bloqueada'} ${estado.capturados[e.id] ? '' : 'oculto'}`,
+        aoClicar: () => escolherHunt(e.id),
+      });
+      c.disabled = !liberada(e.id);
+      c.dataset.nome = `${e.nome.toLowerCase()} ${e.id}`;
+      c.querySelector('img').loading = 'lazy';
+      grade.append(c);
+    }
+    secao.append(grade);
+    lista.append(secao);
+  });
+  aba.append(opcoes, menuDeVenda(), opcoesDePocao(), varios, campo, lista);
+  filtrar();
+}
+
+function abaDex(aba) {
+  const grade = el('div', 'grade');
+  for (const e of ESPECIES.slice(1)) {
+    const visto = estado.vistos[e.id];
+    grade.append(carta(e.id, `${String(e.id).padStart(3, '0')}<br>${visto ? e.nome : '???'}`, {
+      classe: estado.capturados[e.id] ? '' : 'oculto',
+    }));
+  }
+  aba.append(grade);
+}
+
+const numero = (v) => v.toLocaleString('pt-BR');
+
+// um cartão por tipo: progresso até a próxima meta e o botão de resgate
+function cartaoDoCodex(tipo) {
+  const feitas = estado.codex[tipo] ?? 0;
+  const pegos = codexPegos(tipo);
+  const completo = pegos >= CODEX_METAS.length;
+  const meta = CODEX_METAS[Math.min(pegos, CODEX_METAS.length - 1)];
+  const marcas = CODEX_METAS.map((m, i) => (i < pegos ? '★' : '☆')).join('');
+  const nome = NOMES_TIPOS[tipo];
+  const cartao = el('div', `codex ${codexTemPremio(tipo) ? 'pronto' : ''}`, `
+    <div class="codex-topo">
+      <span class="tipo" style="background:${COR_TIPO[tipo]}">${nome}</span>
+      <b>${numero(feitas)} / ${numero(meta)}</b><span>${marcas}</span>
+    </div>
+    <div class="codex-barra"><i style="width:${Math.min(100, (100 * feitas) / meta)}%;background:${COR_TIPO[tipo]}"></i></div>
+    <p>${completo ? 'Codex completo!' : `Nível ${pegos + 1}: ${numero(CODEX_PREMIOS[pegos])} Ultra Balls`}</p>`);
+  if (codexTemPremio(tipo)) {
+    cartao.append(botao('Resgatar', () => {
+      const premio = resgatarCodex(tipo);
+      if (!premio) return;
+      mudou();
+      janela(`<img class="grande" alt="" src="${SPRITES}/items/${BOLAS.ultra.img}.png">
+        <h3>+${numero(premio)} Ultra Balls</h3><p>Prêmio do Codex de ${nome}.</p>`, [['Ok', null, 'comprar']]);
+    }, 'comprar'));
+  }
+  return cartao;
+}
+
+function abaCodex(aba) {
+  aba.append(el('p', null, `Capture por tipo para ganhar prêmios em ${CODEX_METAS.map(numero).join(', ')} capturas.
+    Pokémon com dois tipos conta nos dois.`));
+  // prêmio esperando primeiro, depois quem está mais adiantado
+  const ordem = (t) => (codexTemPremio(t) ? 1e9 : estado.codex[t] ?? 0);
+  for (const tipo of Object.keys(NOMES_TIPOS).sort((a, b) => ordem(b) - ordem(a))) aba.append(cartaoDoCodex(tipo));
+}
+
+// toda compra da loja passa por esta confirmação
+function confirmarCompra(img, nome, preco, estoque, k, qtd) {
+  const total = preco * qtd;
+  janela(`
+    <img class="grande" alt="" src="${SPRITES}/items/${img}.png">
+    <h3>Comprar ${qtd}× ${nome}?</h3>
+    <div class="recibo">
+      <span>Preço de cada</span><b>${dinheiro(preco)}</b>
+      <span>Total</span><b>${dinheiro(total)}</b>
+      <span>Seu dinheiro</span><b>${dinheiro(estado.dinheiro)} → ${dinheiro(estado.dinheiro - total)}</b>
+      <span>Na mochila</span><b>${estoque[k]} → ${estoque[k] + qtd}</b>
+    </div>`, [
+    ['Comprar', () => {
+      // o saldo pode ter mudado com a janela aberta (compra automática, por exemplo)
+      if (estado.dinheiro < total) return janela('<p>Dinheiro insuficiente.</p>', [['Ok']]);
+      estado.dinheiro -= total;
+      estoque[k] += qtd;
+      avisar(`Comprou ${qtd}× ${nome} por ${dinheiro(total)}.`);
+      mudou();
+    }, 'comprar'],
+    ['Cancelar'],
+  ]);
+}
+
+// uma linha da loja, com os botões de comprar 1, 10 ou 50
+function itemDaLoja(img, nome, detalhe, preco, estoque, k) {
+  const linha = el('div', 'item', `<img alt="" src="${SPRITES}/items/${img}.png"><span>${nome} (${estoque[k]})<br>${detalhe}</span>`);
+  for (const qtd of preco ? [1, 10, 50] : []) {
+    const bt = botao(`+${qtd}`, () => confirmarCompra(img, nome, preco, estoque, k, qtd));
+    bt.disabled = estado.dinheiro < preco * qtd;
+    linha.append(bt);
+  }
+  return linha;
+}
+
+function abaLoja(aba) {
+  aba.append(el('h4', null, 'Bolas'));
+  for (const [k, b] of Object.entries(BOLAS)) {
+    aba.append(itemDaLoja(b.img, b.nome, b.preco ? `₽${b.preco}` : 'prêmio por 100 espécies', b.preco, estado.bolas, k));
+  }
+  aba.append(el('h4', null, 'Poções'));
+  for (const [k, p] of Object.entries(POCOES)) {
+    const cura = p.cura === Infinity ? 'enche o HP' : `cura ${p.cura} HP`;
+    aba.append(itemDaLoja(p.img, p.nome, `₽${p.preco} · ${cura}`, p.preco, estado.pocoes, k));
+  }
+}
+
+function abaSave(aba) {
+  aba.innerHTML = `<p>O jogo salva sozinho neste aparelho. Para levar para outro (PC ↔ celular),
+    copie este texto, cole no outro e toque em Carregar.</p><textarea id="save-texto"></textarea>`;
+  aba.querySelector('textarea').value = JSON.stringify(estado);
+  const linha = el('div', 'linha');
+  linha.append(
+    botao('Selecionar tudo', () => $('#save-texto').select()),
+    botao('Carregar', () => {
+      try {
+        const novo = JSON.parse($('#save-texto').value);
+        if (!Array.isArray(novo.caixa) || !novo.bolas) throw new Error();
+        if (confirm('Substituir o progresso deste aparelho por esse texto?')) {
+          reiniciar({ ...atualizarSave(novo), ultimo: Date.now() });
+        }
+      } catch {
+        alert('Esse texto não é um save válido.');
+      }
+    }),
+    botao('Começar do zero', () => {
+      if (confirm('Apagar todo o progresso? Não dá para desfazer.')) {
+        localStorage.removeItem('idle-kanto-v1');
+        reiniciar(estadoNovo());
+      }
+    }),
+  );
+  aba.append(linha);
+}
+
+const ABAS = { hunt: abaHunt, caixa: abaCaixa, dex: abaDex, codex: abaCodex, loja: abaLoja, mercado: abaMercado, save: abaSave };
+
+function desenharAba() {
+  const aba = $('#aba');
+  const rolagem = aba.scrollTop;
+  aba.innerHTML = '';
+  ABAS[abaAtual](aba);
+  aba.scrollTop = rolagem;
+  ultimaAba = Date.now();
+}
+
+// ---------- relógio ----------
+
+// Roda o tempo que passou, mesmo que o navegador tenha atrasado ou fechado.
+function avancar() {
+  const agora = Date.now();
+  let resta = Math.min(LIMITE_OFFLINE_S, Math.max(0, (agora - estado.ultimo) / 1000));
+  estado.ultimo = agora;
+  if (!ativo() || !resta) return;
+  const longo = resta > 30;
+  const minutos = Math.round(resta / 60);
+  const antes = { dinheiro: estado.dinheiro, caixa: estado.caixa.length, especies: total() };
+  silencioso = longo;
+  for (; resta > PASSO_S; resta -= PASSO_S) passo(PASSO_S);
+  passo(resta); // o resto, curtinho, deixa o movimento liso
+  silencioso = false;
+  if (longo) {
+    avisar(`Enquanto você estava fora (${minutos} min): ${estado.caixa.length - antes.caixa} capturas guardadas, ${total() - antes.especies} espécies novas, saldo ₽${estado.dinheiro - antes.dinheiro}.`);
+    sujo = true;
+    salvar();
+  }
+}
+
+// popup de bola acabada: aparece uma vez e só volta depois de você repor e acabar de novo
+const bolasAvisadas = new Set();
+
+function conferirBolas() {
+  for (const k of bolasAvisadas) if (estado.bolas[k]) bolasAvisadas.delete(k);
+  // não passa por cima de outra janela aberta
+  if (!ativo() || !$('#aviso').classList.contains('hidden')) return;
+  const k = bolasEmFalta().find((x) => !bolasAvisadas.has(x));
+  if (!k) return;
+  bolasAvisadas.add(k);
+  const { nome, img } = BOLAS[k];
+  avisar(`⚠ ${nome} acabou!`);
+  janela(`<img class="grande" alt="" src="${SPRITES}/items/${img}.png"><h3>${nome} acabou!</h3>
+    <p>${temReserva(k) ? 'Por enquanto vou usar a Poké Ball.' : 'Sem ela, quem cair não é capturado.'}</p>`,
+  [['Ir para a Loja', () => document.querySelector('[data-aba=loja]').click(), 'comprar'], ['Ok']]);
+}
+
+function relogio() {
+  avancar();
+  conferirBolas();
+  desenharTopo();
+  // a lista lateral é redesenhada no máximo a cada 2s, para não atrapalhar o toque
+  const editando = abaAtual === 'save' || ['SELECT', 'INPUT'].includes(document.activeElement?.tagName);
+  // a lista de hunt tem 151 cartas: só vale recriar quando entra espécie nova ou sobe o recorde
+  const parada = abaAtual === 'hunt' && marcaDaLista() === listaDesenhada;
+  if (sujo && !editando && !parada && Date.now() - ultimaAba > 2000) {
+    sujo = false;
+    desenharAba();
+  }
+}
+
+function quadro() {
+  avancar();
+  desenhar();
+  requestAnimationFrame(quadro);
+}
+
+function reiniciar(novo) {
+  estado = novo;
+  entrarNaRota();
+  $('#inicio').classList.toggle('hidden', !!ativo());
+  mudou();
+}
+
+for (const bt of document.querySelectorAll('nav button')) {
+  bt.onclick = () => {
+    document.querySelector('nav .on').classList.remove('on');
+    bt.classList.add('on');
+    abaAtual = bt.dataset.aba;
+    noTimeTocado = null;
+    trocandoLugar = null;
+    $('#aba').scrollTop = 0;
+    desenharAba();
+  };
+}
+
+for (const id of [1, 4, 7]) {
+  $('#iniciais').append(carta(id, ESPECIES[id].nome, {
+    aoClicar: () => {
+      const p = criar(id, 5, false);
+      guardar(p);
+      estado.ativo = p.uid;
+      estado.time = [p.uid];
+      estado.ultimo = Date.now();
+      $('#inicio').classList.add('hidden');
+      mudou();
+    },
+  }));
+}
+
+estado = carregar();
+entrarNaRota();
+$('#inicio').classList.toggle('hidden', !!ativo());
+avancar();
+desenharTopo();
+desenharAba();
+quadro();
+setInterval(relogio, 200);
+setInterval(salvar, 5000);
+window.addEventListener('pagehide', salvar);
+document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
+</script>
+</body>
+</html>
