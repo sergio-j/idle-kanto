@@ -35,8 +35,8 @@ button {
 }
 button:disabled { opacity: .45; cursor: default; }
 @media (hover: hover) { button:hover:not(:disabled) { background: #f8e8a0; } }
-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-nav button { padding: 8px 2px; }
+nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+nav button { padding: 8px 0; font-size: 13px; min-width: 0; }
 button.on, nav button.on { background: #f8d860; }
 #time { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 #time button { padding: 2px; min-width: 0; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
@@ -92,6 +92,11 @@ textarea { width: 100%; height: 170px; }
 .iv i { display: block; height: 100%; background: #f09030; }
 .hidden { display: none !important; }
 
+/* nickname no topo e vendedor no mercado */
+#apelido { cursor: pointer; }
+.vendedor { display: block; font-size: 13px; color: #2858a8; }
+#aviso input[type=text] { margin-bottom: 4px; text-align: center; }
+
 /* codex */
 nav button.premio { background: #f8a040; font-weight: 700; }
 .codex { border: 3px solid #404850; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
@@ -130,11 +135,32 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
   #aba { height: auto; min-height: 260px; overflow: visible; }
   .grade { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
 }
+
+/* chat da turma */
+#chat-lista { height: 320px; overflow-y: auto; border: 3px solid #404850; border-radius: 6px; padding: 6px; background: #fff; }
+.fala { margin-bottom: 5px; overflow-wrap: anywhere; }
+.fala small { color: #808080; }
+.fala.minha b { color: #2858a8; }
+.fala.venda { background: #f8e8a0; border-radius: 4px; padding: 2px 4px; }
+.envio { display: flex; gap: 6px; margin-top: 6px; }
+.envio input[type=text] { flex: 1; min-width: 0; }
+.fala.brilhante { background: #e8d0ff; border-radius: 4px; padding: 2px 4px; }
+
+/* comemoração de shiny */
+#festa { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+#festa .faixa { pointer-events: auto; cursor: pointer; max-width: 560px; padding: 10px 14px; text-align: center; font-weight: 700; background: #f8e060; border: 3px solid #7040a0; border-radius: 8px; box-shadow: 0 4px 0 #0005; animation: festa .4s ease-out; }
+@keyframes festa { from { transform: translateY(-30px); opacity: 0; } }
+
+/* ranking de shiny */
+.posto { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; border: 3px solid #404850; border-radius: 6px; }
+.posto span { margin-right: auto; overflow-wrap: anywhere; }
+.posto b:first-child { min-width: 28px; }
+.posto.eu { background: #e8d0ff; }
 </style>
 </head>
 <body>
 <header class="caixa">
-  <strong>Idle de Kanto</strong>
+  <strong id="apelido" title="Toque para trocar o nickname">Idle de Kanto</strong>
   <span>₽ <b id="dinheiro">0</b></span>
   <span>◓ <b id="bolas">0</b></span>
   <span>Dex <b id="dex-total">0</b>/151</span>
@@ -154,11 +180,14 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
   <section id="lado">
     <nav>
       <button type="button" data-aba="hunt" class="on">Hunt</button>
+      <button type="button" data-aba="bot">Bot</button>
       <button type="button" data-aba="caixa">Pokémon</button>
       <button type="button" data-aba="dex">Dex</button>
       <button type="button" data-aba="codex">Codex</button>
       <button type="button" data-aba="loja">Loja</button>
       <button type="button" data-aba="mercado">Mercado</button>
+      <button type="button" data-aba="chat">Chat</button>
+      <button type="button" data-aba="ranking">Ranking</button>
       <button type="button" data-aba="save">Save</button>
     </nav>
     <div id="aba" class="caixa"></div>
@@ -597,6 +626,8 @@ function estadoNovo() {
     bolaRara: 'poke',
     autoComprar: true,
     ganhouMaster: false,
+    apelido: '', // nickname do jogador, mostrado no topo e no mercado
+    shinyPegos: 0, // quantos shiny já capturou, para o ranking
     codex: {}, // capturas por tipo
     codexResgatado: {}, // quantos prêmios de cada tipo já foram pegos
     nivelRecorde: 1, // maior nível alcançado lutando; é o que libera as áreas
@@ -614,6 +645,7 @@ let mundo = null;
 let silencioso = false;
 let sujo = true;
 let avisar = () => {}; // a tela troca por uma função que escreve no registro
+let aoCapturarShiny = () => {}; // a tela troca pela comemoração
 
 function escrever(texto) {
   if (!silencioso) avisar(texto);
@@ -1447,6 +1479,10 @@ function resolverCaptura({ s, bola: tipo }) {
   contarNoCodex(s.id);
   const novo = !estado.capturados[s.id];
   const p = { id: s.id, nivel: s.nivel, xp: 0, a: s.a, d: s.d, s: s.s, shiny: s.shiny };
+  if (p.shiny) {
+    estado.shinyPegos++;
+    aoCapturarShiny(p);
+  }
   const resumo = `${nome} IV ${ivPct(p)}%`;
   const doce = Math.random() < CHANCE_DOCE;
   if (doce) ganharDoces(p.id, 1);
@@ -1616,6 +1652,7 @@ function atualizarSave(salvo) {
   novo.caixa.forEach(ajustarIV); // guardados antes das regras de IV
   novo.limiteBom = Math.min(novo.limiteBom, 89);
   if (!salvo.codex) novo.codex = codexDaCaixa(novo.caixa); // save antigo: conta quem está guardado
+  if (salvo.shinyPegos === undefined) novo.shinyPegos = novo.caixa.filter((p) => p.shiny).length;
   // save de antes das áreas por nível: vale o maior nível que você já tem
   if (!salvo.nivelRecorde) novo.nivelRecorde = Math.max(1, ...novo.caixa.map((p) => p.nivel));
   // save de antes dos doces: cada Pokémon guardado vale os 3 da captura
@@ -2710,10 +2747,11 @@ function abrirFicha(uid) {
 }
 </script>
 <script>
-// Mercado entre os aparelhos da casa. Os anúncios ficam no servidor do PC (celular.ps1).
+// Mercado entre aparelhos. Com um código de turma, os anúncios ficam no banco online (Firebase,
+// regras em regras-firebase.json); sem código, no servidor do PC (celular.ps1), só dentro de casa.
 // O que está anunciado sai do seu inventário; pedidos sem resposta são repetidos até confirmar.
-// o mercado só existe no servidor de casa (celular.ps1): nem pelo arquivo, nem num site publicado
-const NO_SERVIDOR = /^(localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+const BANCO = 'https://idle-kanto-default-rtdb.firebaseio.com';
+const SERVIDOR_DE_CASA = /^(localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
 const idAleatorio = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join('');
 
 // identidade do aparelho fica fora do save, para copiar o save não duplicar o vendedor
@@ -2730,18 +2768,76 @@ function lerAparelho() {
 }
 
 const aparelho = lerAparelho();
+const guardarAparelho = () => localStorage.setItem('idle-kanto-aparelho', JSON.stringify(aparelho));
+const turmaAtual = () => aparelho.turma ?? '';
+const mercadoLigado = () => !!turmaAtual() || SERVIDOR_DE_CASA;
 let anuncios = [];
 let erroMercado = '';
 let sincronizando = false;
 let ultimaSincronia = 0;
 
-async function chamar(corpo) {
+// ---------- servidor de casa ----------
+
+async function chamarCasa(corpo) {
   const resposta = await fetch('/mercado', corpo
     ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }
     : { cache: 'no-store' });
   if (!resposta.ok) throw new Error(`servidor respondeu ${resposta.status}`);
   return resposta.json();
 }
+
+// ---------- banco online ----------
+
+// "recusado" é quando as regras do banco não deixam; qualquer outra falha conta como sem conexão
+async function banco(turma, id, metodo = 'GET', corpo) {
+  const resposta = await fetch(`${BANCO}/salas/${turma}/anuncios${id ? `/${id}` : ''}.json`,
+    { method: metodo, cache: 'no-store', body: corpo && JSON.stringify(corpo) });
+  if (resposta.status === 401) return { recusado: true };
+  if (!resposta.ok) throw new Error(`banco respondeu ${resposta.status}`);
+  return { dados: await resposta.json() };
+}
+
+async function lerDoBanco(turma, id) {
+  const r = await banco(turma, id);
+  if (r.recusado) throw new Error('recusado');
+  return r.dados;
+}
+
+// mesmas ações e respostas do servidor de casa
+async function chamarBanco(corpo, turma) {
+  if (!corpo) return { anuncios: Object.values((await lerDoBanco(turma)) ?? {}) };
+  const { acao, ...resto } = corpo;
+  const { id, aparelho: eu } = resto;
+  let atual = await lerDoBanco(turma, id);
+
+  if (acao === 'anunciar') {
+    if (!atual) {
+      const r = await banco(turma, id, 'PUT', { ...resto, situacao: 'aberto', comprador: '' });
+      if (!r.recusado) return { ok: true };
+      atual = await lerDoBanco(turma, id);
+    }
+    return { ok: atual?.vendedor === corpo.vendedor };
+  }
+  if (acao === 'comprar' || acao === 'cancelar') {
+    const comprando = acao === 'comprar';
+    // não se compra o próprio anúncio, nem se cancela o dos outros
+    if (!atual || (atual.vendedor === eu) === comprando) return { ok: false };
+    if (atual.situacao === 'aberto') {
+      // as regras só aceitam sair de "aberto" uma vez: quem chegar depois é recusado
+      await banco(turma, id, 'PATCH', comprando ? { situacao: 'vendido', comprador: eu } : { situacao: 'cancelado' });
+      atual = await lerDoBanco(turma, id);
+    }
+    const ok = !!atual && (comprando ? atual.comprador === eu : atual.situacao === 'cancelado');
+    return { ok, anuncio: atual };
+  }
+  // receber: o vendedor apaga o que já foi vendido ou cancelado
+  if (atual && atual.vendedor === eu && atual.situacao !== 'aberto') await banco(turma, id, 'DELETE');
+  return { ok: true };
+}
+
+const chamar = (corpo, turma = turmaAtual()) => (turma ? chamarBanco(corpo, turma) : chamarCasa(corpo));
+
+// ---------- pedidos ----------
 
 const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 
@@ -2766,11 +2862,11 @@ function receberMercadoria(a) {
 }
 
 async function resolverPendente(pedido) {
-  const { acao, anuncio } = pedido;
+  const { acao, anuncio, turma = '' } = pedido; // o pedido volta para o mercado onde foi feito
   const corpo = acao === 'anunciar'
-    ? { acao, ...anuncio, vendedor: aparelho.id, nome: aparelho.nome }
+    ? { acao, ...anuncio, vendedor: aparelho.id, nome: (estado.apelido || aparelho.nome).slice(0, 20) }
     : { acao, id: anuncio.id, aparelho: aparelho.id };
-  const r = await chamar(corpo);
+  const r = await chamar(corpo, turma);
   estado.pendentes = estado.pendentes.filter((x) => x !== pedido);
   if (acao === 'anunciar') {
     if (!r.ok) {
@@ -2781,6 +2877,7 @@ async function resolverPendente(pedido) {
     if (r.ok && anuncioValido(r.anuncio)) {
       receberMercadoria(r.anuncio);
       avisar(`Compra concluída: ${descricao(r.anuncio)}.`);
+      anunciarVendaNoChat(turma, r.anuncio);
     } else {
       estado.dinheiro += anuncio.preco;
       avisar('Esse anúncio não está mais disponível. Dinheiro devolvido.');
@@ -2788,41 +2885,49 @@ async function resolverPendente(pedido) {
   } else if (r.ok && anuncioValido(r.anuncio)) { // cancelar
     receberMercadoria(r.anuncio);
     salvar();
-    chamar({ acao: 'receber', id: anuncio.id, aparelho: aparelho.id }).catch(() => {});
+    chamar({ acao: 'receber', id: anuncio.id, aparelho: aparelho.id }, turma).catch(() => {});
   } else {
     avisar('Não deu para cancelar: o anúncio já foi vendido.');
   }
   salvar();
 }
 
+const retratoDoMercado = () => JSON.stringify([anuncios, estado.pendentes.length, erroMercado, turmaAtual()]);
+
 async function sincronizar() {
-  if (!NO_SERVIDOR || sincronizando) return;
+  if (sincronizando) return;
   sincronizando = true;
   ultimaSincronia = Date.now();
-  const antes = JSON.stringify([anuncios, estado.pendentes.length, erroMercado]);
+  const antes = retratoDoMercado();
+  const turma = turmaAtual();
   try {
-    for (const pedido of [...estado.pendentes]) await resolverPendente(pedido);
-    anuncios = (await chamar()).anuncios.filter(anuncioValido);
-    for (const a of anuncios.filter((x) => x.vendedor === aparelho.id && x.situacao === 'vendido')) {
-      if (!estado.recebidos[a.id]) {
-        estado.recebidos[a.id] = true;
-        estado.dinheiro += a.preco;
-        salvar();
-        avisar(`Vendido no mercado: ${descricao(a)} por ${dinheiro(a.preco)}.`);
+    // um pedido que falha (de um mercado fora de alcance) não segura os outros
+    for (const pedido of [...estado.pendentes]) await resolverPendente(pedido).catch(() => {});
+    if (mercadoLigado()) {
+      const recebidos = (await chamar(null, turma)).anuncios.filter(anuncioValido);
+      if (turma === turmaAtual()) anuncios = recebidos;
+      for (const a of recebidos.filter((x) => x.vendedor === aparelho.id && x.situacao === 'vendido')) {
+        if (!estado.recebidos[a.id]) {
+          estado.recebidos[a.id] = true;
+          estado.dinheiro += a.preco;
+          salvar();
+          avisar(`Vendido no mercado: ${descricao(a)} por ${dinheiro(a.preco)}.`);
+        }
+        await chamar({ acao: 'receber', id: a.id, aparelho: aparelho.id }, turma);
       }
-      await chamar({ acao: 'receber', id: a.id, aparelho: aparelho.id });
     }
     erroMercado = '';
-  } catch {
-    erroMercado = 'Sem conexão com o PC. Confira se o servidor está ligado e se o aparelho está no mesmo Wi-Fi.';
+  } catch (erro) {
+    if (!turma) erroMercado = 'Sem conexão com o PC. Confira se o servidor está ligado e se o aparelho está no mesmo Wi-Fi.';
+    else if (erro.message === 'recusado') erroMercado = 'O banco recusou o acesso. Confira se as regras foram publicadas no Firebase.';
+    else erroMercado = 'Sem conexão com o mercado online. Confira a internet.';
   }
   sincronizando = false;
-  const mudouAlgo = antes !== JSON.stringify([anuncios, estado.pendentes.length, erroMercado]);
-  if (mudouAlgo && abaAtual === 'mercado' && document.activeElement?.tagName !== 'INPUT') desenharAba();
+  if (antes !== retratoDoMercado() && abaAtual === 'mercado' && document.activeElement?.tagName !== 'INPUT') desenharAba();
 }
 
 function pedir(acao, anuncio) {
-  estado.pendentes.push({ acao, anuncio });
+  estado.pendentes.push({ acao, anuncio, turma: turmaAtual() });
   salvar();
   sincronizar();
 }
@@ -2836,8 +2941,8 @@ function descricao(a) {
 // ---------- anunciar ----------
 
 function janelaDeAnuncio(html, campos, aoAnunciar) {
-  if (!NO_SERVIDOR) {
-    return janela('<p>Para usar o mercado, abra o jogo pelo endereço do servidor (http://...), não pelo arquivo.</p>', [['Ok']]);
+  if (!mercadoLigado()) {
+    return janela('<p>Para anunciar, primeiro entre numa turma na aba Mercado.</p>', [['Ok']]);
   }
   const entradas = campos.map(([rotulo, valor, max]) =>
     `<label>${rotulo}<input type="number" min="1" max="${max}" value="${valor}"></label>`).join('');
@@ -2862,7 +2967,7 @@ function abrirAnuncio(uid) {
       if (!doUid(uid) || !podeVender(p)) return;
       estado.caixa = estado.caixa.filter((x) => x.uid !== uid);
       const { id, nivel, xp, a, d, s, shiny } = p;
-      pedir('anunciar', { id: idAleatorio(), tipo: 'pokemon', preco: valor, pokemon: { id, nivel, xp, a, d, s, shiny } });
+      pedir('anunciar', { id: idAleatorio(), tipo: 'pokemon', preco: valor, pokemon: { id, nivel, xp, a, d, s, shiny: !!shiny } });
       mudou();
     },
   );
@@ -2885,50 +2990,86 @@ function abrirAnuncioDeDoces(familiaId) {
 
 // ---------- aba ----------
 
-function linhaDeAnuncio(a, texto, acao) {
+function entrarNaTurma(codigo) {
+  aparelho.turma = codigo;
+  guardarAparelho();
+  anuncios = [];
+  erroMercado = '';
+  ultimaSincronia = 0;
+  mudou();
+}
+
+// o código da turma é o que separa o seu mercado do de estranhos
+function secaoDaTurma() {
+  const secao = el('div');
+  if (turmaAtual()) {
+    const texto = el('p');
+    texto.append('Turma: ', el('b'));
+    texto.lastChild.textContent = turmaAtual();
+    secao.append(texto, botao('Sair da turma', () => perguntar(
+      '<p>Sair da turma? Seus anúncios continuam lá e voltam quando você entrar de novo.</p>',
+      () => entrarNaTurma(''),
+    )));
+    return secao;
+  }
+  const rotulo = el('label', null, 'Código da turma (8 letras ou números, ou mais)');
+  const campo = el('input');
+  campo.type = 'text';
+  campo.maxLength = 32;
+  campo.autocapitalize = 'off';
+  rotulo.append(campo);
+  secao.append(rotulo, botao('Entrar na turma', () => {
+    const codigo = campo.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+    campo.blur();
+    if (codigo.length < 8) return janela('<p>Use pelo menos 8 letras ou números.</p>', [['Ok']]);
+    entrarNaTurma(codigo);
+  }, 'comprar'));
+  return secao;
+}
+
+const nomeDoVendedor = (a) => String(a.nome || 'Sem nome').slice(0, 20);
+
+function linhaDeAnuncio(a, comVendedor, acao) {
   const imagemDe = a.tipo === 'doces' ? retrato(a.familia) : retrato(a.pokemon.id, a.pokemon.shiny);
   const linha = el('div', 'anuncio', `<img alt="" src="${imagemDe}">`);
   const info = el('span');
   // textContent: o nome do vendedor vem da rede
-  info.textContent = `${a.tipo === 'doces' ? '🍬 ' : ''}${descricao(a)} · ${dinheiro(a.preco)}${texto}`;
+  info.textContent = `${a.tipo === 'doces' ? '🍬 ' : ''}${descricao(a)} · ${dinheiro(a.preco)}`;
+  if (comVendedor) {
+    const vendedor = el('small', 'vendedor', 'Vendedor: <b></b>');
+    vendedor.querySelector('b').textContent = nomeDoVendedor(a);
+    info.append(vendedor);
+  }
   linha.append(info);
   if (acao) linha.append(acao);
   return linha;
 }
 
 function abaMercado(aba) {
-  if (!NO_SERVIDOR) {
-    aba.append(el('p', null, `O mercado funciona pelo servidor do PC. Ligue o servidor e abra o jogo
-      pelo endereço <b>http://...</b> nos aparelhos. Para trazer este progresso, use a aba Save.`));
+  if (!mercadoLigado()) {
+    aba.append(el('p', null, 'Entre numa turma para trocar com os amigos pela internet. Todos precisam usar o <b>mesmo código</b>.'),
+      secaoDaTurma());
     return;
   }
   if (Date.now() - ultimaSincronia > 3000) sincronizar();
 
-  const nome = el('label', null, 'Nome deste aparelho');
-  const campo = el('input');
-  campo.type = 'text';
-  campo.maxLength = 20;
-  campo.value = aparelho.nome;
-  campo.onchange = () => {
-    aparelho.nome = campo.value.trim() || aparelho.nome;
-    localStorage.setItem('idle-kanto-aparelho', JSON.stringify(aparelho));
-    campo.blur();
-  };
-  nome.append(campo);
-  aba.append(nome);
+  const nome = el('p');
+  nome.append('Você aparece como ', el('b'), ' ', botao('Trocar nickname', pedirApelido));
+  nome.querySelector('b').textContent = estado.apelido || aparelho.nome;
+  aba.append(secaoDaTurma(), nome);
   if (erroMercado) aba.append(el('p', 'alerta', erroMercado));
-  if (estado.pendentes.length) aba.append(el('p', null, `${estado.pendentes.length} pedido(s) aguardando o servidor.`));
+  if (estado.pendentes.length) aba.append(el('p', null, `${estado.pendentes.length} pedido(s) aguardando resposta.`));
   aba.append(el('p', null, 'Para anunciar: aba Pokémon, toque no Pokémon (ou abra "Doces").'));
 
   const abertos = anuncios.filter((a) => a.situacao === 'aberto');
   const esperando = (a) => estado.pendentes.some((x) => x.anuncio.id === a.id);
 
-  aba.append(el('h4', null, 'À venda por outros aparelhos'));
+  aba.append(el('h4', null, 'À venda por outras pessoas'));
   const dosOutros = abertos.filter((a) => a.vendedor !== aparelho.id);
   if (!dosOutros.length) aba.append(el('p', null, 'Nada por enquanto.'));
   for (const a of dosOutros) {
     const comprar = botao('Comprar', () => {
-      perguntar(`<p>Comprar <b></b> por ${dinheiro(a.preco)}?</p>`, () => {
+      perguntar(`<p>Comprar <b></b> por ${dinheiro(a.preco)}?</p><p>Vendedor: <i></i></p>`, () => {
         if (estado.dinheiro < a.preco || esperando(a)) return;
         if (a.tipo === 'pokemon' && estado.caixa.length >= CAIXA_MAX) return janela('<p>Sua caixa está cheia.</p>', [['Ok']]);
         estado.dinheiro -= a.preco;
@@ -2936,9 +3077,10 @@ function abaMercado(aba) {
         mudou();
       });
       $('#aviso b').textContent = descricao(a);
+      $('#aviso i').textContent = nomeDoVendedor(a);
     });
     comprar.disabled = estado.dinheiro < a.preco || esperando(a);
-    aba.append(linhaDeAnuncio(a, ` · de ${String(a.nome).slice(0, 20)}`, comprar));
+    aba.append(linhaDeAnuncio(a, true, comprar));
   }
 
   aba.append(el('h4', null, 'Seus anúncios'));
@@ -2950,14 +3092,288 @@ function abaMercado(aba) {
       mudou();
     });
     cancelar.disabled = esperando(a);
-    aba.append(linhaDeAnuncio(a, '', cancelar));
+    aba.append(linhaDeAnuncio(a, false, cancelar));
   }
 }
 
-// confere vendas de tempos em tempos (mais rápido com a aba aberta)
+// De tempos em tempos: com a aba aberta, rápido; fechada, só se houver algo seu esperando.
+// O plano gratuito do banco tem limite de tráfego, por isso o online consulta menos.
 setInterval(() => {
-  if (Date.now() - ultimaSincronia > (abaAtual === 'mercado' ? 4000 : 15000)) sincronizar();
+  const online = !!turmaAtual();
+  const esperandoAlgo = estado.pendentes.length || anuncios.some((a) => a.vendedor === aparelho.id);
+  let intervalo = null;
+  if (abaAtual === 'mercado') intervalo = online ? 6000 : 4000;
+  else if (esperandoAlgo || !ultimaSincronia) intervalo = online ? 60000 : 15000;
+  if (intervalo && Date.now() - ultimaSincronia > intervalo) sincronizar();
 }, 2000);
+</script>
+<script>
+// Chat da turma, no mesmo banco online do mercado. As vendas do mercado também aparecem aqui.
+// Tudo o que vem da rede entra na tela como texto, nunca como HTML.
+const CHAT_QUANTAS = 60; // só as mais recentes são baixadas
+const CHAT_VALIDADE = 7 * 24 * 3600 * 1000; // mais velhas que isso são apagadas do banco
+
+let mensagens = [];
+let turmaDasMensagens = '';
+let rascunho = '';
+let erroDoChat = '';
+let lendoChat = false;
+let ultimaLeitura = 0;
+
+const urlDoChat = (turma, id = '') => `${BANCO}/salas/${turma}/chat${id ? `/${id}` : ''}.json`;
+const meuNome = () => (estado.apelido || aparelho.nome).slice(0, 20);
+
+// até quando você já leu, por aparelho: serve para destacar o botão
+const lidoAte = () => aparelho.chatLido ?? 0;
+const temMensagemNova = () => mensagens.some((m) => m.quando > lidoAte() && m.autor !== aparelho.id);
+
+function marcarComoLido() {
+  const ultima = mensagens.at(-1)?.quando ?? 0;
+  if (ultima > lidoAte()) {
+    aparelho.chatLido = ultima;
+    guardarAparelho();
+  }
+}
+
+const mensagemValida = (m) => !!m && typeof m.texto === 'string' && typeof m.nome === 'string' && typeof m.quando === 'number';
+
+async function publicarNoChat(turma, tipo, texto) {
+  const id = idAleatorio();
+  const resposta = await fetch(urlDoChat(turma, id), {
+    method: 'PUT',
+    // a hora é a do servidor, para a ordem não depender do relógio de cada um
+    body: JSON.stringify({ autor: aparelho.id, nome: meuNome(), tipo, texto: texto.slice(0, 200), quando: { '.sv': 'timestamp' } }),
+  });
+  if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+}
+
+async function lerChat() {
+  const turma = turmaAtual();
+  if (!turma || lendoChat) return;
+  lendoChat = true;
+  ultimaLeitura = Date.now();
+  try {
+    const resposta = await fetch(`${urlDoChat(turma)}?orderBy=%22quando%22&limitToLast=${CHAT_QUANTAS}`, { cache: 'no-store' });
+    if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+    const dados = (await resposta.json()) ?? {};
+    if (turma === turmaAtual()) {
+      const todas = Object.entries(dados).filter(([, m]) => mensagemValida(m)).map(([id, m]) => ({ ...m, id }))
+        .sort((a, b) => a.quando - b.quando);
+      mensagens = todas;
+      turmaDasMensagens = turma;
+      erroDoChat = '';
+      comemorarDosOutros(todas);
+      const velha = todas.find((m) => m.quando < Date.now() - CHAT_VALIDADE);
+      if (velha) fetch(urlDoChat(turma, velha.id), { method: 'DELETE' }).catch(() => {});
+    }
+  } catch (erro) {
+    erroDoChat = erro.message === 'recusado'
+      ? 'O banco recusou o chat. Confira se as regras novas foram publicadas no Firebase.'
+      : 'Sem conexão com o chat. Confira a internet.';
+  }
+  lendoChat = false;
+  desenharMensagens();
+}
+
+function desenharMensagens() {
+  document.querySelector('[data-aba=chat]').classList.toggle('premio', abaAtual !== 'chat' && temMensagemNova());
+  const lista = document.querySelector('#chat-lista');
+  if (!lista) return;
+  const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
+  lista.replaceChildren(...mensagens.map((m) => {
+    // venda e shiny são avisos do jogo: sem dois-pontos e com destaque
+    const [classe, marca] = { venda: ['venda', '🛒 '], shiny: ['brilhante', '✨ '] }[m.tipo] ?? ['', ''];
+    const linha = el('div', `fala ${classe} ${m.autor === aparelho.id ? 'minha' : ''}`);
+    const quem = el('b');
+    quem.textContent = `${marca}${m.nome.slice(0, 20)}`;
+    const hora = el('small');
+    hora.textContent = new Date(m.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    linha.append(quem, classe ? ' ' : ': ', document.createTextNode(m.texto.slice(0, 200)), ' ', hora);
+    return linha;
+  }));
+  if (!mensagens.length) lista.textContent = 'Ninguém falou nada ainda.';
+  if (noFim) lista.scrollTop = lista.scrollHeight;
+  const aviso = document.querySelector('#chat-erro');
+  if (aviso) aviso.textContent = erroDoChat;
+  if (abaAtual === 'chat') marcarComoLido();
+}
+
+async function enviarMensagem() {
+  const texto = rascunho.trim();
+  if (!texto) return;
+  rascunho = '';
+  const campo = document.querySelector('#chat-texto');
+  if (campo) campo.value = '';
+  try {
+    await publicarNoChat(turmaAtual(), 'msg', texto);
+    ultimaLeitura = 0;
+    await lerChat();
+  } catch {
+    // devolve o texto para tentar de novo
+    rascunho = texto;
+    if (campo) campo.value = texto;
+    erroDoChat = 'A mensagem não foi enviada. Tente de novo.';
+    desenharMensagens();
+  }
+}
+
+// faixa de comemoração no alto da tela; some sozinha ou com um toque, sem parar o jogo
+function comemorar(texto) {
+  let pilha = document.querySelector('#festa');
+  if (!pilha) {
+    pilha = el('div');
+    pilha.id = 'festa';
+    document.body.append(pilha);
+  }
+  const faixa = el('div', 'faixa');
+  faixa.textContent = `✨ ${texto} ✨`;
+  faixa.onclick = () => faixa.remove();
+  pilha.append(faixa);
+  setTimeout(() => faixa.remove(), 10000);
+}
+
+aoCapturarShiny = (p) => {
+  const frase = `capturou um ${ESPECIES[p.id].nome} shiny (IV ${ivPct(p)}%)! Parabéns!!`;
+  comemorar(`${estado.apelido || 'Você'} ${frase}`);
+  if (turmaAtual()) publicarNoChat(turmaAtual(), 'shiny', frase).catch(() => {});
+};
+
+// shiny dos outros que você ainda não viu (de até um dia atrás)
+function comemorarDosOutros(lista) {
+  const visto = aparelho.shinyVisto ?? 0;
+  const novos = lista.filter((m) => m.tipo === 'shiny' && m.autor !== aparelho.id
+    && m.quando > visto && m.quando > Date.now() - 24 * 3600 * 1000);
+  if (!novos.length) return;
+  for (const m of novos.slice(-3)) comemorar(`${m.nome.slice(0, 20)} ${m.texto.slice(0, 200)}`);
+  aparelho.shinyVisto = novos.at(-1).quando;
+  guardarAparelho();
+}
+
+// chamado pelo mercado quando uma compra dá certo
+function anunciarVendaNoChat(turma, anuncio) {
+  if (!turma) return;
+  publicarNoChat(turma, 'venda', `comprou ${descricao(anuncio)} de ${nomeDoVendedor(anuncio)} por ${dinheiro(anuncio.preco)}`)
+    .catch(() => {});
+}
+
+function abaChat(aba) {
+  if (!turmaAtual()) {
+    aba.append(el('p', null, 'Entre numa turma para conversar. Todos precisam usar o <b>mesmo código</b>.'), secaoDaTurma());
+    return;
+  }
+  if (turmaDasMensagens !== turmaAtual()) mensagens = [];
+  const lista = el('div');
+  lista.id = 'chat-lista';
+  const erro = el('p', 'alerta');
+  erro.id = 'chat-erro';
+  const campo = el('input');
+  campo.id = 'chat-texto';
+  campo.type = 'text';
+  campo.maxLength = 200;
+  campo.placeholder = 'Escreva uma mensagem';
+  campo.value = rascunho;
+  campo.oninput = () => { rascunho = campo.value; };
+  campo.onkeydown = (ev) => { if (ev.key === 'Enter') enviarMensagem(); };
+  const envio = el('div', 'envio');
+  envio.append(campo, botao('Enviar', enviarMensagem, 'comprar'));
+  aba.append(lista, envio, erro);
+  desenharMensagens();
+  lista.scrollTop = lista.scrollHeight;
+  lerChat();
+}
+
+// com o chat aberto, confere a cada poucos segundos; fechado, uma vez por minuto
+setInterval(() => {
+  if (turmaAtual() && Date.now() - ultimaLeitura > (abaAtual === 'chat' ? 4000 : 60000)) lerChat();
+}, 2000);
+
+// ---------- ranking de shiny ----------
+
+let ranking = [];
+let erroDoRanking = '';
+let ultimoRanking = 0;
+let publicado = ''; // o que já está no banco, para só escrever quando mudar
+
+const urlDoRanking = (turma, id = '') => `${BANCO}/salas/${turma}/ranking${id ? `/${id}` : ''}.json`;
+
+async function publicarNoRanking() {
+  const turma = turmaAtual();
+  if (!turma || !ativo()) return;
+  const registro = { nome: meuNome(), shiny: estado.shinyPegos };
+  const marca = `${turma}|${registro.nome}|${registro.shiny}`;
+  if (marca === publicado) return;
+  const resposta = await fetch(urlDoRanking(turma, aparelho.id), { method: 'PUT', body: JSON.stringify(registro) });
+  if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+  publicado = marca;
+}
+
+// um nome só aparece uma vez (quem joga no PC e no celular fica com o maior número)
+function montarRanking(dados) {
+  const porNome = new Map();
+  for (const [id, r] of Object.entries(dados)) {
+    if (!r || typeof r.nome !== 'string' || !Number.isInteger(r.shiny) || r.shiny < 0) continue;
+    const chave = r.nome.trim().toLowerCase();
+    const atual = porNome.get(chave);
+    const eu = id === aparelho.id || !!atual?.eu;
+    if (!atual || r.shiny > atual.shiny) porNome.set(chave, { nome: r.nome.slice(0, 20), shiny: r.shiny, eu });
+    else atual.eu = eu;
+  }
+  return [...porNome.values()].sort((a, b) => b.shiny - a.shiny || a.nome.localeCompare(b.nome));
+}
+
+async function lerRanking() {
+  const turma = turmaAtual();
+  if (!turma) return;
+  ultimoRanking = Date.now();
+  try {
+    await publicarNoRanking();
+    const resposta = await fetch(urlDoRanking(turma), { cache: 'no-store' });
+    if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+    ranking = montarRanking((await resposta.json()) ?? {});
+    erroDoRanking = '';
+  } catch (erro) {
+    erroDoRanking = erro.message === 'recusado'
+      ? 'O banco recusou o ranking. Confira se as regras novas foram publicadas no Firebase.'
+      : 'Sem conexão com o ranking. Confira a internet.';
+  }
+  desenharRanking();
+}
+
+function desenharRanking() {
+  const lista = document.querySelector('#ranking-lista');
+  if (!lista) return;
+  lista.replaceChildren(...ranking.map((r, i) => {
+    const linha = el('div', `posto ${r.eu ? 'eu' : ''}`);
+    const nome = el('span');
+    nome.textContent = r.nome;
+    linha.append(el('b', null, ['🥇', '🥈', '🥉'][i] ?? `${i + 1}º`), nome, el('b', null, `✨ ${r.shiny}`));
+    return linha;
+  }));
+  if (!ranking.length) lista.textContent = erroDoRanking ? '' : 'Carregando…';
+  document.querySelector('#ranking-erro').textContent = erroDoRanking;
+}
+
+function abaRanking(aba) {
+  aba.append(el('h4', null, 'Ranking de shiny'), el('p', null, `Você já capturou <b>${estado.shinyPegos}</b>.`));
+  if (!turmaAtual()) {
+    aba.append(el('p', null, 'Entre numa turma para disputar com os amigos.'), secaoDaTurma());
+    return;
+  }
+  const lista = el('div');
+  lista.id = 'ranking-lista';
+  const erro = el('p', 'alerta');
+  erro.id = 'ranking-erro';
+  aba.append(lista, erro);
+  desenharRanking();
+  if (Date.now() - ultimoRanking > 3000) lerRanking();
+}
+
+// com a aba aberta atualiza a lista; fechada, só manda o seu número quando ele muda
+setInterval(() => {
+  if (!turmaAtual()) return;
+  if (abaAtual === 'ranking' && Date.now() - ultimoRanking > 10000) lerRanking();
+  else publicarNoRanking().catch(() => {});
+}, 15000);
 </script>
 <script>
 // Telas, botões e o relógio do jogo.
@@ -3060,6 +3476,7 @@ function desenharTime() {
 }
 
 function desenharTopo() {
+  $('#apelido').textContent = estado.apelido || 'Idle de Kanto';
   $('#dinheiro').textContent = estado.dinheiro.toLocaleString('pt-BR');
   $('#dex-total').textContent = total();
   document.querySelector('[data-aba=codex]').classList.toggle('premio', Object.keys(NOMES_TIPOS).some(codexTemPremio));
@@ -3077,9 +3494,6 @@ function desenharTopo() {
 let escolherVarios = false;
 let busca = '';
 let listaDesenhada = '';
-let pocoesAbertas = false;
-let vendaAutoAberta = false;
-let opcoesAbertas = false;
 
 function escolherHunt(id) {
   let lista = [id];
@@ -3103,28 +3517,39 @@ function definirVendaAbaixo(valor) {
   aplicar();
 }
 
-function menuDeVenda() {
+function secaoDeCaptura() {
+  const secao = el('div', null, '<h4>Captura</h4>');
+  const controles = el('div', 'controles');
+  const bolas = Object.entries(BOLAS).map(([k, b]) => [k, `${b.nome} (${estado.bolas[k]})`]);
+  controles.append(
+    opcao('Capturar', estado.capturar,
+      [['tudo', 'todos que caírem'], ['novos', 'só novos e shiny'], ['nada', 'só shiny']],
+      (v) => { estado.capturar = v; }),
+    opcao('Bola para repetidos', estado.bolaComum, bolas, (v) => { estado.bolaComum = v; }),
+    opcao('Bola para novos e shiny', estado.bolaRara, bolas, (v) => { estado.bolaRara = v; }),
+  );
+  secao.append(controles, marca('Comprar bolas quando acabar', 'autoComprar'));
+  return secao;
+}
+
+function secaoDeVenda() {
   const atual = estado.vendaAbaixo;
-  const caixa = el('details', null, `<summary>Venda automática: ${atual ? `abaixo de ${atual}% IV` : 'desligada'}</summary>`);
-  caixa.open = vendaAutoAberta;
-  caixa.ontoggle = () => { vendaAutoAberta = caixa.open; };
+  const secao = el('div', null, `<h4>Venda automática: ${atual ? `abaixo de ${atual}% IV` : 'desligada'}</h4>`);
   const linha = el('div', 'linha');
   for (const v of [0, 50, 60, 70, 80]) {
     linha.append(botao(v ? `< ${v}%` : 'Desligada', () => definirVendaAbaixo(v), atual === v ? 'on' : ''));
   }
-  caixa.append(
-    el('p', null, '<b>Ao capturar, vender quem tiver IV abaixo de:</b>'),
+  secao.append(
+    el('p', null, 'Ao capturar, vender quem tiver IV abaixo de:'),
     linha,
     campoNumero('Outro valor (%)', atual, definirVendaAbaixo),
     el('p', null, 'Nunca vende shiny nem o primeiro de cada espécie.'),
   );
-  return caixa;
+  return secao;
 }
 
-function opcoesDePocao() {
-  const caixa = el('details', null, `<summary>Poções automáticas: ${estado.autoPocao ? 'ligadas' : 'desligadas'}</summary>`);
-  caixa.open = pocoesAbertas;
-  caixa.ontoggle = () => { pocoesAbertas = caixa.open; };
+function secaoDePocoes() {
+const caixa = el('div', null, '<h4>Poções</h4>');
   const controles = el('div', 'controles');
   controles.append(opcao('Usar quando o HP cair abaixo de', estado.pocaoAbaixo,
     [30, 50, 70, 90].map((v) => [v, `${v}%`]), (v) => { estado.pocaoAbaixo = Number(v); }));
@@ -3141,6 +3566,19 @@ function opcoesDePocao() {
   }
   caixa.append(marca('Comprar poções quando acabar', 'autoComprarPocao'));
   return caixa;
+}
+
+// tudo o que o jogo faz sozinho se configura aqui
+function abaBot(aba) {
+  const luta = el('div', null, '<h4>Luta</h4>');
+  luta.append(marca('Trocar de Pokémon quando um desmaiar', 'trocaAuto'));
+  aba.append(
+    el('p', null, 'Aqui fica tudo o que o jogo faz sozinho.'),
+    secaoDeCaptura(),
+    secaoDeVenda(),
+    secaoDePocoes(),
+    luta,
+  );
 }
 
 // como o Pokémon em campo se sai contra essa espécie
@@ -3160,20 +3598,6 @@ function abaHunt(aba) {
   aba.append(el('p', null, `<b>Caçando:</b> ${estado.hunt.map((id) => ESPECIES[id].nome).join(', ')}<br><b>Mapa:</b> ${MAPAS[temaDaHunt()].nome}`));
   aba.append(el('p', null, `Seu recorde de nível: <b>${estado.nivelRecorde}</b> (libera as áreas). Contra o Pokémon em campo: <span class="forte"><i class="seta cima"></i></span> bate forte, <span class="fraco"><i class="seta baixo"></i></span> bate fraco, <span class="perigo">!</span> ele bate forte em você.`));
 
-  const opcoes = el('details', null, '<summary>Opções de captura</summary>');
-  opcoes.open = opcoesAbertas;
-  opcoes.ontoggle = () => { opcoesAbertas = opcoes.open; };
-  const controles = el('div', 'controles');
-  const bolas = Object.entries(BOLAS).map(([k, b]) => [k, `${b.nome} (${estado.bolas[k]})`]);
-  controles.append(
-    opcao('Capturar', estado.capturar,
-      [['tudo', 'todos que caírem'], ['novos', 'só novos e shiny'], ['nada', 'só shiny']],
-      (v) => { estado.capturar = v; }),
-    opcao('Bola para repetidos', estado.bolaComum, bolas, (v) => { estado.bolaComum = v; }),
-    opcao('Bola para novos e shiny', estado.bolaRara, bolas, (v) => { estado.bolaRara = v; }),
-  );
-  opcoes.append(controles, marca('Comprar bolas quando acabar', 'autoComprar'),
-    marca('Trocar de Pokémon quando um desmaiar', 'trocaAuto'));
 
   const varios = el('label', 'marca', '<input type="checkbox"> Escolher vários de uma vez');
   varios.querySelector('input').checked = escolherVarios;
@@ -3218,7 +3642,7 @@ function abaHunt(aba) {
     secao.append(grade);
     lista.append(secao);
   });
-  aba.append(opcoes, menuDeVenda(), opcoesDePocao(), varios, campo, lista);
+  aba.append(varios, campo, lista);
   filtrar();
 }
 
@@ -3345,7 +3769,7 @@ function abaSave(aba) {
   aba.append(linha);
 }
 
-const ABAS = { hunt: abaHunt, caixa: abaCaixa, dex: abaDex, codex: abaCodex, loja: abaLoja, mercado: abaMercado, save: abaSave };
+const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, codex: abaCodex, loja: abaLoja, mercado: abaMercado, chat: abaChat, ranking: abaRanking, save: abaSave };
 
 function desenharAba() {
   const aba = $('#aba');
@@ -3400,7 +3824,7 @@ function relogio() {
   conferirBolas();
   desenharTopo();
   // a lista lateral é redesenhada no máximo a cada 2s, para não atrapalhar o toque
-  const editando = abaAtual === 'save' || ['SELECT', 'INPUT'].includes(document.activeElement?.tagName);
+  const editando = abaAtual === 'save' || abaAtual === 'chat' || ['SELECT', 'INPUT'].includes(document.activeElement?.tagName);
   // a lista de hunt tem 151 cartas: só vale recriar quando entra espécie nova ou sobe o recorde
   const parada = abaAtual === 'hunt' && marcaDaLista() === listaDesenhada;
   if (sujo && !editando && !parada && Date.now() - ultimaAba > 2000) {
@@ -3414,6 +3838,25 @@ function quadro() {
   desenhar();
   requestAnimationFrame(quadro);
 }
+
+// ---------- nickname ----------
+
+function pedirApelido() {
+  janela(`<h3>Qual é o seu nickname?</h3>
+    <p>Aparece no topo do jogo e nos seus anúncios no mercado.</p>
+    <input type="text" id="novo-apelido" maxlength="20" autocomplete="off">`, [
+    ['Salvar', () => {
+      const nome = $('#novo-apelido').value.trim().slice(0, 20);
+      if (!nome) return;
+      estado.apelido = nome;
+      mudou();
+    }, 'comprar'],
+    ['Depois'],
+  ]);
+  $('#novo-apelido').value = estado.apelido;
+}
+
+$('#apelido').onclick = pedirApelido;
 
 function reiniciar(novo) {
   estado = novo;
@@ -3443,6 +3886,7 @@ for (const id of [1, 4, 7]) {
       estado.time = [p.uid];
       estado.ultimo = Date.now();
       $('#inicio').classList.add('hidden');
+      pedirApelido();
       mudou();
     },
   }));
@@ -3451,7 +3895,10 @@ for (const id of [1, 4, 7]) {
 estado = carregar();
 entrarNaRota();
 $('#inicio').classList.toggle('hidden', !!ativo());
+// quem já usava um nome no mercado fica com ele
+if (!estado.apelido && !['PC', 'Celular'].includes(aparelho.nome)) estado.apelido = aparelho.nome;
 avancar();
+if (ativo() && !estado.apelido) pedirApelido();
 desenharTopo();
 desenharAba();
 quadro();
