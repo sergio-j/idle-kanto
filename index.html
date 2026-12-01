@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201145646">
+<meta name="versao" content="20261201160716">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -697,13 +697,17 @@ const NOMES_TIPOS = {
 };
 
 // Mapas temáticos. layout: [manchas de cobertura, lagos, tamanho dos lagos, grupos de obstáculos]
+// gba: o mapa usa os blocos do GameBoy (tiles.js) no lugar das cores
 const MAPAS = {
   campo: { nome: 'Campo', chao: '#98d868', mato: '#58a840', copa: '#287038', agua: '#60a8f0',
-    obstaculo: 'arvore', cobertura: 'capim', enfeite: 'flor', cerca: ['#d8a868', '#885828'], layout: [9, 2, 2.5, 10] },
+    obstaculo: 'arvore', cobertura: 'capim', enfeite: 'flor', cerca: ['#d8a868', '#885828'], layout: [9, 2, 2.5, 10],
+    gba: { chao: 'grama', variante: 'grama2', enfeite: 'flor', mato: 'mato', agua: 'lago', arvores: true } },
   floresta: { nome: 'Floresta', chao: '#70b050', mato: '#388030', copa: '#185028', agua: '#4890c8',
-    obstaculo: 'arvore', cobertura: 'capim', enfeite: 'cogumelo', cerca: ['#a87848', '#583818'], layout: [14, 2, 2, 20] },
+    obstaculo: 'arvore', cobertura: 'capim', enfeite: 'cogumelo', cerca: ['#a87848', '#583818'], layout: [14, 2, 2, 20],
+    gba: { chao: 'grama', variante: 'grama2', enfeite: 'flor', mato: 'mato', agua: 'lago', arvores: true } },
   praia: { nome: 'Praia', chao: '#f0e0a0', mato: '#c8a860', copa: '#38a048', agua: '#40a0f0',
-    obstaculo: 'palmeira', cobertura: 'pedrinhas', enfeite: 'concha', cerca: ['#e0c090', '#987048'], layout: [5, 7, 3.5, 7] },
+    obstaculo: 'palmeira', cobertura: 'pedrinhas', enfeite: 'concha', cerca: ['#e0c090', '#987048'], layout: [5, 7, 3.5, 7],
+    gba: { chao: 'areia', agua: 'mar', borda: 'ilha' } },
   vulcao: { nome: 'Vulcão', chao: '#806058', mato: '#583830', copa: '#483038', agua: '#f06820',
     obstaculo: 'pedra', cobertura: 'pedrinhas', enfeite: 'brasa', cerca: ['#706068', '#302028'], layout: [8, 5, 3, 12] },
   usina: { nome: 'Usina elétrica', chao: '#b8bcc0', mato: '#787c88', copa: '#586078', agua: '#50c8e8',
@@ -711,7 +715,8 @@ const MAPAS = {
   neve: { nome: 'Montanha de neve', chao: '#e8f4f8', mato: '#b0d0e8', copa: '#286858', agua: '#88c8f0',
     obstaculo: 'pinheiro', cobertura: 'neve', enfeite: 'floco', cerca: ['#b89878', '#685040'], layout: [10, 3, 3, 12] },
   caverna: { nome: 'Caverna', chao: '#b89870', mato: '#886848', copa: '#786050', agua: '#4878a8',
-    obstaculo: 'pedra', cobertura: 'pedrinhas', enfeite: 'rachadura', cerca: ['#a89078', '#504030'], layout: [8, 2, 2, 18] },
+    obstaculo: 'pedra', cobertura: 'pedrinhas', enfeite: 'rachadura', cerca: ['#a89078', '#504030'], layout: [8, 2, 2, 18],
+    gba: { chao: 'rocha', agua: 'poca' } },
   cemiterio: { nome: 'Cemitério', chao: '#807898', mato: '#585070', copa: '#403860', agua: '#403060',
     obstaculo: 'lapide', cobertura: 'capim', enfeite: 'rachadura', cerca: ['#585868', '#202028'], layout: [8, 2, 2.5, 16] },
   pantano: { nome: 'Pântano', chao: '#90a068', mato: '#607038', copa: '#604878', agua: '#8850a0',
@@ -1212,7 +1217,7 @@ function repetidos(manter = 1) {
 }
 
 // ---------- mapa ----------
-// 0 chão, 1 cobertura (mato, cascalho...), 2 obstáculo, 3 água ou lava, 4 cerca
+// 0 chão, 1 cobertura (mato, cascalho...), 2 obstáculo, 3 água ou lava, 4 cerca, 5 debaixo de uma árvore
 
 function aleatorio(semente) {
   return () => {
@@ -1221,8 +1226,62 @@ function aleatorio(semente) {
   };
 }
 
+// árvore do GameBoy: 2 casas de largura por 3 de altura; (x, y) é a casa de baixo, à esquerda
+function plantar(g, x, y) {
+  g.arvores.push({ x, y });
+  for (let dy = 0; dy < 3; dy++) {
+    for (let dx = 0; dx < 2; dx++) if (g[y - dy]?.[x + dx] !== undefined) g[y - dy][x + dx] = 5;
+  }
+}
+
+// o meio fica limpo, que é onde a hunt começa
+const noMeio = (x, y, l, a) => x <= (MAPA_L >> 1) + 2 && x + l > (MAPA_L >> 1) - 2
+  && y <= (MAPA_A >> 1) + 2 && y + a > (MAPA_A >> 1) - 2;
+
+const todasAsCasas = (g, x, y, l, a, serve) => g.slice(y, y + a).every((linha) => linha.slice(x, x + l).every(serve));
+
+// nos mapas do GameBoy os lagos são retângulos, que é o que as margens originais sabem desenhar
+function cavarLagos(g, r, quantos, raio) {
+  for (let tentativa = 0, feitos = 0; feitos < quantos && tentativa < quantos * 8; tentativa++) {
+    const l = 2 + Math.round(r() * raio * 1.5);
+    const a = 2 + Math.round(r() * raio * 0.7);
+    const x = 3 + Math.floor(r() * (MAPA_L - 6 - l));
+    const y = 3 + Math.floor(r() * (MAPA_A - 6 - a));
+    if (noMeio(x, y, l, a) || !todasAsCasas(g, x - 1, y - 1, l + 2, a + 2, (v) => v !== 3)) continue;
+    for (let dy = 0; dy < a; dy++) g[y + dy].fill(3, x, x + l);
+    feitos++;
+  }
+}
+
+// uma muralha de árvores em volta e alguns grupos de 1 a 3 no meio
+function plantarArvores(g, r, grupos) {
+  g.arvores = [];
+  for (let x = 0; x < MAPA_L; x += 2) {
+    plantar(g, x, 1);
+    plantar(g, x, MAPA_A - 1);
+  }
+  for (let y = 3; y < MAPA_A - 2; y += 2) {
+    plantar(g, 0, y);
+    plantar(g, MAPA_L - 2, y);
+  }
+  for (let tentativa = 0, feitos = 0; feitos < grupos && tentativa < grupos * 8; tentativa++) {
+    const x = 2 + Math.floor(r() * (MAPA_L - 5));
+    const y = 4 + Math.floor(r() * (MAPA_A - 7));
+    const quantas = 1 + Math.floor(r() * 3);
+    let plantadas = 0;
+    for (let n = 0; n < quantas; n++) {
+      const ax = x + n * 2;
+      if (ax + 2 > MAPA_L - 2 || noMeio(ax, y - 2, 2, 3) || !todasAsCasas(g, ax, y - 2, 2, 3, (v) => v < 2)) break;
+      plantar(g, ax, y);
+      plantadas++;
+    }
+    if (plantadas) feitos++;
+  }
+  g.arvores.sort((a, b) => a.y - b.y); // a de baixo cobre a de cima
+}
+
 function criarMapa(tema) {
-  const [cobertura, lagos, raioLago, grupos] = MAPAS[tema].layout;
+  const { layout: [cobertura, lagos, raioLago, grupos], gba } = MAPAS[tema];
   const r = aleatorio(1000 + Object.keys(MAPAS).indexOf(tema) * 977);
   const g = Array.from({ length: MAPA_A }, (_, y) =>
     Array.from({ length: MAPA_L }, (_, x) => (x === 0 || y === 0 || x === MAPA_L - 1 || y === MAPA_A - 1 ? 4 : 0)));
@@ -1233,14 +1292,16 @@ function criarMapa(tema) {
       const rr = 1 + r() * raio;
       for (let y = 1; y < MAPA_A - 1; y++) {
         for (let x = 1; x < MAPA_L - 1; x++) {
-          if (Math.hypot(x - cx, (y - cy) * 1.4) < rr) g[y][x] = tipo;
+          if (Math.hypot(x - cx, (y - cy) * 1.4) < rr && !(gba && g[y][x] === 3)) g[y][x] = tipo;
         }
       }
     }
   };
   mancha(1, cobertura, 3);
-  mancha(3, lagos, raioLago);
-  mancha(2, grupos, 1.2);
+  if (gba) cavarLagos(g, r, lagos, raioLago);
+  else mancha(3, lagos, raioLago);
+  if (gba?.arvores) plantarArvores(g, r, Math.ceil(grupos * 0.6));
+  else mancha(2, grupos, gba ? 0.6 : 1.2); // as pedras do GameBoy são grandes: grupos menores
   const meio = { x: MAPA_L >> 1, y: MAPA_A >> 1 };
   for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) g[meio.y + y][meio.x + x] = 0;
   // fecha o que não dá para alcançar
@@ -2049,6 +2110,13 @@ function salvar() {
 }
 </script>
 <script>
+// Blocos de 16x16 do Pokémon FireRed (github.com/pret/pokefirered), recortados em uma folha só.
+// BLOCOS_GBA: onde cada um está na folha, em blocos [coluna, linha].
+const FOLHA_GBA = new Image();
+FOLHA_GBA.src = 'data:image/png;base64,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';
+const BLOCOS_GBA = { grama: [0, 0], grama2: [1, 0], flor: [2, 0], mato: [3, 0], arbusto: [4, 0], areia: [5, 0], rocha: [6, 0], pedra1: [7, 0], pedra2: [0, 1], lago: [0, 2], mar: [3, 2], poca: [0, 5], ilha: [3, 5], arvore: [6, 2] };
+</script>
+<script>
 // Desenha o mapa, o treinador e os Pokémon. Câmera segue o treinador.
 // Cada pixel do GBA vira 3x3 na tela: uma casa de 16px mede 48.
 const CASA = 48;
@@ -2140,7 +2208,36 @@ function desenharCobertura(tipo, x, y, { mato }) {
   }
 }
 
-function desenharChao(tipo, x, y, mapa, mx, my) {
+// ---------- blocos do GameBoy ----------
+
+// (dc, dl) escolhe uma peça dentro de um desenho maior; l e a são o tamanho em casas
+function blocoGBA(nome, x, y, dc = 0, dl = 0, l = 1, a = 1) {
+  const [coluna, linha] = BLOCOS_GBA[nome];
+  ctx.drawImage(FOLHA_GBA, (coluna + dc) * 16, (linha + dl) * 16, l * 16, a * 16, x, y, l * CASA, a * CASA);
+}
+
+function chaoGBA(tipo, x, y, { gba }, mx, my, grade) {
+  blocoGBA(tipo === 0 && gba.variante && (mx * 7 + my * 13) % 9 === 0 ? gba.variante : gba.chao, x, y);
+  if (tipo === 3) { // a peça da margem depende de onde a água continua
+    const agua = (dx, dy) => grade[my + dy]?.[mx + dx] === 3;
+    blocoGBA(gba.agua, x, y, !agua(-1, 0) ? 0 : !agua(1, 0) ? 2 : 1, !agua(0, -1) ? 0 : !agua(0, 1) ? 2 : 1);
+  } else if (tipo === 4 && gba.borda) { // a praia é cercada pelo mar
+    blocoGBA(gba.borda, x, y, mx === 0 ? 0 : mx === MAPA_L - 1 ? 2 : 1, my === 0 ? 0 : my === MAPA_A - 1 ? 2 : 1);
+  } else if (tipo === 1 && gba.mato) {
+    blocoGBA(gba.mato, x, y);
+  } else if (tipo === 0 && gba.enfeite && (mx * 11 + my * 5) % 29 === 0) {
+    blocoGBA(gba.enfeite, x, y);
+  }
+}
+
+// obstáculo de uma casa só (a cerca da caverna também vira pedra)
+function desenharObstaculo(x, y, mx, my, mapa) {
+  if (!mapa.gba) return OBSTACULOS[mapa.obstaculo](x, y, mapa);
+  blocoGBA(mapa.gba.arvores ? 'arbusto' : (mx + my) % 3 ? 'pedra1' : 'pedra2', x, y);
+}
+
+function desenharChao(tipo, x, y, mapa, mx, my, grade) {
+  if (mapa.gba) return chaoGBA(tipo, x, y, mapa, mx, my, grade);
   bloco(tipo === 3 ? mapa.agua : mapa.chao, x, y, CASA, CASA);
   if (tipo === 3) {
     const onda = ((Math.floor(Date.now() / 600) + mx) % 2) * 2;
@@ -2407,10 +2504,16 @@ function desenhar() {
     for (let x = Math.floor(camera.x / CASA); x <= Math.ceil((camera.x + tela.width) / CASA); x++) {
       const tipo = mundo.mapa[y]?.[x];
       if (tipo === undefined) continue;
-      desenharChao(tipo, px(x), py(y), mapa, x, y);
-      if (tipo === 2) altos.push({ y, pintar: () => OBSTACULOS[mapa.obstaculo](px(x), py(y), mapa) });
-      if (tipo === 4) altos.push({ y, pintar: () => desenharCerca(px(x), py(y), x, y, mapa) });
+      desenharChao(tipo, px(x), py(y), mapa, x, y, mundo.mapa);
+      if (tipo === 2 || (tipo === 4 && mapa.gba && !mapa.gba.arvores && !mapa.gba.borda)) {
+        altos.push({ y, pintar: () => desenharObstaculo(px(x), py(y), x, y, mapa) });
+      } else if (tipo === 4 && !mapa.gba) {
+        altos.push({ y, pintar: () => desenharCerca(px(x), py(y), x, y, mapa) });
+      }
     }
+  }
+  for (const a of mundo.mapa.arvores ?? []) {
+    altos.push({ y: a.y, pintar: () => blocoGBA('arvore', px(a.x), py(a.y - 2), 0, 0, 2, 3) });
   }
 
   const p = ativo();
@@ -5357,8 +5460,8 @@ function faixaNaArena(linhas, y) {
 function cenarioDaRaide() {
   ctx.imageSmoothingEnabled = false;
   const mapa = MAPAS.caverna;
-  RAIDE_CHAO.forEach((linha, y) => linha.forEach((tipo, x) => desenharChao(tipo, x * CASA, y * CASA, mapa, x, y)));
-  RAIDE_CHAO.forEach((linha, y) => linha.forEach((tipo, x) => { if (tipo === 2) OBSTACULOS[mapa.obstaculo](x * CASA, y * CASA, mapa); }));
+  RAIDE_CHAO.forEach((linha, y) => linha.forEach((tipo, x) => desenharChao(tipo, x * CASA, y * CASA, mapa, x, y, RAIDE_CHAO)));
+  RAIDE_CHAO.forEach((linha, y) => linha.forEach((tipo, x) => { if (tipo === 2) desenharObstaculo(x * CASA, y * CASA, x, y, mapa); }));
 }
 
 function pintarChefe(t, { brilho = 0, caido = false } = {}) {
