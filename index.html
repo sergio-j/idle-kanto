@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201083722">
+<meta name="versao" content="20261201091617">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -164,6 +164,7 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 .envio input[type=text] { flex: 1; min-width: 0; }
 .fala.brilhante { background: #e8d0ff; border-radius: 4px; padding: 2px 4px; }
 .fala.conquista { background: #c8e8ff; border-radius: 4px; padding: 2px 4px; }
+.fala b.bicho { display: inline-block; padding: 0 5px; cursor: pointer; color: #7040a0; text-decoration: underline; background: #f0e8ff; border-radius: 4px; }
 
 /* comemoração de shiny */
 #festa { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
@@ -1151,7 +1152,7 @@ function criarSelvagem() {
   const id = estado.hunt.find((_, i) => (r -= pesos[i]) <= 0) ?? estado.hunt[0];
   const nivel = sorteio(...ROTAS[AREA[id]].niveis);
   const s = {
-    ...criar(id, nivel, Math.random() < CHANCE_SHINY),
+    ...criar(id, nivel, Math.random() < CHANCE_SHINY * vezesShiny()),
     ...casaLivre(),
     anda: Math.random() * 3,
     destino: null,
@@ -1581,13 +1582,15 @@ function arremessar(s) {
 }
 
 // ---------- evento ----------
-let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), doces (vezes), fim }: vem do banco
+let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), doces (vezes), shiny (vezes), fim }: vem do banco
 const eventoAtivo = () => !!evento && Date.now() < evento.fim;
 // não vale na conta do tempo que você passou fora
 const bonusDoEvento = () => (eventoAtivo() && !silencioso ? evento.bonus / 100 : 0);
 // a fração vira chance de ganhar 1 a mais: assim os 5% valem até para quem ganha pouco XP
 const xpComEvento = (xp) => (eventoAtivo() && !silencioso
   ? Math.floor(xp * (1 + (evento.xp || 0) / 100) + Math.random()) : xp);
+// quantas vezes mais shiny aparece
+const vezesShiny = () => (eventoAtivo() && !silencioso ? evento.shiny || 1 : 1);
 // quantos doces vêm quando cai doce
 const docesPorVez = () => (eventoAtivo() && !silencioso ? evento.doces || 1 : 1);
 
@@ -2883,22 +2886,62 @@ function atualizarFicha() {
   caixa.scrollTop = rolagem;
 }
 
+const barraDeIV = (nome, v) => `<div class="iv"><span>${nome}</span><div><i style="width:${(v / 15) * 100}%"></i></div><b>${v}</b></div>`;
+const barrasDeIV = (p) => barraDeIV('Ataque', p.a) + barraDeIV('Defesa', p.d) + barraDeIV('HP', p.s);
+
+// o que vale para qualquer um que olha o Pokémon (o seu ou o que alguém mostrou no chat)
+function retratoDaFicha(p) {
+  const e = ESPECIES[p.id];
+  return `
+    <img alt="" src="${retrato(p.id, p.shiny)}">
+    <h3>${p.shiny ? '✨ ' : ''}${e.nome}</h3>
+    <p>Nv ${p.nivel} · HP ${atributos(p).hp} · ${e.tipos.map((t) => NOMES_TIPOS[t]).join(' / ')}</p>
+    <p>${vantagens(e)}</p>
+    <p>💥 Ataque em área: <b>${temArea(p.id) ? 'liberado' : 'só na última evolução'}</b></p>
+    <p><b>IV ${ivPct(p)}% ${estrelinhas(p)}</b></p>`;
+}
+
+// só para olhar: sem botão nenhum, fecha tocando fora
+function verPokemon(p, dono) {
+  const ficha = $('#ficha .caixa');
+  ficha.innerHTML = `${retratoDaFicha(p)}${barrasDeIV(p)}`;
+  const de = el('p');
+  de.textContent = `Pokémon de ${dono}`; // o nome vem da rede
+  ficha.append(de);
+  $('#ficha').classList.remove('hidden');
+}
+
+// manda para o chat um retrato do Pokémon como ele está agora, com a frase que você quiser
+function mostrarNoChat(uid) {
+  const p = doUid(uid);
+  if (!p) return;
+  const nome = ESPECIES[p.id].nome;
+  janela(`<h3>Mostrar ${nome} no chat</h3><input type="text" id="legenda" maxlength="100" autocomplete="off">`, [
+    ['Enviar', async () => {
+      const frase = $('#legenda').value.trim() || 'Olha só esse';
+      const { id, nivel, a, d, s, shiny } = p;
+      try {
+        await publicarNoChat(turmaAtual(), 'pokemon', `${frase} ${nome}`, undefined, { pokemon: { id, nivel, a, d, s, shiny: !!shiny } });
+      } catch {
+        return janela('<p>Não consegui enviar. Tente de novo.</p>', [['Ok']]);
+      }
+      ultimaLeitura = 0;
+      canalDoChat = 'global';
+      document.querySelector('[data-aba=chat]').click();
+    }, 'comprar'],
+    ['Cancelar'],
+  ]);
+  $('#legenda').value = 'Olha só esse';
+}
+
 function abrirFicha(uid) {
   const p = doUid(uid);
   if (!p) return;
   const e = ESPECIES[p.id];
-  const a = atributos(p);
-  const linha = (nome, v) => `<div class="iv"><span>${nome}</span><div><i style="width:${(v / 15) * 100}%"></i></div><b>${v}</b></div>`;
   const ficha = $('#ficha .caixa');
-  ficha.innerHTML = `
-    <img alt="" src="${retrato(p.id, p.shiny)}">
-    <h3>${p.shiny ? '✨ ' : ''}${e.nome}</h3>
-    <p>Nv ${p.nivel} · HP ${a.hp} · ${e.tipos.map((t) => NOMES_TIPOS[t]).join(' / ')}</p>
-    <p>${vantagens(e)}</p>
-    <p>💥 Ataque em área: <b>${temArea(p.id) ? 'liberado' : 'só na última evolução'}</b></p>
-    <p><b>IV ${ivPct(p)}% ${estrelinhas(p)}</b></p>
+  ficha.innerHTML = `${retratoDaFicha(p)}
     <p>🍬 Doces de ${ESPECIES[familia(p.id)].nome}: <b>${docesDe(p.id)}</b>${faltamDoces(p)}</p>
-    ${linha('Ataque', p.a)}${linha('Defesa', p.d)}${linha('HP', p.s)}`;
+    ${barrasDeIV(p)}`;
   const depois = () => { fecharFicha(); mudou(); };
 
   const acoes = el('div', 'linha');
@@ -2912,7 +2955,7 @@ function abrirFicha(uid) {
   const venda = botao(`Vender ${dinheiro(preco(p))}`, () => { fecharFicha(); venderComAviso([p]); });
   const anuncio = botao('Anunciar', () => { fecharFicha(); abrirAnuncio(uid); });
   venda.disabled = anuncio.disabled = !podeVender(p);
-  acoes.append(lutar, time, venda, anuncio);
+  acoes.append(lutar, time, venda, anuncio, botao('📣 Mostrar no chat', () => { fecharFicha(); mostrarNoChat(uid); }));
   if (noTime(uid)) acoes.append(...acoesDoLugar(uid));
   acoes.append(botao('Fechar', fecharFicha));
   const evolucoes = el('div', 'linha');
@@ -3556,12 +3599,12 @@ const mensagemValida = (m) => !!m && typeof m.texto === 'string' && typeof m.nom
 
 // A hora é a do servidor, para a ordem não depender do relógio de cada um. `quando` só vem para
 // o que aconteceu com o jogo fechado (as regras só aceitam isso nos avisos de shiny).
-async function publicarNoChat(turma, tipo, texto, quando) {
+async function publicarNoChat(turma, tipo, texto, quando, extra = {}) {
   const id = idAleatorio();
   const url = await comToken(urlDoChat(turma, id));
   const enviar = (hora) => fetch(url, {
     method: 'PUT',
-    body: JSON.stringify({ autor: aparelho.id, nome: meuNome(), tipo, texto: texto.slice(0, 200), quando: hora }),
+    body: JSON.stringify({ autor: aparelho.id, nome: meuNome(), tipo, texto: texto.slice(0, 200), quando: hora, ...extra }),
   });
   const doServidor = { '.sv': 'timestamp' };
   let resposta = await enviar(quando ?? doServidor);
@@ -3598,6 +3641,24 @@ async function lerChat() {
   desenharMensagens();
 }
 
+// Pokémon mostrado por alguém: vem da rede, então é conferido antes de abrir
+const pokemonDoChat = (p) => (p && inteiro(p.id, 1, 151) && inteiro(p.nivel, 1, NIVEL_MAX)
+  && inteiro(p.a, 0, 15) && inteiro(p.d, 0, 15) && inteiro(p.s, 0, 15)
+  ? { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: p.shiny === true } : null);
+
+// o texto da mensagem; num Pokémon mostrado, o nome dele vira um toque que abre o card
+function falaDe(m) {
+  const frase = m.texto.slice(0, 200);
+  const p = m.tipo === 'pokemon' && pokemonDoChat(m.pokemon);
+  if (!p) return [document.createTextNode(frase)];
+  const nome = ESPECIES[p.id].nome;
+  const bicho = el('b', 'bicho');
+  bicho.textContent = `${p.shiny ? '✨' : ''}${nome}`;
+  bicho.title = 'Ver o card';
+  bicho.onclick = () => verPokemon(p, m.nome.slice(0, 20));
+  return [document.createTextNode(frase.endsWith(nome) ? frase.slice(0, -nome.length) : `${frase} `), bicho];
+}
+
 function desenharMensagens() {
   document.querySelector('[data-aba=chat]').classList.toggle('premio', !(abaAtual === 'chat' && canalDoChat === 'global') && temMensagemNova());
   const lista = document.querySelector('#chat-lista');
@@ -3613,7 +3674,7 @@ function desenharMensagens() {
     quem.onclick = () => abrirPerfil(m.autor, m.nome.slice(0, 20));
     const hora = el('small');
     hora.textContent = new Date(m.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    linha.append(quem, seloAdm(m.autor), classe ? ' ' : ': ', document.createTextNode(m.texto.slice(0, 200)), ' ', hora);
+    linha.append(quem, seloAdm(m.autor), classe ? ' ' : ': ', ...falaDe(m), ' ', hora);
     return linha;
   }));
   if (!mensagens.length) lista.textContent = 'Ninguém falou nada ainda.';
@@ -4281,6 +4342,7 @@ function meuPerfil() {
   corpo.append(...retratoDoJogador({ pontos: estado.liga.pontos, time: timeDaArena() }, { nivel: estado.conta.nivel, dex: total() }));
   const botoes = el('div', 'linha');
   botoes.append(botao('Fechar', fecharFicha));
+  if (aparelho.id === CONTA_ADM) botoes.append(botao('🎉 Eventos', painelDeEventos, 'comprar'));
   if (COM_LOGIN) botoes.append(botao('Sair da conta', () => perguntar('<p>Sair da conta neste aparelho?</p>', sairDaConta)));
   $('#ficha .caixa').replaceChildren(titulo, corpo, botoes);
   $('#ficha').classList.remove('hidden');
@@ -4722,7 +4784,7 @@ const DICAS = {
     ]],
     ['Com o jogo fechado', [
       `Ao voltar, o jogo calcula o que aconteceu, até ${LIMITE_OFFLINE_S / 3600} horas. Leve bolas e poções antes de sair.`,
-      'Bônus de evento não contam no tempo fora.',
+      'Bônus de evento, inclusive o de shiny, não contam no tempo fora.',
     ]],
   ],
   bot: () => [
@@ -4744,7 +4806,7 @@ const DICAS = {
       'Estrelas: ★ a partir de 51%, ★★ de 67%, ★★★ de 82% e 💯 no perfeito.',
     ]],
     ['✨ Shiny', [
-      `Aparece em cerca de 1 a cada ${Math.round(1 / CHANCE_SHINY)} selvagens.`,
+      `Aparece em cerca de 1 a cada ${Math.round(1 / (CHANCE_SHINY * vezesShiny()))} selvagens${vezesShiny() > 1 ? ' (com o evento de agora)' : ''}.`,
       `Tem IV de 91% para cima, +${Math.round((SHINY_BONUS - 1) * 100)}% em tudo, +${Math.round((SHINY_XP - 1) * 100)}% de XP e vale 10x na venda.`,
       `É mais fácil de pegar: o dobro da chance nas bolas comuns, e a Shiny Ball ainda multiplica por ${BOLAS.shiny.multShiny}.`,
     ]],
@@ -4807,6 +4869,7 @@ const DICAS = {
     ['Chat', [
       '"Global" é a conversa da turma; "Batalha" é o diário do seu jogo.',
       'Toque no nome de alguém para ver o perfil e propor uma troca.',
+      'Para mostrar um Pokémon seu, abra o card dele e toque em "Mostrar no chat". Toque no nome do Pokémon para ver.',
       'Shiny, vendas do mercado e elos novos da Arena são avisados ali. Mensagens somem depois de 7 dias.',
     ]],
   ],
@@ -4846,6 +4909,81 @@ function painelDeDicas(chave) {
     if (extra) caixa.append(extra);
   }
   return caixa;
+}
+</script>
+<script>
+// Painel do dono do jogo: liga e desliga os eventos. O botão só aparece para a conta ADM, mas quem
+// garante de verdade são as regras do banco, que só deixam essa conta escrever em /evento.
+const DURACOES = [[30, '30 minutos'], [60, '1 hora'], [180, '3 horas'], [360, '6 horas'], [720, '12 horas'], [1380, '23 horas']];
+const escolhaDoEvento = { nome: 'Evento', bonus: 0, xp: 0, doces: 2, shiny: 1, minutos: 60 };
+
+// como o opcao() das abas, mas só guarda a escolha, sem redesenhar o jogo
+function escolhaDeEvento(rotulo, chave, opcoes) {
+  const l = el('label', null, rotulo);
+  const s = el('select');
+  for (const [valor, texto] of opcoes) s.add(new Option(texto, valor));
+  s.value = escolhaDoEvento[chave];
+  s.onchange = () => { escolhaDoEvento[chave] = Number(s.value); };
+  l.append(s);
+  return l;
+}
+
+async function gravarEvento(metodo, corpo) {
+  try {
+    const resposta = await fetch(await comToken(`${BANCO}/evento.json`), { method: metodo, body: corpo && JSON.stringify(corpo) });
+    if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+  } catch (erro) {
+    return janela(`<p class="alerta">${erro.message === 'recusado'
+      ? 'O banco recusou. Confira se as regras novas foram publicadas no Firebase.'
+      : 'Não consegui falar com o banco. Tente de novo.'}</p>`, [['Ok']]);
+  }
+  await lerEvento(); // aqui vale na hora; os outros recebem em até um minuto
+  desenharEvento();
+  painelDeEventos();
+}
+
+function ligarEvento() {
+  const { nome, bonus, xp, doces, shiny, minutos } = escolhaDoEvento;
+  if (!bonus && !xp && doces <= 1 && shiny <= 1) return janela('<p>Escolha pelo menos um bônus.</p>', [['Ok']]);
+  const duracao = DURACOES.find(([m]) => m === minutos)[1];
+  perguntar(`<p>Ligar o evento para <b>todo mundo</b> por ${duracao}?</p>`,
+    () => gravarEvento('PUT', { nome: nome.trim().slice(0, 30) || 'Evento', bonus, xp, doces, shiny, fim: Date.now() + minutos * 60000 }));
+}
+
+function painelDeEventos() {
+  if (aparelho.id !== CONTA_ADM) return;
+  const titulo = el('h3', null, '🎉 Eventos');
+  const situacao = el('p');
+  const partes = [titulo, situacao];
+  if (eventoAtivo()) {
+    situacao.textContent = `Ligado: ${evento.nome} · ${bonusAtivos().map(([, texto]) => texto).join(', ')} · faltam ${Math.ceil((evento.fim - Date.now()) / 60000)} min`;
+    partes.push(botao('Desligar evento', () => perguntar('<p>Desligar o evento para todo mundo?</p>', () => gravarEvento('DELETE')), 'vender'));
+  } else {
+    situacao.textContent = 'Nenhum evento ligado.';
+  }
+
+  const rotulo = el('label', null, 'Nome do evento');
+  const nome = el('input');
+  nome.type = 'text';
+  nome.id = 'nome-do-evento';
+  nome.maxLength = 30;
+  nome.value = escolhaDoEvento.nome;
+  nome.oninput = () => { escolhaDoEvento.nome = nome.value; };
+  rotulo.append(nome);
+
+  const controles = el('div', 'controles');
+  controles.append(
+    escolhaDeEvento('Captura', 'bonus', [[0, 'sem bônus'], [5, '+5%'], [10, '+10%'], [20, '+20%'], [30, '+30%']]),
+    escolhaDeEvento('XP', 'xp', [[0, 'sem bônus'], [5, '+5%'], [10, '+10%'], [25, '+25%'], [50, '+50%']]),
+    escolhaDeEvento('Doces', 'doces', [[1, 'normal'], [2, '2x'], [3, '3x'], [5, '5x']]),
+    escolhaDeEvento('Shiny', 'shiny', [[1, 'normal'], [2, '2x'], [3, '3x'], [5, '5x'], [10, '10x']]),
+    escolhaDeEvento('Duração', 'minutos', DURACOES),
+  );
+
+  partes.push(el('h4', null, eventoAtivo() ? 'Trocar por outro' : 'Novo evento'), rotulo, controles,
+    botao('Ligar evento', ligarEvento, 'comprar lutar'), botao('Fechar', fecharFicha));
+  $('#ficha .caixa').replaceChildren(...partes);
+  $('#ficha').classList.remove('hidden');
 }
 </script>
 <script>
@@ -5516,10 +5654,10 @@ async function lerEvento() {
     const resposta = await fetch(await comToken(`${BANCO}/evento.json`), { cache: 'no-store' });
     if (!resposta.ok) return;
     const e = await resposta.json();
-    const valido = e && inteiro(e.bonus ?? 0, 0, 50) && inteiro(e.xp ?? 0, 0, 50) && inteiro(e.doces ?? 1, 1, 5)
+    const valido = e && inteiro(e.bonus ?? 0, 0, 50) && inteiro(e.xp ?? 0, 0, 50) && inteiro(e.doces ?? 1, 1, 5) && inteiro(e.shiny ?? 1, 1, 10)
       && Number.isFinite(e.fim) && e.fim - Date.now() < 24 * 3600 * 1000;
     evento = valido
-      ? { nome: String(e.nome || 'Evento').slice(0, 30), bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, fim: e.fim }
+      ? { nome: String(e.nome || 'Evento').slice(0, 30), bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, shiny: e.shiny ?? 1, fim: e.fim }
       : null;
   } catch {
     // sem internet: segue com o que já sabia
@@ -5531,6 +5669,7 @@ const bonusAtivos = () => [
   evento.bonus && [BOLAS.poke.img, `+${evento.bonus}% captura`],
   evento.xp && ['lucky-egg', `+${evento.xp}% XP`],
   evento.doces > 1 && ['rare-candy', `${evento.doces}x doces`],
+  evento.shiny > 1 && ['shiny-charm', `${evento.shiny}x shiny`],
 ].filter(Boolean);
 
 // monta a faixa uma vez por evento; depois só o relógio muda (para os ícones não piscarem)
