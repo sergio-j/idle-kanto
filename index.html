@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201080009">
+<meta name="versao" content="20261201080933">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -199,6 +199,16 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 #calculo { z-index: 15; }
 #calculo .codex-barra i { width: 0; background: #48a8f0; }
 #semsalvar { padding: 5px 8px; text-align: center; font-weight: 700; background: #f8b0a0; border: 3px solid #c03020; border-radius: 8px; }
+
+/* "como funciona" de cada tela */
+details.dicas { padding: 0 8px; border: 2px solid #78a8c8; border-radius: 6px; background: #eef5fb; }
+.dicas h4 { margin: 8px 0 4px; }
+.dicas ul { margin: 0 0 8px; padding-left: 18px; }
+.dicas li { margin-bottom: 4px; line-height: 1.35; }
+.dicas p { margin: 0 0 8px; line-height: 1.8; }
+.dicas table { width: 100%; margin-bottom: 8px; border-collapse: collapse; font-size: 13px; }
+.dicas th, .dicas td { padding: 3px 2px; border-bottom: 1px solid #c0d4e4; text-align: right; vertical-align: bottom; }
+.dicas th:first-child, .dicas td:first-child { text-align: left; }
 
 /* ranking */
 .posto { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; border: 3px solid #404850; border-radius: 6px; }
@@ -4283,8 +4293,6 @@ function atualizarBotaoDaArena() {
 
 setInterval(atualizarBotaoDaArena, 500);
 
-let explicacaoAberta = false;
-
 function abaArena(aba) {
   const { pontos, vitorias, derrotas } = estado.liga;
   const elo = eloDe(pontos);
@@ -4308,15 +4316,7 @@ function abaArena(aba) {
       { shiny: p.shiny, aoClicar: () => abrirFicha(p.uid) }));
   }
 
-  const ligas = painel('Como funciona', explicacaoAberta, (v) => { explicacaoAberta = v; });
-  ligas.append(
-    el('p', null, 'O adversário é sorteado entre todos os jogadores e a luta é automática, os 6 contra os 6. Nível e IV são o que mais pesa.'),
-    el('p', null, `Quem vence ganha de 10 a 35 pontos (mais contra quem está acima). Quem perde a batalha que começou perde ${PERDA_NA_DERROTA} pontos (fechar o jogo no meio conta como derrota). Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`),
-    el('p', null, `Quem lutou ganha XP: ${XP_DA_ARENA.vitoria * 100}% da barra do nível na vitória e ${XP_DA_ARENA.derrota * 100}% na derrota (shiny ganha ${(SHINY_XP - 1) * 100}% a mais).`),
-    el('p', null, ELOS.map(([nome, cor], i) => `<span class="tipo" style="background:${cor}">${nome}</span> ${numero(i * DIVISOES * PONTOS_POR_DIVISAO)} pts`).join('<br>')),
-  );
-
-  aba.append(cartao, lutar, erro, el('h4', null, `Seu time · força ${numero(forcaDoTime(time))}`), grade, ligas);
+  aba.append(cartao, lutar, erro, el('h4', null, `Seu time · força ${numero(forcaDoTime(time))}`), grade);
   atualizarBotaoDaArena();
 }
 </script>
@@ -4655,6 +4655,161 @@ function abaTrocas(aba) {
   if (!trocas.length && !enviando) aba.append(el('p', null, 'Nenhuma troca aberta.'));
   // primeiro as que esperam por você
   aba.append(...[...trocas].sort((a, b) => esperaPorMim(b) - esperaPorMim(a)).map(cartaoDaTroca));
+}
+</script>
+<script>
+// "Como funciona" de cada tela. Os números saem das próprias regras do jogo sempre que dá,
+// para as dicas não ficarem desatualizadas quando algo mudar.
+const dicasAbertas = new Set();
+const emPct = (v) => `${Math.round(v * 100)}%`;
+
+// a chance de verdade, para quem está na sua hunt agora (já com o bônus de evento, se houver)
+function tabelaDeCaptura() {
+  const colunas = [['poke', false, 'Poké'], ['great', false, 'Great'], ['ultra', false, 'Ultra'], ['shiny', true, '✨ com Shiny Ball']];
+  const linhas = estado.hunt.map((id) => `<tr><td>${ESPECIES[id].nome}</td>${colunas
+    .map(([bola, shiny]) => `<td>${emPct(chanceDeCaptura(id, bola, shiny))}</td>`).join('')}</tr>`).join('');
+  return el('table', null, `<tr><th>Na sua hunt</th>${colunas.map(([, , nome]) => `<th>${nome}</th>`).join('')}</tr>${linhas}`);
+}
+
+// cada tela: lista de [título, itens, algo a mais]
+const DICAS = {
+  hunt: () => [
+    ['Caçada', [
+      `Toque em um Pokémon para caçar. Em "Escolher vários" dá para juntar até ${HUNT_MAX}.`,
+      'O mapa muda conforme o tipo do primeiro da hunt.',
+      'Os selvagens vêm em ondas de 5. Lendários vêm sozinhos e demoram a voltar.',
+      'Na Rota 1 eles são mansos; nas outras áreas atacam.',
+      'Cada área libera quando um Pokémon seu chega, lutando, ao primeiro nível dela.',
+    ]],
+    ['Força', [
+      'Tipo conta muito: a seta verde mostra que você bate forte, a vermelha que bate fraco.',
+      'Diferença de nível também pesa. Quem está muito acima do selvagem ganha pouco XP.',
+    ]],
+    ['Com o jogo fechado', [
+      `Ao voltar, o jogo calcula o que aconteceu, até ${LIMITE_OFFLINE_S / 3600} horas. Leve bolas e poções antes de sair.`,
+      'Bônus de evento não contam no tempo fora.',
+    ]],
+  ],
+  bot: () => [
+    ['O que o jogo faz sozinho', [
+      '"Capturar" escolhe quem leva bola quando cai. Shiny é sempre capturado.',
+      'Dá para usar uma bola para repetidos e outra para espécies novas e shiny.',
+      'Cada selvagem caído leva uma bola só: se escapar, foi embora.',
+      'Venda automática vende na hora quem tiver IV abaixo do limite. Nunca vende shiny nem o primeiro da espécie.',
+      'Poções são usadas quando o HP cai abaixo da porcentagem que você escolher.',
+    ]],
+  ],
+  caixa: () => [
+    ['Captura', [
+      'A chance depende da espécie e da bola. A Master Ball nunca falha.',
+      'Na tabela, Poké, Great e Ultra são para um normal; a última coluna, para um shiny.',
+    ], tabelaDeCaptura()],
+    ['IV (de 0 a 100%)', [
+      'É a qualidade de nascença do Pokémon e não muda: ataque, defesa e HP.',
+      'Estrelas: ★ a partir de 51%, ★★ de 67%, ★★★ de 82% e 💯 no perfeito.',
+    ]],
+    ['✨ Shiny', [
+      `Aparece em cerca de 1 a cada ${Math.round(1 / CHANCE_SHINY)} selvagens.`,
+      `Tem IV de 91% para cima, +${Math.round((SHINY_BONUS - 1) * 100)}% em tudo, +${Math.round((SHINY_XP - 1) * 100)}% de XP e vale 10x na venda.`,
+      `É mais fácil de pegar: o dobro da chance nas bolas comuns, e a Shiny Ball ainda multiplica por ${BOLAS.shiny.multShiny}.`,
+    ]],
+    ['🍬 Doces e evolução', [
+      `Cada captura tem ${emPct(CHANCE_DOCE)} de chance de render 1 doce, mesmo se vender na hora.`,
+      'O doce é da família: serve para Charmander, Charmeleon e Charizard, por exemplo.',
+      'Para evoluir, toque no Pokémon. Nível e IV continuam os mesmos.',
+      'Quem está na última evolução (ou não evolui) ganha ataque em área.',
+    ]],
+    ['Time', [
+      `Até ${TIME_MAX}. Só quem está em campo ganha XP na caçada; o nível vai até ${NIVEL_MAX}.`,
+      'Quem está no banco recupera HP aos poucos. Quem desmaia volta em 30 segundos.',
+      'Se não sobrar ninguém de pé, o time descansa 10 segundos e volta cheio.',
+      'Quem está no time não pode ser vendido, anunciado nem trocado.',
+      `A caixa guarda até ${CAIXA_MAX}. O preço de venda sobe principalmente com o IV.`,
+    ]],
+  ],
+  dex: () => [
+    ['Pokédex', [
+      'O nome aparece quando você vê a espécie; a imagem acende quando você captura.',
+      'Evoluir também conta como espécie nova.',
+      'A aba ✨ Shiny marca os shiny que você capturou, evoluiu ou recebeu.',
+      'Com 100 espécies você ganha uma Master Ball.',
+    ]],
+  ],
+  codex: () => [
+    ['Codex', [
+      `Toda captura conta para o tipo do Pokémon. Metas: ${CODEX_METAS.map(numero).join(', ')} capturas.`,
+      `Prêmios: ${CODEX_PREMIOS.join(', ')} Master Balls. Toque em Resgatar quando o botão do Codex ficar laranja.`,
+    ]],
+  ],
+  loja: () => [
+    ['Bolas', [
+      `Comparada com a Poké Ball, a Great vale ${String(BOLAS.great.mult).replace('.', ',')}x e a Ultra ${String(BOLAS.ultra.mult).replace('.', ',')}x.`,
+      'A Shiny Ball só é gasta em shiny.',
+      'A Master Ball não se compra: vem do Codex e das 100 espécies.',
+      'Com a compra automática ligada (aba Bot), o jogo repõe o que acabar.',
+    ]],
+    ['Dinheiro', [
+      'Vem de derrubar selvagens (mais quanto maior o nível deles), de vender Pokémon e do Mercado.',
+    ]],
+  ],
+  mercado: () => [
+    ['Compra e venda', [
+      'Para anunciar: aba Pokémon, toque no Pokémon (ou abra "Doces").',
+      'O que você anuncia sai da sua caixa. Se cancelar, volta.',
+      'O dinheiro da venda entra quando o seu jogo estiver aberto.',
+      'Sala privada: só quem tiver o mesmo código vê os anúncios, o chat e o ranking dela.',
+    ]],
+  ],
+  trocas: () => [
+    ['Trocas', [
+      '1. Você escolhe a pessoa e oferece um Pokémon.',
+      '2. Ela coloca um Pokémon dela.',
+      '3. Você confere e aceita. Depois de aceita, não dá para desfazer.',
+      'O Pokémon chega com o mesmo nível e IV.',
+    ]],
+  ],
+  chat: () => [
+    ['Chat', [
+      '"Global" é a conversa da turma; "Batalha" é o diário do seu jogo.',
+      'Toque no nome de alguém para ver o perfil e propor uma troca.',
+      'Shiny e vendas do mercado são avisados ali. Mensagens somem depois de 7 dias.',
+    ]],
+  ],
+  arena: () => [
+    ['Batalha', [
+      'Seu time contra o de outro jogador, sorteado. A luta é automática.',
+      'Nível e IV pesam mais que a espécie. Vantagem de tipo vale menos que na caçada.',
+      `Uma batalha a cada ${ESPERA_DA_ARENA / 1000} segundos. Se o tempo da luta acabar, ganha quem sobrou com mais vida.`,
+    ]],
+    ['Pontos', [
+      'Vitória: de 10 a 35 pontos (mais contra quem está acima de você).',
+      `Derrota: menos ${PERDA_NA_DERROTA} pontos. Fechar o jogo no meio também conta como derrota.`,
+      'Você só ganha ou perde nas batalhas que você começa.',
+      `O time todo ganha XP: ${emPct(XP_DA_ARENA.vitoria)} da barra do nível na vitória e ${emPct(XP_DA_ARENA.derrota)} na derrota.`,
+    ]],
+    ['Ligas', [
+      `Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`,
+    ], el('p', null, ELOS.map(([nome, cor], i) => `<span class="tipo" style="background:${cor}">${nome}</span> ${numero(i * DIVISOES * PONTOS_POR_DIVISAO)} pts`).join('<br>'))],
+  ],
+  ranking: () => [
+    ['Ranking', [
+      '"Nível" é o da conta, aquele da barra lá de cima, e não tem limite.',
+      'Ele sobe ao derrubar e capturar. Espécie nova e shiny valem bem mais.',
+      '"Pokédex" conta as espécies diferentes; "Liga" são os pontos da Arena.',
+    ]],
+  ],
+};
+
+// fechada por padrão, para não poluir; continua aberta quando a tela se atualiza
+function painelDeDicas(chave) {
+  const caixa = painel('💡 Como funciona', dicasAbertas.has(chave),
+    (aberto) => (aberto ? dicasAbertas.add(chave) : dicasAbertas.delete(chave)));
+  caixa.className = 'dicas';
+  for (const [titulo, itens, extra] of DICAS[chave]()) {
+    caixa.append(el('h4', null, titulo), el('ul', null, itens.map((item) => `<li>${item}</li>`).join('')));
+    if (extra) caixa.append(extra);
+  }
+  return caixa;
 }
 </script>
 <script>
@@ -5094,6 +5249,8 @@ function desenharAba() {
   const rolagem = aba.scrollTop;
   aba.innerHTML = '';
   ABAS[abaAtual](aba);
+  const tela = abaAtual === 'mercado' && secaoDoMercado === 'trocas' ? 'trocas' : abaAtual;
+  if (DICAS[tela]) aba.prepend(painelDeDicas(tela));
   aba.scrollTop = rolagem;
   ultimaAba = Date.now();
 }
