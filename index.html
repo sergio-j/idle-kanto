@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201080933">
+<meta name="versao" content="20261201082426">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -162,6 +162,7 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 .envio { display: flex; gap: 6px; margin-top: 6px; }
 .envio input[type=text] { flex: 1; min-width: 0; }
 .fala.brilhante { background: #e8d0ff; border-radius: 4px; padding: 2px 4px; }
+.fala.conquista { background: #c8e8ff; border-radius: 4px; padding: 2px 4px; }
 
 /* comemoração de shiny */
 #festa { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
@@ -3590,8 +3591,8 @@ function desenharMensagens() {
   if (!lista) return;
   const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
   lista.replaceChildren(...mensagens.map((m) => {
-    // venda e shiny são avisos do jogo: sem dois-pontos e com destaque
-    const [classe, marca] = { venda: ['venda', '🛒 '], shiny: ['brilhante', '✨ '] }[m.tipo] ?? ['', ''];
+    // venda, shiny e elo são avisos do jogo: sem dois-pontos e com destaque
+    const [classe, marca] = { venda: ['venda', '🛒 '], shiny: ['brilhante', '✨ '], elo: ['conquista', '🏆 '] }[m.tipo] ?? ['', ''];
     const linha = el('div', `fala ${classe} ${m.autor === aparelho.id ? 'minha' : ''}`);
     const quem = el('b', 'quem');
     quem.textContent = `${marca}${m.nome.slice(0, 20)}`;
@@ -3669,6 +3670,13 @@ function comemorarDosOutros(lista) {
   for (const m of recentes.slice(-3)) comemorar(`${m.nome.slice(0, 20)} ${m.texto.slice(0, 200)}`);
   aparelho.shinyVisto = novos.at(-1).quando;
   guardarAparelho();
+}
+
+// chamado pela arena na primeira vez em cada elo; vai para a sala geral, como a própria arena
+function anunciarEloNoChat(elo) {
+  const frase = `alcançou o elo ${elo} na Arena! Parabéns!!`;
+  comemorar(`${estado.apelido || 'Você'} ${frase}`);
+  publicarNoChat(SALA_GERAL, 'elo', frase).catch(() => {});
 }
 
 // chamado pelo mercado quando uma compra dá certo
@@ -3855,6 +3863,9 @@ function eloDe(pontos) {
   return { nome, cor, divisao, texto: `${nome} ${divisao}`, noDegrau: pontos - degrau * PONTOS_POR_DIVISAO, topo: degrau === DEGRAUS - 1 };
 }
 
+// posição do elo na lista (0 = Bronze): as divisões não contam
+const indiceDoElo = (pontos) => Math.floor(Math.min(DEGRAUS - 1, Math.floor(pontos / PONTOS_POR_DIVISAO)) / DIVISOES);
+
 // XP para quem lutou, como parte da barra do nível de cada um (assim vale em qualquer nível)
 const XP_DA_ARENA = { vitoria: 0.2, derrota: 0.1 };
 
@@ -4037,6 +4048,8 @@ async function procurarBatalha() {
 function abrirLuta(rival) {
   const liga = estado.liga;
   liga.ultima = Date.now();
+  // o melhor elo que você já teve: cair e subir de novo não anuncia outra vez
+  liga.melhorElo ??= indiceDoElo(liga.pontos);
   // a derrota é anotada já na entrada e desfeita se você vencer: sair no meio não apaga
   const meus = liga.pontos;
   const perda = Math.min(PERDA_NA_DERROTA, meus);
@@ -4080,6 +4093,11 @@ function encerrarLuta() {
     liga.vitorias++;
     frase = `⚔ Arena: você venceu ${rival.nome} e ganhou ${emCurso.ganho} pontos de liga.`;
     if (eloDe(liga.pontos).texto !== eloAntes) frase += ` Subiu para ${eloDe(liga.pontos).texto}!`;
+    const elo = indiceDoElo(liga.pontos);
+    if (elo > liga.melhorElo) {
+      liga.melhorElo = elo;
+      anunciarEloNoChat(ELOS[elo][0]);
+    }
   } else {
     frase = `⚔ Arena: você perdeu para ${rival.nome}${emCurso.perda ? ` (-${emCurso.perda} pontos de liga)` : ''}.`;
     if (eloDe(liga.pontos).texto !== eloAntes) frase += ` Caiu para ${eloDe(liga.pontos).texto}.`;
@@ -4772,7 +4790,7 @@ const DICAS = {
     ['Chat', [
       '"Global" é a conversa da turma; "Batalha" é o diário do seu jogo.',
       'Toque no nome de alguém para ver o perfil e propor uma troca.',
-      'Shiny e vendas do mercado são avisados ali. Mensagens somem depois de 7 dias.',
+      'Shiny, vendas do mercado e elos novos da Arena são avisados ali. Mensagens somem depois de 7 dias.',
     ]],
   ],
   arena: () => [
@@ -4789,6 +4807,7 @@ const DICAS = {
     ]],
     ['Ligas', [
       `Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`,
+      'Na primeira vez em um elo novo, a turma é avisada no chat.',
     ], el('p', null, ELOS.map(([nome, cor], i) => `<span class="tipo" style="background:${cor}">${nome}</span> ${numero(i * DIVISOES * PONTOS_POR_DIVISAO)} pts`).join('<br>'))],
   ],
   ranking: () => [
