@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201073642">
+<meta name="versao" content="20261201074903">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -27,7 +27,10 @@ header .grana { margin-left: auto; }
 /* barra da conta: dourada, para não confundir com a azul do Pokémon */
 #xpconta { height: 7px; margin-top: 4px; background: #505860; border-radius: 4px; overflow: hidden; }
 #xpconta i { display: block; height: 100%; width: 0; background: #f0b020; transition: width .3s; }
-button.lapis { margin-left: 8px; padding: 2px 7px; font-size: 15px; vertical-align: middle; }
+/* lápis sem moldura, colado no nick; o espaço invisível em volta mantém fácil de tocar */
+button.lapis { margin: -9px 0 -9px -5px; padding: 9px; border: 0; background: none; vertical-align: middle; }
+button.lapis svg { display: block; }
+button.lapis:hover:not(:disabled) { background: none; }
 main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap: 10px; max-width: 1100px; margin: auto; }
 section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
@@ -4220,12 +4223,19 @@ function retratoDoJogador(jogador, conta) {
   return [resumo, el('h4', null, `Time · força ${numero(forcaDoTime(jogador.time))}`), grade];
 }
 
+// desenhado aqui (e não um emoji) para ser igual em qualquer aparelho
+const DESENHO_DO_LAPIS = `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+  <path d="M11 1.5 14.5 5 5.5 14 1.5 14.5 2 10.5Z" fill="#fff" stroke="#202020" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M9 3.5 12.5 7" stroke="#202020" stroke-width="1.5"/>
+  <path d="M1.5 14.5 2 11.5 4.5 14Z" fill="#202020"/>
+</svg>`;
+
 // o seu perfil sai do próprio save: abre na hora, mesmo sem internet. É aqui que se troca o nickname.
 function meuPerfil() {
   const titulo = el('h3');
   const nome = el('span');
   nome.textContent = meuNome();
-  const lapis = botao('✏️', () => pedirApelido(meuPerfil), 'lapis');
+  const lapis = botao(DESENHO_DO_LAPIS, () => pedirApelido(meuPerfil), 'lapis');
   lapis.title = 'Trocar nickname';
   lapis.setAttribute('aria-label', 'Trocar nickname');
   titulo.append(nome, lapis);
