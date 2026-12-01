@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201160716">
+<meta name="versao" content="20261201165646">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -173,6 +173,7 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 /* arena */
 .liga { border: 5px solid #404850; border-radius: 8px; padding: 8px; margin-bottom: 8px; text-align: center; }
 .liga h3, .liga p { margin: 4px 0; }
+.liga .corrido { font-size: 1.3em; font-weight: bold; }
 button.lutar { width: 100%; padding: 12px; }
 #arena .caixa { width: min(760px, 100%); }
 #arena canvas { width: 100%; aspect-ratio: 3 / 2; display: block; image-rendering: pixelated; border-radius: 6px; }
@@ -624,11 +625,11 @@ const ROTAS = [
   { nome: 'Vermilion', niveis: [22, 28], ids: [96, 98, 100, 81, 84, 50, 83, 72, 116, 17, 20, 133] },
   { nome: 'Torre de Lavender', niveis: [30, 36], ids: [92, 93, 104, 109, 88, 48, 37, 58, 122] },
   { nome: 'Zona Safari', niveis: [40, 46], ids: [111, 102, 115, 123, 127, 128, 113, 108, 114, 30, 33, 147] },
-  { nome: 'Usina de Força', niveis: [50, 56], ids: [81, 82, 100, 101, 25, 125, 137, 66, 106, 107, 145] },
-  { nome: 'Ilhas Seafoam', niveis: [60, 66], ids: [86, 87, 90, 120, 79, 124, 131, 138, 140, 144] },
-  { nome: 'Ilha Cinnabar', niveis: [70, 76], ids: [77, 126, 4, 58, 37, 142, 132, 143, 146] },
+  { nome: 'Usina de Força', niveis: [50, 56], ids: [81, 82, 100, 101, 25, 125, 137, 66, 106, 107] },
+  { nome: 'Ilhas Seafoam', niveis: [60, 66], ids: [86, 87, 90, 120, 79, 124, 131, 138, 140] },
+  { nome: 'Ilha Cinnabar', niveis: [70, 76], ids: [77, 126, 4, 58, 37, 142, 132, 143] },
   { nome: 'Victory Road', niveis: [80, 88], ids: [67, 75, 95, 112, 42, 57, 24, 148, 22, 28, 53] },
-  { nome: 'Caverna de Cerulean', niveis: [90, 100], ids: [132, 64, 47, 49, 97, 85, 40, 26, 150, 151] },
+  { nome: 'Caverna de Cerulean', niveis: [90, 100], ids: [132, 64, 47, 49, 97, 85, 40, 26] },
   // Johto (quem não diz a região é de Kanto)
   { nome: 'Rota 29', regiao: 'Johto', mansa: true, niveis: [1, 3], ids: [161, 163, 165, 167] },
   { nome: 'Floresta Ilex', regiao: 'Johto', niveis: [6, 9], ids: [172, 173, 174, 187, 191, 204] },
@@ -638,17 +639,13 @@ const ROTAS = [
   { nome: 'Torre Queimada', regiao: 'Johto', niveis: [30, 36], ids: [198, 200, 228, 236, 153, 156, 159, 164, 177] },
   { nome: 'Parque Nacional', regiao: 'Johto', niveis: [40, 46], ids: [203, 214, 213, 202, 234, 241, 185, 176, 178, 189, 192] },
   { nome: 'Caminho Gelado', regiao: 'Johto', niveis: [50, 56], ids: [215, 220, 225, 238, 171, 205, 184, 210] },
-  { nome: 'Ilhas Redemoinho', regiao: 'Johto', niveis: [60, 66], ids: [224, 226, 186, 199, 221, 230, 245] },
-  { nome: 'Rota 45', regiao: 'Johto', niveis: [70, 76], ids: [207, 227, 232, 235, 239, 240, 217, 219, 229, 243] },
-  { nome: 'Monte Mortar', regiao: 'Johto', niveis: [80, 88], ids: [246, 247, 181, 154, 157, 160, 182, 196, 197, 237, 208, 212, 244] },
-  { nome: 'Monte Prata', regiao: 'Johto', niveis: [90, 100], ids: [248, 169, 233, 242, 249, 250, 251] },
+  { nome: 'Ilhas Redemoinho', regiao: 'Johto', niveis: [60, 66], ids: [224, 226, 186, 199, 221, 230] },
+  { nome: 'Rota 45', regiao: 'Johto', niveis: [70, 76], ids: [207, 227, 232, 235, 239, 240, 217, 219, 229] },
+  { nome: 'Monte Mortar', regiao: 'Johto', niveis: [80, 88], ids: [246, 247, 181, 154, 157, 160, 182, 196, 197, 237, 208, 212] },
+  { nome: 'Monte Prata', regiao: 'Johto', niveis: [90, 100], ids: [248, 169, 233, 242] },
 ];
 
-// lendários aparecem bem menos que os outros
-const LENDARIOS = {
-  144: 0.02, 145: 0.02, 146: 0.02, 150: 0.01, 151: 0.005,
-  243: 0.02, 244: 0.02, 245: 0.02, 249: 0.01, 250: 0.01, 251: 0.005,
-};
+// os lendários (144-146, 150, 151, 243-245, 249-251) não estão em nenhuma área: só saem nas raides
 
 const TOTAL_ESPECIES = ESPECIES.length - 1;
 
@@ -697,34 +694,32 @@ const NOMES_TIPOS = {
 };
 
 // Mapas temáticos. layout: [manchas de cobertura, lagos, tamanho dos lagos, grupos de obstáculos]
-// gba: o mapa usa os blocos do GameBoy (tiles.js) no lugar das cores
+// gba diz quais blocos do tiles.js o mapa usa: chao e variante (o piso), mato (a cobertura), enfeite (uma flor solta),
+// agua (a poça, 3x3), borda (o mar em volta), arvore + arbusto (as árvores grandes e o que fecha as casas que sobram)
+// ou pedras (obstáculos de uma casa). `chao` aqui é só a cor, para o instante em que a folha ainda não carregou.
 const MAPAS = {
-  campo: { nome: 'Campo', chao: '#98d868', mato: '#58a840', copa: '#287038', agua: '#60a8f0',
-    obstaculo: 'arvore', cobertura: 'capim', enfeite: 'flor', cerca: ['#d8a868', '#885828'], layout: [9, 2, 2.5, 10],
-    gba: { chao: 'grama', variante: 'grama2', enfeite: 'flor', mato: 'mato', agua: 'lago', arvores: true } },
-  floresta: { nome: 'Floresta', chao: '#70b050', mato: '#388030', copa: '#185028', agua: '#4890c8',
-    obstaculo: 'arvore', cobertura: 'capim', enfeite: 'cogumelo', cerca: ['#a87848', '#583818'], layout: [14, 2, 2, 20],
-    gba: { chao: 'grama', variante: 'grama2', enfeite: 'flor', mato: 'mato', agua: 'lago', arvores: true } },
-  praia: { nome: 'Praia', chao: '#f0e0a0', mato: '#c8a860', copa: '#38a048', agua: '#40a0f0',
-    obstaculo: 'palmeira', cobertura: 'pedrinhas', enfeite: 'concha', cerca: ['#e0c090', '#987048'], layout: [5, 7, 3.5, 7],
-    gba: { chao: 'areia', agua: 'mar', borda: 'ilha' } },
-  vulcao: { nome: 'Vulcão', chao: '#806058', mato: '#583830', copa: '#483038', agua: '#f06820',
-    obstaculo: 'pedra', cobertura: 'pedrinhas', enfeite: 'brasa', cerca: ['#706068', '#302028'], layout: [8, 5, 3, 12] },
-  usina: { nome: 'Usina elétrica', chao: '#b8bcc0', mato: '#787c88', copa: '#586078', agua: '#50c8e8',
-    obstaculo: 'gerador', cobertura: 'listras', enfeite: 'parafuso', cerca: ['#f0c830', '#404048'], layout: [6, 1, 2, 14] },
-  neve: { nome: 'Montanha de neve', chao: '#e8f4f8', mato: '#b0d0e8', copa: '#286858', agua: '#88c8f0',
-    obstaculo: 'pinheiro', cobertura: 'neve', enfeite: 'floco', cerca: ['#b89878', '#685040'], layout: [10, 3, 3, 12] },
-  caverna: { nome: 'Caverna', chao: '#b89870', mato: '#886848', copa: '#786050', agua: '#4878a8',
-    obstaculo: 'pedra', cobertura: 'pedrinhas', enfeite: 'rachadura', cerca: ['#a89078', '#504030'], layout: [8, 2, 2, 18],
-    gba: { chao: 'rocha', agua: 'poca' } },
-  cemiterio: { nome: 'Cemitério', chao: '#807898', mato: '#585070', copa: '#403860', agua: '#403060',
-    obstaculo: 'lapide', cobertura: 'capim', enfeite: 'rachadura', cerca: ['#585868', '#202028'], layout: [8, 2, 2.5, 16] },
-  pantano: { nome: 'Pântano', chao: '#90a068', mato: '#607038', copa: '#604878', agua: '#8850a0',
-    obstaculo: 'arvore', cobertura: 'capim', enfeite: 'cogumelo', cerca: ['#807050', '#403828'], layout: [10, 6, 2.8, 10] },
-  mistico: { nome: 'Campo místico', chao: '#e0c0e8', mato: '#b880c8', copa: '#e860b0', agua: '#8880f0',
-    obstaculo: 'cristal', cobertura: 'capim', enfeite: 'floco', cerca: ['#f0d0f8', '#9860a8'], layout: [9, 2, 2.5, 11] },
-  dragao: { nome: 'Vale dos dragões', chao: '#78b8a0', mato: '#488878', copa: '#4878e0', agua: '#2858a8',
-    obstaculo: 'cristal', cobertura: 'pedrinhas', enfeite: 'brasa', cerca: ['#8890b8', '#383860'], layout: [8, 4, 3, 11] },
+  campo: { nome: 'Campo', chao: '#98d868', layout: [9, 2, 2.5, 10],
+    gba: { chao: 'grama', variante: 'grama2', enfeite: 'flor', mato: 'mato', agua: 'lago', arvore: 'arvore', arbusto: 'arbusto' } },
+  floresta: { nome: 'Floresta', chao: '#70b050', layout: [14, 2, 2, 20],
+    gba: { chao: 'grama', variante: 'grama2', enfeite: 'flor', mato: 'mato', agua: 'lago', arvore: 'arvore', arbusto: 'arbusto' } },
+  praia: { nome: 'Praia', chao: '#f0e0a0', layout: [5, 7, 3.5, 7],
+    gba: { chao: 'areia', agua: 'mar', borda: 'ilha', pedras: ['pedra1', 'pedra2'] } },
+  vulcao: { nome: 'Vulcão', chao: '#806058', layout: [8, 5, 3, 12],
+    gba: { chao: 'vulcao', variante: 'vulcao2', agua: 'lava', pedras: ['vulcao_pedra1', 'vulcao_pedra2'] } },
+  usina: { nome: 'Usina elétrica', chao: '#b8bcc0', layout: [6, 1, 2, 14],
+    gba: { chao: 'usina', variante: 'usina2', mato: 'usina_pad', agua: 'usina_poca', pedras: ['usina_barril', 'usina_entulho'] } },
+  neve: { nome: 'Montanha de neve', chao: '#e8f4f8', layout: [10, 3, 3, 12],
+    gba: { chao: 'neve', variante: 'neve2', mato: 'neve_mato', agua: 'neve_poca', arvore: 'neve_arvore', arbusto: 'neve_arbusto' } },
+  caverna: { nome: 'Caverna', chao: '#b89870', layout: [8, 2, 2, 18],
+    gba: { chao: 'rocha', agua: 'poca', pedras: ['pedra1', 'pedra2'] } },
+  cemiterio: { nome: 'Cemitério', chao: '#807898', layout: [8, 2, 2.5, 16],
+    gba: { chao: 'cem', variante: 'cem2', agua: 'cem_poca', pedras: ['cem_lapide', 'cem_lapide2'] } },
+  pantano: { nome: 'Pântano', chao: '#90a068', layout: [10, 6, 2.8, 10],
+    gba: { chao: 'pan', variante: 'pan2', enfeite: 'pan_flor', mato: 'pan_mato', agua: 'pan_poca', arvore: 'pan_arvore', arbusto: 'pan_arbusto' } },
+  mistico: { nome: 'Campo místico', chao: '#e0c0e8', layout: [9, 2, 2.5, 11],
+    gba: { chao: 'mis', variante: 'mis2', enfeite: 'mis_flor', mato: 'mis_mato', agua: 'mis_poca', arvore: 'mis_arvore', arbusto: 'mis_arbusto' } },
+  dragao: { nome: 'Vale dos dragões', chao: '#78b8a0', layout: [8, 4, 3, 11],
+    gba: { chao: 'dra', variante: 'dra2', agua: 'dra_poca', pedras: ['dra_pedra1', 'dra_pedra2'] } },
 };
 
 const TIPO_MAPA = {
@@ -882,6 +877,7 @@ function estadoNovo() {
     autoArena: false, // batalha sozinho quando a arena libera
     raides: {}, // por raide: quantas Premier Balls já usou e se capturou
     timeDaRaide: [], // uids escolhidos só para raides; vazio = o time da caçada
+    inscricoes: {}, // raides automáticas em que você confirmou: id -> hora da luta (para receber o resultado depois)
     caixa: [], // { uid, id, nivel, xp, a, d, s, shiny }
     proximo: 1,
     ativo: null, // uid
@@ -1300,7 +1296,7 @@ function criarMapa(tema) {
   mancha(1, cobertura, 3);
   if (gba) cavarLagos(g, r, lagos, raioLago);
   else mancha(3, lagos, raioLago);
-  if (gba?.arvores) plantarArvores(g, r, Math.ceil(grupos * 0.6));
+  if (gba?.arvore) plantarArvores(g, r, Math.ceil(grupos * 0.6));
   else mancha(2, grupos, gba ? 0.6 : 1.2); // as pedras do GameBoy são grandes: grupos menores
   const meio = { x: MAPA_L >> 1, y: MAPA_A >> 1 };
   for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) g[meio.y + y][meio.x + x] = 0;
@@ -1368,9 +1364,8 @@ function arrumarHunt() {
 // o mapa segue o tipo principal do primeiro Pokémon da hunt
 const temaDaHunt = () => TIPO_MAPA[ESPECIES[estado.hunt[0]].tipos[0]];
 
-const soLendarios = () => estado.hunt.every((id) => LENDARIOS[id]);
 // os selvagens vêm em ondas: só chega mais quando a onda acaba
-const tamanhoDaOnda = () => (soLendarios() ? 1 : 5);
+const TAMANHO_DA_ONDA = 5;
 // na Rota 1 eles são mansos; nas outras vêm para cima
 const agressivos = () => !ROTAS[estado.rota]?.mansa;
 
@@ -1409,9 +1404,7 @@ function casaLivre() {
 }
 
 function criarSelvagem() {
-  const pesos = estado.hunt.map((id) => LENDARIOS[id] ?? 1);
-  let r = Math.random() * pesos.reduce((a, b) => a + b, 0);
-  const id = estado.hunt.find((_, i) => (r -= pesos[i]) <= 0) ?? estado.hunt[0];
+  const id = estado.hunt[Math.floor(Math.random() * estado.hunt.length)];
   const nivel = sorteio(...ROTAS[AREA[id]].niveis);
   const s = {
     ...criar(id, nivel, Math.random() < CHANCE_SHINY * vezesShiny()),
@@ -1465,8 +1458,8 @@ function entrarNaRota() {
 }
 
 function novaOnda() {
-  mundo.espera = soLendarios() ? 45 : 0.5; // pausa depois desta; lendário sozinho demora a voltar
-  for (let i = 0; i < tamanhoDaOnda(); i++) mundo.selvagens.push(criarSelvagem());
+  mundo.espera = 0.5; // pausa depois desta
+  for (let i = 0; i < TAMANHO_DA_ONDA; i++) mundo.selvagens.push(criarSelvagem());
 }
 
 const querCapturar = (s) =>
@@ -2111,10 +2104,11 @@ function salvar() {
 </script>
 <script>
 // Blocos de 16x16 do Pokémon FireRed (github.com/pret/pokefirered), recortados em uma folha só.
+// Os mapas sem original (neve, pântano, místico, dragão) usam os mesmos blocos com as cores trocadas.
 // BLOCOS_GBA: onde cada um está na folha, em blocos [coluna, linha].
 const FOLHA_GBA = new Image();
-FOLHA_GBA.src = 'data:image/png;base64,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';
-const BLOCOS_GBA = { grama: [0, 0], grama2: [1, 0], flor: [2, 0], mato: [3, 0], arbusto: [4, 0], areia: [5, 0], rocha: [6, 0], pedra1: [7, 0], pedra2: [0, 1], lago: [0, 2], mar: [3, 2], poca: [0, 5], ilha: [3, 5], arvore: [6, 2] };
+FOLHA_GBA.src = 'data:image/png;base64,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MXT/awhec5x+RrQcuNf9ALAScIoNPwoBhCbye9l/L4bPVQusy2+vtyLQ+34AvS0FlgAIWfJHcb593bs2N9YTgd73A+iV/BIAoTj7e3blqSdDAeBzJRGAAKgKIAEQOhOA42vXlobXcDxEAHp2/3veDEQCIIwWAGtDBADr0XvcB6DnEqC3IlCQAAwWgRby20Rgb2EAt6jOYT8AQRgkAmxDyV8jAlMqD9r16HPZD0AQXBEoCUEL8SPy81LUHlx/e0MQNQEJsxKBsUIQET8i/9RFILcefU77AQjChhBEYlBj/B4tPxtEs223vIR0SNvukPGl9eiqAggSgy2Q/qjT9egSAEG4xJAACIIEQAIgCBIBVQIE4dJBpUBBuMTQfgCCIAFQDkAQRH4JgCAcKQEoARAEeQATJr+SgIJwNL4C0JsI6A67gnCJwwDN/oKwRxGYUnlQs78g7CgUmHpDkLefgSAIMxeB3H4GgiDsIBywQmCXJw9p2x0yXsQXhKPDlAd72M9AEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARhLvh/5EXFxvDlLZMAAAAASUVORK5CYII=';
+const BLOCOS_GBA = { grama: [0, 0], grama2: [1, 0], flor: [2, 0], mato: [3, 0], arbusto: [4, 0], areia: [5, 0], rocha: [6, 0], pedra1: [7, 0], pedra2: [0, 1], lago: [0, 2], poca: [0, 5], mar: [3, 2], ilha: [3, 5], arvore: [6, 2], neve: [8, 0], neve2: [9, 0], neve_pedra1: [10, 0], neve_pedra2: [11, 0], neve_arvore: [12, 0], neve_mato: [14, 0], neve_arbusto: [15, 0], neve_poca: [8, 1], vulcao: [1, 1], vulcao2: [2, 1], vulcao_pedra1: [3, 1], vulcao_pedra2: [4, 1], lava: [11, 3], usina: [5, 1], usina2: [6, 1], usina_pad: [7, 1], usina_barril: [11, 1], usina_entulho: [14, 1], usina_poca: [8, 4], cem: [15, 1], cem2: [11, 2], cem_lapide: [14, 2], cem_lapide2: [15, 2], cem_poca: [11, 6], pan: [14, 3], pan2: [15, 3], pan_mato: [14, 4], pan_arbusto: [15, 4], pan_arvore: [6, 5], pan_poca: [8, 7], pan_flor: [14, 5], mis: [15, 5], mis2: [14, 6], mis_mato: [15, 6], mis_arbusto: [14, 7], mis_arvore: [0, 8], mis_poca: [2, 8], mis_flor: [15, 7], dra: [5, 8], dra2: [6, 8], dra_pedra1: [7, 8], dra_pedra2: [14, 8], dra_poca: [5, 9] };
 </script>
 <script>
 // Desenha o mapa, o treinador e os Pokémon. Câmera segue o treinador.
@@ -2151,78 +2145,24 @@ const pixel = (cor, x, y, dx, dy, l, a) => bloco(cor, x + dx * 3, y + dy * 3, l 
 
 // ---------- cenário ----------
 
-function desenharEnfeite(tipo, x, y, mapa, mx) {
-  const dx = 3 + (mx % 7);
-  if (tipo === 'flor') {
-    const petala = mx % 2 ? '#f85860' : '#f8f8f8';
-    pixel(petala, x, y, dx, 6, 4, 2);
-    pixel(petala, x, y, dx + 1, 5, 2, 4);
-    pixel('#f8d030', x, y, dx + 1, 6, 2, 2);
-  } else if (tipo === 'cogumelo') {
-    pixel('#f0e8d0', x, y, dx + 1, 8, 2, 3);
-    pixel('#d84838', x, y, dx, 6, 4, 2);
-    pixel('#f8f8f8', x, y, dx + 1, 6, 1, 1);
-  } else if (tipo === 'concha') {
-    pixel('#f8a890', x, y, dx, 8, 4, 2);
-    pixel('#f8d0c0', x, y, dx + 1, 7, 2, 1);
-  } else if (tipo === 'brasa') {
-    const fase = (Math.floor(Date.now() / 400) + mx) % 3;
-    pixel(fase ? '#f89030' : '#f8e060', x, y, dx, 8, 2, 2);
-    pixel('#f05018', x, y, dx + 4, 11, 1, 1);
-  } else if (tipo === 'parafuso') {
-    pixel(mapa.mato, x, y, dx, 7, 3, 3);
-    pixel('#e8e8f0', x, y, dx + 1, 8, 1, 1);
-  } else if (tipo === 'floco') {
-    pixel('#ffffff', x, y, dx + 1, 5, 1, 5);
-    pixel('#ffffff', x, y, dx - 1, 7, 5, 1);
-  } else { // rachadura
-    pixel('#00000040', x, y, dx, 6, 4, 1);
-    pixel('#00000040', x, y, dx + 3, 7, 1, 3);
-    pixel('#00000040', x, y, dx + 4, 10, 3, 1);
-  }
-}
-
-function desenharCobertura(tipo, x, y, { mato }) {
-  if (tipo === 'capim') {
-    for (const [dx, dy] of [[0, 1], [8, 1], [4, 8], [12, 8]]) {
-      pixel(mato, x, y, dx, dy + 4, 4, 3);
-      pixel(mato, x, y, dx, dy + 2, 1, 2);
-      pixel(mato, x, y, dx + 3, dy + 2, 1, 2);
-      pixel(mato, x, y, dx + 1, dy, 2, 4);
-      pixel('#ffffff40', x, y, dx + 1, dy + 1, 1, 2);
-    }
-  } else if (tipo === 'pedrinhas') {
-    for (const [dx, dy] of [[1, 2], [9, 4], [4, 10], [12, 12]]) {
-      pixel(mato, x, y, dx, dy, 3, 2);
-      pixel('#ffffff50', x, y, dx, dy, 2, 1);
-    }
-  } else if (tipo === 'listras') {
-    pixel(mato, x, y, 0, 0, 16, 16);
-    for (let i = 0; i < 16; i += 4) pixel('#f0c830', x, y, i, 13, 2, 3);
-    pixel('#ffffff30', x, y, 1, 1, 14, 1);
-  } else { // neve
-    for (const [dx, dy] of [[1, 5], [8, 11]]) {
-      pixel(mato, x, y, dx, dy, 7, 2);
-      pixel('#ffffff', x, y, dx + 1, dy - 1, 5, 2);
-    }
-  }
-}
-
 // ---------- blocos do GameBoy ----------
 
 // (dc, dl) escolhe uma peça dentro de um desenho maior; l e a são o tamanho em casas
 function blocoGBA(nome, x, y, dc = 0, dl = 0, l = 1, a = 1) {
+  if (!carregada(FOLHA_GBA)) return;
   const [coluna, linha] = BLOCOS_GBA[nome];
   ctx.drawImage(FOLHA_GBA, (coluna + dc) * 16, (linha + dl) * 16, l * 16, a * 16, x, y, l * CASA, a * CASA);
 }
 
-function chaoGBA(tipo, x, y, { gba }, mx, my, grade) {
+// o piso de uma casa: `grade` é o mapa (ou a arena da raide), para a margem da água e a borda saberem onde estão
+function desenharChao(tipo, x, y, { gba, chao }, mx, my, grade) {
+  if (!carregada(FOLHA_GBA)) return bloco(chao, x, y, CASA, CASA);
   blocoGBA(tipo === 0 && gba.variante && (mx * 7 + my * 13) % 9 === 0 ? gba.variante : gba.chao, x, y);
   if (tipo === 3) { // a peça da margem depende de onde a água continua
     const agua = (dx, dy) => grade[my + dy]?.[mx + dx] === 3;
     blocoGBA(gba.agua, x, y, !agua(-1, 0) ? 0 : !agua(1, 0) ? 2 : 1, !agua(0, -1) ? 0 : !agua(0, 1) ? 2 : 1);
   } else if (tipo === 4 && gba.borda) { // a praia é cercada pelo mar
-    blocoGBA(gba.borda, x, y, mx === 0 ? 0 : mx === MAPA_L - 1 ? 2 : 1, my === 0 ? 0 : my === MAPA_A - 1 ? 2 : 1);
+    blocoGBA(gba.borda, x, y, mx === 0 ? 0 : mx === grade[0].length - 1 ? 2 : 1, my === 0 ? 0 : my === grade.length - 1 ? 2 : 1);
   } else if (tipo === 1 && gba.mato) {
     blocoGBA(gba.mato, x, y);
   } else if (tipo === 0 && gba.enfeite && (mx * 11 + my * 5) % 29 === 0) {
@@ -2230,118 +2170,9 @@ function chaoGBA(tipo, x, y, { gba }, mx, my, grade) {
   }
 }
 
-// obstáculo de uma casa só (a cerca da caverna também vira pedra)
-function desenharObstaculo(x, y, mx, my, mapa) {
-  if (!mapa.gba) return OBSTACULOS[mapa.obstaculo](x, y, mapa);
-  blocoGBA(mapa.gba.arvores ? 'arbusto' : (mx + my) % 3 ? 'pedra1' : 'pedra2', x, y);
-}
-
-function desenharChao(tipo, x, y, mapa, mx, my, grade) {
-  if (mapa.gba) return chaoGBA(tipo, x, y, mapa, mx, my, grade);
-  bloco(tipo === 3 ? mapa.agua : mapa.chao, x, y, CASA, CASA);
-  if (tipo === 3) {
-    const onda = ((Math.floor(Date.now() / 600) + mx) % 2) * 2;
-    const brilho = mapa === MAPAS.vulcao ? '#ffe060' : '#ffffff88';
-    pixel(brilho, x, y, 2 + onda, 4, 5, 1);
-    pixel(brilho, x, y, 8 - onda, 11, 5, 1);
-    return;
-  }
-  if (mapa === MAPAS.usina) { // piso de placas
-    pixel('#00000020', x, y, 0, 15, 16, 1);
-    pixel('#00000020', x, y, 15, 0, 1, 16);
-  } else if ((mx + my) % 2) {
-    pixel('#ffffff10', x, y, 0, 0, 16, 16);
-  }
-  if (tipo === 1) desenharCobertura(mapa.cobertura, x, y, mapa);
-  else if (tipo === 0 && (mx * 7 + my * 13) % 9 === 0) desenharEnfeite(mapa.enfeite, x, y, mapa, mx);
-}
-
-// obstáculos em pixels de GBA; podem passar um pouco para cima
-const OBSTACULOS = {
-  arvore(x, y, { mato, copa }) {
-    pixel('#604020', x, y, 6, 11, 4, 4);
-    pixel('#00000050', x, y, 4, -4, 8, 1);
-    pixel(copa, x, y, 4, -3, 8, 3);
-    pixel(copa, x, y, 2, 0, 12, 4);
-    pixel(copa, x, y, 0, 4, 16, 7);
-    pixel(copa, x, y, 2, 11, 12, 1);
-    pixel(mato, x, y, 5, -2, 5, 2);
-    pixel(mato, x, y, 3, 2, 5, 2);
-    pixel(mato, x, y, 2, 6, 4, 2);
-    pixel('#00000030', x, y, 9, 8, 6, 3);
-  },
-  pinheiro(x, y, { copa }) {
-    pixel('#604020', x, y, 6, 12, 4, 3);
-    for (const [dy, l] of [[-5, 4], [-2, 8], [1, 6], [3, 10], [6, 8], [8, 14], [11, 12]]) {
-      pixel(copa, x, y, 8 - l / 2, dy, l, 3);
-    }
-    pixel('#ffffff', x, y, 6, -5, 4, 2);
-    pixel('#ffffff', x, y, 4, 1, 5, 1);
-    pixel('#ffffff', x, y, 2, 8, 6, 1);
-  },
-  palmeira(x, y, { copa }) {
-    pixel('#a87038', x, y, 7, 1, 3, 14);
-    for (const dy of [3, 6, 9, 12]) pixel('#785028', x, y, 7, dy, 3, 1);
-    pixel(copa, x, y, 1, -2, 14, 2);
-    pixel(copa, x, y, 0, 0, 4, 3);
-    pixel(copa, x, y, 12, 0, 4, 3);
-    pixel(copa, x, y, 4, -4, 3, 3);
-    pixel(copa, x, y, 10, -4, 3, 3);
-    pixel('#806020', x, y, 6, 0, 2, 2);
-  },
-  pedra(x, y, { copa }) {
-    pixel('#00000070', x, y, 3, 2, 10, 1);
-    pixel(copa, x, y, 3, 3, 10, 2);
-    pixel(copa, x, y, 1, 5, 14, 8);
-    pixel(copa, x, y, 2, 13, 12, 2);
-    pixel('#ffffff40', x, y, 4, 4, 5, 2);
-    pixel('#ffffff30', x, y, 2, 7, 3, 3);
-    pixel('#00000040', x, y, 8, 10, 6, 3);
-  },
-  gerador(x, y, { copa }) {
-    pixel('#303038', x, y, 1, 0, 14, 15);
-    pixel(copa, x, y, 2, 1, 12, 13);
-    pixel('#f0c830', x, y, 3, 3, 10, 3);
-    pixel('#303038', x, y, 4, 8, 8, 4);
-    pixel(Math.floor(Date.now() / 500) % 2 ? '#60f890' : '#f85050', x, y, 5, 9, 2, 2);
-    pixel('#c8c8d8', x, y, 4, -3, 2, 3);
-    pixel('#c8c8d8', x, y, 10, -3, 2, 3);
-  },
-  lapide(x, y) {
-    pixel('#605040', x, y, 1, 13, 14, 3);
-    pixel('#383848', x, y, 4, 0, 8, 1);
-    pixel('#383848', x, y, 3, 1, 10, 13);
-    pixel('#b0b0c0', x, y, 4, 1, 8, 12);
-    pixel('#d0d0e0', x, y, 4, 1, 6, 2);
-    pixel('#484858', x, y, 7, 4, 2, 7);
-    pixel('#484858', x, y, 5, 6, 6, 2);
-  },
-  cristal(x, y, { copa }) {
-    pixel('#00000030', x, y, 2, 13, 12, 2);
-    for (const [dx, topo, l] of [[6, -3, 5], [2, 4, 4], [11, 3, 4]]) {
-      pixel(copa, x, y, dx + 1, topo, l - 2, 2);
-      pixel(copa, x, y, dx, topo + 2, l, 12 - topo);
-      pixel('#ffffff90', x, y, dx + 1, topo + 2, 1, 8 - topo);
-    }
-  },
-};
-
-function desenharCerca(x, y, mx, my, { cerca: [claro, escuro] }) {
-  if (mx === 0 || mx === MAPA_L - 1) { // lateral: travessa de cima para baixo
-    pixel(escuro, x, y, 6, 0, 4, 16);
-    pixel(claro, x, y, 7, 0, 2, 16);
-  }
-  if (my === 0 || my === MAPA_A - 1) { // topo e base: duas travessas
-    for (const dy of [5, 10]) {
-      pixel(escuro, x, y, 0, dy, 16, 3);
-      pixel(claro, x, y, 0, dy, 16, 2);
-    }
-  }
-  pixel('#00000030', x, y, 4, 14, 10, 2);
-  pixel(escuro, x, y, 5, 2, 6, 13);
-  pixel(claro, x, y, 6, 3, 4, 11);
-  pixel(escuro, x, y, 6, 1, 4, 1);
-  pixel('#ffffff60', x, y, 6, 3, 1, 9);
+// obstáculo de uma casa só: o toco que fecha o que sobra nos mapas de árvore, ou a pedra (que também é a cerca)
+function desenharObstaculo(x, y, mx, my, { gba }) {
+  blocoGBA(gba.arvore ? gba.arbusto : gba.pedras[(mx + my) % 3 ? 0 : 1], x, y);
 }
 
 // ---------- personagens ----------
@@ -2505,15 +2336,14 @@ function desenhar() {
       const tipo = mundo.mapa[y]?.[x];
       if (tipo === undefined) continue;
       desenharChao(tipo, px(x), py(y), mapa, x, y, mundo.mapa);
-      if (tipo === 2 || (tipo === 4 && mapa.gba && !mapa.gba.arvores && !mapa.gba.borda)) {
+      // nos mapas de árvore e na praia a borda já é o piso ou as árvores; nos outros é uma muralha de pedras
+      if (tipo === 2 || (tipo === 4 && !mapa.gba.arvore && !mapa.gba.borda)) {
         altos.push({ y, pintar: () => desenharObstaculo(px(x), py(y), x, y, mapa) });
-      } else if (tipo === 4 && !mapa.gba) {
-        altos.push({ y, pintar: () => desenharCerca(px(x), py(y), x, y, mapa) });
       }
     }
   }
   for (const a of mundo.mapa.arvores ?? []) {
-    altos.push({ y: a.y, pintar: () => blocoGBA('arvore', px(a.x), py(a.y - 2), 0, 0, 2, 3) });
+    altos.push({ y: a.y, pintar: () => blocoGBA(mapa.gba.arvore, px(a.x), py(a.y - 2), 0, 0, 2, 3) });
   }
 
   const p = ativo();
@@ -4245,17 +4075,20 @@ const DIVISOES = 5; // dentro de cada elo: da 5 até a 1
 const PONTOS_POR_DIVISAO = 100;
 const ESPERA_DA_ARENA = 60000; // entre uma batalha e outra
 const PERDA_NA_DERROTA = 5; // pontos de liga (nunca fica abaixo de zero)
-const DEGRAUS = ELOS.length * DIVISOES;
-
-function eloDe(pontos) {
-  const degrau = Math.min(DEGRAUS - 1, Math.floor(pontos / PONTOS_POR_DIVISAO));
-  const [nome, cor] = ELOS[Math.floor(degrau / DIVISOES)];
-  const divisao = DIVISOES - (degrau % DIVISOES);
-  return { nome, cor, divisao, texto: `${nome} ${divisao}`, noDegrau: pontos - degrau * PONTOS_POR_DIVISAO, topo: degrau === DEGRAUS - 1 };
-}
+const PONTOS_POR_ELO = DIVISOES * PONTOS_POR_DIVISAO;
 
 // posição do elo na lista (0 = Bronze): as divisões não contam
-const indiceDoElo = (pontos) => Math.floor(Math.min(DEGRAUS - 1, Math.floor(pontos / PONTOS_POR_DIVISAO)) / DIVISOES);
+const indiceDoElo = (pontos) => Math.min(ELOS.length - 1, Math.floor(pontos / PONTOS_POR_ELO));
+
+// o último elo, o Desafiante, não tem divisões: é ponto corrido, sem teto
+function eloDe(pontos) {
+  const i = indiceDoElo(pontos);
+  const [nome, cor] = ELOS[i];
+  if (i === ELOS.length - 1) return { nome, cor, texto: nome, topo: true };
+  const degrau = Math.floor(pontos / PONTOS_POR_DIVISAO);
+  const divisao = DIVISOES - (degrau % DIVISOES);
+  return { nome, cor, divisao, texto: `${nome} ${divisao}`, noDegrau: pontos - degrau * PONTOS_POR_DIVISAO, topo: false };
+}
 
 // XP como parte da barra do nível de cada um (assim vale em qualquer nível): os Pokémon que lutaram e,
 // na vitória, a conta do treinador
@@ -4759,11 +4592,12 @@ setInterval(atualizarBotaoDaArena, 500);
 function abaArena(aba) {
   const { pontos, vitorias, derrotas } = estado.liga;
   const elo = eloDe(pontos);
-  const faltam = PONTOS_POR_DIVISAO - elo.noDegrau;
+  const progresso = elo.topo ? `<p class="corrido">${numero(pontos)} pontos</p>`
+    : `<div class="codex-barra"><i style="width:${elo.noDegrau}%;background:${elo.cor}"></i></div>
+    <p>${elo.noDegrau} / ${PONTOS_POR_DIVISAO} · faltam ${PONTOS_POR_DIVISAO - elo.noDegrau} para subir</p>`;
   const cartao = el('div', 'liga', `
     <h3>${elo.texto}</h3>
-    <div class="codex-barra"><i style="width:${Math.min(100, elo.noDegrau)}%;background:${elo.cor}"></i></div>
-    <p>${elo.topo ? `Topo da liga · ${numero(pontos)} pontos no total` : `${elo.noDegrau} / ${PONTOS_POR_DIVISAO} · faltam ${faltam} para subir`}</p>
+    ${progresso}
     <p>Vitórias: <b>${vitorias}</b> · Derrotas: <b>${derrotas}</b></p>`);
   cartao.style.borderColor = elo.cor;
 
@@ -5148,8 +4982,44 @@ const RAIDES = {
   2: { chefes: [25, 58, 66, 133, 175, 246], nivel: 35, hp: 4000, def: 72, golpe: 12000, premio: 20, chance: 0.4 },
   3: { chefes: [65, 94, 59, 68, 181, 214], nivel: 60, hp: 9000, def: 54, golpe: 26000, premio: 35, chance: 0.25 },
   4: { chefes: [149, 143, 131, 130, 248, 208], nivel: 80, hp: 18000, def: 118, golpe: 34000, premio: 50, chance: 0.15 },
-  5: { chefes: [150, 144, 145, 146, 243, 244, 245, 249, 250], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1 },
+  // Lendários: hp é o das raides antigas. Nas novas, cada um tem a vida ajustada pelo que o tipo dá (`vida`): o alvo é
+  // 3 ou 4 pessoas com 6 Pokémon nível 100 de tipo forte contra ele. Sem vantagem de tipo ninguém ganha.
+  5: { chefes: [150, 144, 145, 146, 151, 243, 244, 245, 249, 250, 251], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1,
+    vida: { 150: 50000, 151: 50000, 144: 35000, 145: 32000, 146: 47000, 243: 60000, 244: 60000, 245: 37500, 249: 35000, 250: 46000, 251: 34500 } },
 };
+
+// Na raide a tipagem decide: vantagem vale 3x (a dupla também) e golpe resistido quase não faz cócega.
+function vantagemNaRaide(idAtacante, idChefe) {
+  const m = efeito(idAtacante, idChefe);
+  return m > 1 ? 3 : m === 1 ? 1 : m >= 0.5 ? 0.4 : 0.2;
+}
+
+// A luta é recalculada por quem abre depois, então as raides de antes desta data seguem as regras antigas
+const RAIDE_NOVA_DESDE = 1796153023000;
+function regraDaRaide(raide) {
+  const regra = RAIDES[raide.nivel];
+  return raide.comeca >= RAIDE_NOVA_DESDE ? { ...regra, hp: regra.vida?.[raide.chefe] ?? regra.hp } : regra;
+}
+
+// ---------- as raides automáticas ----------
+// A cada hora cheia nascem 2 ovos e a luta é meia hora depois; o resto da hora é a pausa. Não há servidor para
+// lançar nada: nível, chefe e semente saem do número da hora, iguais em todo aparelho.
+// (as listas de chefes entram nessa conta: mudar uma muda as raides já sorteadas, então só mexa nelas sem raide pendente)
+const RODADA_MS = 3600000;
+const OVO_ABERTO_MS = 1800000;
+const OVOS_POR_RODADA = 2;
+
+function raideDaHora(hora, vaga) {
+  const rng = sementeDaRaide((Math.imul(hora, 2654435761) ^ Math.imul(vaga + 7, 40503)) >>> 0);
+  rng();
+  rng();
+  const nivel = 1 + Math.floor(rng() * 5);
+  const { chefes } = RAIDES[nivel];
+  return {
+    id: `h${hora}-${vaga}`, auto: true, hora, vaga, nivel, chefe: chefes[Math.floor(rng() * chefes.length)],
+    shiny: false, semente: Math.floor(rng() * 4294967296), comeca: hora * RODADA_MS + OVO_ABERTO_MS,
+  };
+}
 
 function sementeDaRaide(n) {
   let a = n >>> 0;
@@ -5214,7 +5084,7 @@ function turmaDaRaide(raide) {
 }
 
 function criarRaide(raide, turma = turmaDaRaide(raide)) {
-  const regra = RAIDES[raide.nivel];
+  const regra = regraDaRaide(raide);
   const rng = sementeDaRaide(raide.semente);
   const jogadores = turma.map((j) => ({
     uid: j.uid,
@@ -5224,6 +5094,7 @@ function criarRaide(raide, turma = turmaDaRaide(raide)) {
   }));
   return {
     id: raide.chefe, regra, rng, jogadores,
+    vantagem: raide.comeca >= RAIDE_NOVA_DESDE ? vantagemNaRaide : efeito,
     chefe: { def: regra.def, vida: regra.hp, max: regra.hp }, // o chefe shiny é só a cor: não fica mais forte
     t: 0, ataque: RAIDE_REGRAS.ritmoChefe, fim: jogadores.length ? null : { venceu: false }, avisos: [],
   };
@@ -5244,7 +5115,7 @@ function passoDaRaide(r) {
     const u = j.time[j.ativo];
     const carregado = ++j.golpes % 6 === 0;
     const valor = Math.min(chefe.vida, Math.max(1, Math.round(
-      RAIDE_REGRAS.forca * (u.atk / chefe.def) * efeito(u.p.id, r.id) * (carregado ? 2 : 1) * sorte())));
+      RAIDE_REGRAS.forca * (u.atk / chefe.def) * r.vantagem(u.p.id, r.id) * (carregado ? 2 : 1) * sorte())));
     chefe.vida -= valor;
     j.dano += valor;
     r.avisos.push({ tipo: 'golpe', j, valor, carregado });
@@ -5457,11 +5328,24 @@ function faixaNaArena(linhas, y) {
   linhas.forEach(([t, cor = '#ffffff', tam = 32], i) => letreiro(t, 360, y + i * 46, tam, cor));
 }
 
+// árvores só nas pontas (uma casa de cada lado fica de fora da tela), para os Pokémon e os treinadores caberem entre elas
+const ARVORES_DA_RAIDE = [];
+for (let x = -1; x < 15; x += 2) ARVORES_DA_RAIDE.push({ x, y: 0 }, { x, y: 18 });
+for (let y = 2; y < 18; y += 2) ARVORES_DA_RAIDE.push({ x: -1, y }, { x: 14, y });
+const naBordaDaRaide = (x, y) => x === 0 || x === 14 || y === 0 || y === 16;
+
 function cenarioDaRaide() {
   ctx.imageSmoothingEnabled = false;
-  const mapa = MAPAS.caverna;
-  RAIDE_CHAO.forEach((linha, y) => linha.forEach((tipo, x) => desenharChao(tipo, x * CASA, y * CASA, mapa, x, y, RAIDE_CHAO)));
-  RAIDE_CHAO.forEach((linha, y) => linha.forEach((tipo, x) => { if (tipo === 2) desenharObstaculo(x * CASA, y * CASA, x, y, mapa); }));
+  const mapa = MAPAS[TIPO_MAPA[ESPECIES[cena.raide.chefe].tipos[0]]];
+  const { gba } = mapa;
+  // o que é borda vira árvore, mar ou pedra, conforme o mapa; o que sobra é só piso
+  const grade = RAIDE_CHAO.map((linha, y) => linha.map((tipo, x) => (!naBordaDaRaide(x, y) ? tipo : gba.arvore ? 0 : gba.borda ? 4 : tipo)));
+  grade.forEach((linha, y) => linha.forEach((tipo, x) => desenharChao(tipo, x * CASA, y * CASA, mapa, x, y, grade)));
+  if (gba.arvore) {
+    for (const a of ARVORES_DA_RAIDE) blocoGBA(gba.arvore, a.x * CASA, (a.y - 2) * CASA, 0, 0, 2, 3);
+  } else {
+    grade.forEach((linha, y) => linha.forEach((tipo, x) => { if (tipo === 2) desenharObstaculo(x * CASA, y * CASA, x, y, mapa); }));
+  }
 }
 
 function pintarChefe(t, { brilho = 0, caido = false } = {}) {
@@ -5730,18 +5614,22 @@ function quadroDaRaide() {
 </script>
 <script>
 // As raides dentro do Chat: o que está no banco, o card de cada uma, confirmar presença e o time.
-// Quem lança é o dono do jogo (as regras do banco só deixam essa conta criar em /raides).
+// A cada hora cheia nascem 2 ovos sozinhos (raideDaHora, em raide-luta.js). Quem lança uma extra é o dono do jogo
+// (as regras do banco só deixam essa conta criar em /raides).
 const RAIDE_PRAZO = 7 * 24 * 3600 * 1000; // até aqui fica no banco: quem estava fora ainda recebe o resultado
 const RAIDE_NA_TELA = 48 * 3600 * 1000; // os cards somem antes, para não empilhar
 const RAIDE_ESPERAS = [[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']];
 
-let raides = []; // mais nova primeiro
+let raides = []; // as lançadas pelo dono e as automáticas; mais nova primeiro
+let manuais = [];
+const horasLidas = new Map(); // hora -> { dados, lidaEm }: o que o banco tem de cada hora que importa para você
+let horaJuntada = 0;
 let erroDasRaides = '';
 let leituraDasRaides = null; // a que está em andamento
 let ultimaLeituraDasRaides = 0;
 let marcaDasRaides = '';
 const resultadosProntos = new Map();
-const escolhaDaRaide = { nivel: 1, espera: 30 };
+const escolhaDaRaide = { nivel: 0, espera: 30 }; // nível 0 = sorteado
 const danosAbertos = new Set(); // o placar fica fechado, para não encher a tela
 
 const urlDasRaides = (caminho = '') => `${BANCO}/raides${caminho}.json`;
@@ -5825,7 +5713,7 @@ function janelaDaCaptura(raide, d) {
   [['Ver a batalha', () => abrirCenaDaRaide(raide)], ['Ok', null, 'comprar']]);
 }
 
-let avisouCaixaCheia = '';
+let avisouCaixaCheia = false;
 
 // entrega uma raide por vez, para cada resultado ser visto
 function entregarCapturas() {
@@ -5835,13 +5723,14 @@ function entregarCapturas() {
     // quem está com a batalha aberta vê as bolas primeiro
     if (faseDaRaide(raide) !== 'acabou' || cena?.raide.id === raide.id) continue;
     if (semEspaco(desfechoDe(raide))) {
-      if (avisouCaixaCheia !== raide.id) comemorar('Caixa cheia: venda alguém para receber o Pokémon da raide');
-      avisouCaixaCheia = raide.id;
+      if (!avisouCaixaCheia) comemorar('Caixa cheia: venda alguém para receber o Pokémon da raide');
+      avisouCaixaCheia = true; // um aviso só, por mais raides que estejam esperando
       continue;
     }
     const entregue = receberCaptura(raide);
     if (entregue) return janelaDaCaptura(raide, entregue);
   }
+  if (!raides.some((r) => semEspaco(desfechoDe(r)))) avisouCaixaCheia = false;
 }
 
 // ---------- o time da raide: separado do da caçada ----------
@@ -5915,6 +5804,10 @@ function editarTimeDaRaide() {
 const raideValida = (r) => !!r && inteiro(r.nivel, 1, 5) && inteiro(r.chefe, 1, TOTAL_ESPECIES)
   && Number.isFinite(r.comeca) && Number.isInteger(r.semente);
 
+const horaDoId = (id) => Number(/^h(\d+)-\d$/.exec(id)?.[1] ?? 0); // 0 = não é uma raide da hora
+const passouDoPrazo = (comeca) => comeca <= Date.now() - RAIDE_PRAZO;
+const horaAtual = () => Math.floor(Date.now() / RODADA_MS);
+
 function lerRaides() {
   if (!podeSincronizar()) return Promise.resolve();
   leituraDasRaides ??= lerRaidesDoBanco().finally(() => { leituraDasRaides = null; });
@@ -5931,47 +5824,98 @@ async function lerRaidesDoBanco() {
   const inicio = Date.now();
   ultimaLeituraDasRaides = inicio;
   try {
-    const resposta = await fetch(await comToken(urlDasRaides()), { cache: 'no-store' });
-    if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
-    const dados = (await resposta.json()) ?? {};
-    raides = Object.entries(dados).filter(([, r]) => raideValida(r))
-      .map(([id, r]) => ({ ...r, id, shiny: r.shiny === true, lidaEm: inicio }))
-      .filter((r) => r.comeca > Date.now() - RAIDE_PRAZO)
-      .sort((a, b) => b.comeca - a.comeca);
+    await Promise.all([lerManuais(inicio), lerHoras(inicio)]);
     erroDasRaides = '';
-    // o que você usou numa raide que já saiu do banco não precisa continuar no save
-    for (const id of Object.keys(estado.raides)) if (!dados[id]) delete estado.raides[id];
-    anunciarRaide();
   } catch (erro) {
     erroDasRaides = erro.message === 'recusado'
       ? 'O banco recusou as raides. Confira se as regras novas foram publicadas no Firebase.'
       : 'Sem conexão com as raides. Confira a internet.';
   }
+  juntarRaides();
+  anunciarRaide();
   atualizarRaides();
 }
 
-// uma faixa por raide nova, em cada aparelho
+async function pegarDoBanco(url) {
+  const resposta = await fetch(await comToken(url), { cache: 'no-store' });
+  if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+  return resposta.json();
+}
+
+// as que o dono lançou
+async function lerManuais(inicio) {
+  const dados = (await pegarDoBanco(urlDasRaides())) ?? {};
+  manuais = Object.entries(dados).filter(([, r]) => raideValida(r))
+    .map(([id, r]) => ({ ...r, id, shiny: r.shiny === true, lidaEm: inicio }))
+    .filter((r) => !passouDoPrazo(r.comeca));
+  // o que você usou numa raide que já saiu do banco não precisa continuar no save
+  for (const id of Object.keys(estado.raides)) {
+    const hora = horaDoId(id);
+    if (hora ? passouDoPrazo(raideDaHora(hora, 0).comeca) : !dados[id]) delete estado.raides[id];
+  }
+}
+
+// as automáticas: o ovo é sorteado, o banco só guarda quem confirmou. Lê a hora de agora e as em que você entrou
+async function lerHoras(inicio) {
+  const quais = new Set([horaAtual()]);
+  for (const id of Object.keys(estado.inscricoes)) {
+    const hora = horaDoId(id);
+    if (!hora || passouDoPrazo(raideDaHora(hora, 0).comeca)) delete estado.inscricoes[id];
+    else quais.add(hora);
+  }
+  // depois que a turma fecha, o que o banco tem daquela hora não muda mais: não precisa ler de novo
+  const faltam = [...quais].filter((hora) => (horasLidas.get(hora)?.lidaEm ?? 0) < raideDaHora(hora, 0).comeca + FOLGA_DA_TURMA);
+  await Promise.all(faltam.map(async (hora) => {
+    horasLidas.set(hora, { dados: await pegarDoBanco(`${BANCO}/raidesDaHora/${hora}.json`), lidaEm: inicio });
+  }));
+  for (const hora of horasLidas.keys()) if (!quais.has(hora)) horasLidas.delete(hora);
+}
+
+function juntarRaides() {
+  horaJuntada = horaAtual();
+  const horas = new Set([...horasLidas.keys(), horaJuntada]); // o ovo de agora existe mesmo antes de qualquer leitura
+  const autos = [];
+  for (const hora of horas) {
+    const lida = horasLidas.get(hora);
+    for (let vaga = 0; vaga < OVOS_POR_RODADA; vaga++) {
+      autos.push({ ...raideDaHora(hora, vaga), jogadores: lida?.dados?.[vaga] ?? {}, lidaEm: lida?.lidaEm ?? 0 });
+    }
+  }
+  raides = [...manuais, ...autos].sort((a, b) => b.comeca - a.comeca);
+}
+
+// ainda dá tempo de entrar (a hora pode ter passado antes de a leitura que fecha a turma chegar)
+const esperando = () => raides.filter((r) => faseDaRaide(r) === 'espera' && Date.now() < r.comeca);
+const chaveDasEsperas = () => esperando().map((r) => r.id).sort().join();
+
+// uma faixa por rodada de ovos, em cada aparelho
 function anunciarRaide() {
-  const nova = raides.find((r) => faseDaRaide(r) === 'espera');
-  if (!nova || aparelho.raideVista === nova.id) return;
-  aparelho.raideVista = nova.id;
+  const novas = esperando();
+  const chave = chaveDasEsperas();
+  if (!novas.length || aparelho.raideVista === chave) return;
+  aparelho.raideVista = chave;
   guardarAparelho();
-  const frase = `Raide nível ${nova.nivel} em ${Math.max(1, Math.round((nova.comeca - Date.now()) / 60000))} min! Confirme no Chat, em Raides`;
+  const min = Math.max(1, Math.round((Math.min(...novas.map((r) => r.comeca)) - Date.now()) / 60000));
+  const frase = `Ovos de raide: ${novas.map((r) => `nível ${r.nivel}`).join(' e ')}. A luta é em ${min} min! Confirme no Chat, em Raides`;
   avisar(`🥚 ${frase}`);
   comemorar(`🥚 ${frase}`);
 }
 
-// o Chat fica laranja quando há o que fazer: confirmar ou assistir
+// o Chat fica laranja quando há o que fazer: confirmar (até você abrir as raides) ou assistir
 const raidePedeAtencao = () => raides.some((r) => {
   const fase = faseDaRaide(r);
-  if (fase === 'espera') return !confirmei(r) && turmaDaRaide(r).length < RAIDE_VAGAS;
+  if (fase === 'espera') return Date.now() < r.comeca && !confirmei(r) && turmaDaRaide(r).length < RAIDE_VAGAS && aparelho.raideAberta !== chaveDasEsperas();
   return fase === 'luta' && naTurma(r);
 });
 
 function atualizarRaides(forcar = false) {
+  if (vendoRaides() && aparelho.raideAberta !== chaveDasEsperas()) {
+    aparelho.raideAberta = chaveDasEsperas();
+    guardarAparelho();
+  }
   marcarBotaoDoChat();
   if (!vendoRaides()) return;
-  const marca = JSON.stringify([erroDasRaides, estado.timeDaRaide, estado.time,
+  const marca = JSON.stringify([erroDasRaides, estado.timeDaRaide, estado.time, horaAtual(),
     ...raides.map((r) => [r.id, faseDaRaide(r), turmaDaRaide(r).map((j) => [j.nome, j.time]), confirmei(r), desfechoDe(r), estado.caixa.length >= CAIXA_MAX])]);
   if (forcar || marca !== marcaDasRaides) {
     marcaDasRaides = marca;
@@ -5985,9 +5929,9 @@ function atualizarRaides(forcar = false) {
 
 // ---------- confirmar presença ----------
 
-async function mexerNasRaides(caminho, metodo, corpo) {
+async function mexerNoBanco(url, metodo, corpo) {
   try {
-    const resposta = await fetch(await comToken(urlDasRaides(caminho)), { method: metodo, body: corpo && JSON.stringify(corpo) });
+    const resposta = await fetch(await comToken(url), { method: metodo, body: corpo && JSON.stringify(corpo) });
     if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
     return true;
   } catch (erro) {
@@ -5998,33 +5942,49 @@ async function mexerNasRaides(caminho, metodo, corpo) {
   }
 }
 
+const mexerNasRaides = (caminho, metodo, corpo) => mexerNoBanco(urlDasRaides(caminho), metodo, corpo);
+
+// onde fica a sua confirmação: as automáticas ficam separadas, por hora e por ovo
+const urlDoJogador = (raide) => (raide.auto ? `${BANCO}/raidesDaHora/${raide.hora}/${raide.vaga}/${aparelho.id}.json`
+  : urlDasRaides(`/${raide.id}/jogadores/${aparelho.id}`));
+
 async function confirmarNaRaide(raide) {
   const time = timeParaRaide();
   if (!time.length || !podeSincronizar() || Date.now() >= raide.comeca) return;
-  await mexerNasRaides(`/${raide.id}/jogadores/${aparelho.id}`, 'PUT', { nome: meuNome(), time, quando: { '.sv': 'timestamp' } });
+  const entrada = { nome: meuNome(), time, quando: { '.sv': 'timestamp' } };
+  if (raide.auto) entrada.comeca = raide.comeca; // o banco usa isto para travar a entrada na hora da luta
+  if (await mexerNoBanco(urlDoJogador(raide), 'PUT', entrada) && raide.auto) {
+    estado.inscricoes[raide.id] = raide.comeca;
+    sujo = true;
+  }
   await relerRaides();
 }
 
 async function sairDaRaide(raide) {
   if (Date.now() >= raide.comeca) return; // a turma já fechou
-  await mexerNasRaides(`/${raide.id}/jogadores/${aparelho.id}`, 'DELETE');
+  if (await mexerNoBanco(urlDoJogador(raide), 'DELETE') && raide.auto) {
+    delete estado.inscricoes[raide.id];
+    sujo = true;
+  }
   await relerRaides();
 }
 
 // ---------- o dono do jogo (fica no painel de eventos) ----------
 
 function lancarRaide() {
-  const { nivel, espera } = escolhaDaRaide;
+  const { espera } = escolhaDaRaide;
   const quando = RAIDE_ESPERAS.find(([m]) => m === espera)[1];
-  perguntar(`<p>Lançar uma raide <b>nível ${nivel}</b> para a turma? Começa em ${quando}.</p>`, async () => {
+  const como = escolhaDaRaide.nivel ? `de <b>nível ${escolhaDaRaide.nivel}</b>` : '<b>sorteada</b>';
+  perguntar(`<p>Lançar uma raide extra ${como} para a turma? Começa em ${quando}.</p>`, async () => {
     const resposta = await fetch(await comToken(urlDasRaides()), { cache: 'no-store' }).catch(() => null);
     if (!resposta?.ok) return janela('<p class="alerta">Não consegui falar com o banco. Tente de novo.</p>', [['Ok']]);
     const todas = (await resposta.json()) ?? {};
-    if (Object.values(todas).some((r) => r?.comeca > Date.now())) return janela('<p>Já tem uma raide marcada.</p>', [['Ok']]);
+    if (Object.values(todas).some((r) => r?.comeca > Date.now())) return janela('<p>Já tem uma raide extra marcada.</p>', [['Ok']]);
     // as antigas são apagadas aqui, para o banco não crescer
     for (const [id, r] of Object.entries(todas)) {
       if (!(r?.comeca > Date.now() - RAIDE_PRAZO)) await mexerNasRaides(`/${id}`, 'DELETE');
     }
+    const nivel = escolhaDaRaide.nivel || sorteio(1, 5);
     const { chefes } = RAIDES[nivel];
     await mexerNasRaides(`/${idAleatorio()}`, 'PUT', {
       nivel,
@@ -6048,10 +6008,11 @@ function cancelarRaide(raide) {
 
 function secaoDeRaideDoDono() {
   const titulo = el('h3', 'titulo-raide', '🔥 Raide');
-  const marcada = raides.find((r) => faseDaRaide(r) === 'espera');
+  const aviso = el('p', null, 'De hora em hora nascem 2 ovos sozinhos. Aqui você lança uma extra.');
+  const marcada = manuais.find((r) => faseDaRaide(r) === 'espera');
   if (marcada) {
     const falta = Math.max(0, Math.ceil((marcada.comeca - Date.now()) / 60000));
-    return [titulo, el('p', null, `Raide nível ${marcada.nivel} marcada: começa em ${falta} min.`),
+    return [titulo, aviso, el('p', null, `Raide extra de nível ${marcada.nivel} marcada: começa em ${falta} min.`),
       botao('Cancelar raide', () => cancelarRaide(marcada), 'vender lutar')];
   }
   const escolher = (rotulo, chave, opcoes) => {
@@ -6065,10 +6026,10 @@ function secaoDeRaideDoDono() {
   };
   const controles = el('div', 'controles');
   controles.append(
-    escolher('Nível', 'nivel', Object.keys(RAIDES).map((n) => [Number(n), `${n} ${estrelasDaRaide(Number(n))}`])),
+    escolher('Nível', 'nivel', [[0, 'Sorteado'], ...Object.keys(RAIDES).map((n) => [Number(n), `${n} ${estrelasDaRaide(Number(n))}`])]),
     escolher('Começa em', 'espera', RAIDE_ESPERAS),
   );
-  return [titulo, controles, botao('Lançar raide', lancarRaide, 'comprar lutar')];
+  return [titulo, aviso, controles, botao('Lançar raide', lancarRaide, 'comprar lutar')];
 }
 
 // ---------- os cards ----------
@@ -6176,10 +6137,14 @@ function desenharCartoesDaRaide() {
   if (!lugar) return;
   const por = { espera: cartaoDeEspera, luta: cartaoDeLuta, acabou: cartaoDeResultado };
   const peso = { espera: 0, luta: 0, acabou: 1 };
-  const ordem = raides.filter((r) => r.comeca > Date.now() - RAIDE_NA_TELA)
+  // das automáticas, o que já acabou só aparece se você entrou: senão seria uma pilha de raides dos outros
+  const ordem = raides.filter((r) => r.comeca > Date.now() - RAIDE_NA_TELA && (!r.auto || faseDaRaide(r) !== 'acabou' || confirmei(r)))
     .sort((a, b) => peso[faseDaRaide(a)] - peso[faseDaRaide(b)] || b.comeca - a.comeca);
   const cartoes = ordem.map((r) => por[faseDaRaide(r)](r));
-  if (!ordem.length) cartoes.push(el('p', null, 'Nenhuma raide agora. Quando uma for lançada, o botão Chat fica laranja.'));
+  if (!esperando().some((r) => r.auto)) {
+    const hora = new Date((horaAtual() + 1) * RODADA_MS).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    cartoes.unshift(el('p', null, `🥚 Próximos ovos às ${hora}.`));
+  }
   if (erroDasRaides) cartoes.push(el('p', 'alerta', erroDasRaides));
   lugar.replaceChildren(...cartoes);
 }
@@ -6194,14 +6159,16 @@ function canalDeRaides(aba) {
   lerRaides();
 }
 
-// com os cards na tela ou uma raide marcada, confere a cada poucos segundos; senão, de vez em quando
 setInterval(() => {
   if (!podeSincronizar()) return;
   entregarCapturas();
-  const perto = vendoRaides() || raides.some((r) => faseDaRaide(r) === 'espera');
+  // virou a hora: os ovos novos já existem, antes mesmo de ler o banco
+  if (horaAtual() !== horaJuntada) juntarRaides();
   // passou da hora: lê logo, para fechar a turma
   const fechando = raides.some((r) => !turmaFechada(r) && Date.now() >= r.comeca + FOLGA_DA_TURMA);
-  if (Date.now() - ultimaLeituraDasRaides > (fechando ? 1000 : perto ? 5000 : 30000)) lerRaides();
+  // com os cards na tela confere a cada poucos segundos; com ovos abertos, de vez em quando; senão, a cada minuto
+  const espera = fechando ? 1000 : vendoRaides() ? 5000 : esperando().length ? 20000 : 60000;
+  if (Date.now() - ultimaLeituraDasRaides > espera) lerRaides();
   else atualizarRaides();
 }, 1000);
 </script>
@@ -6225,7 +6192,8 @@ const DICAS = {
     ['Caçada', [
       `Toque em um Pokémon para caçar. Em "Escolher vários" dá para juntar até ${HUNT_MAX}.`,
       'O mapa muda conforme o tipo do primeiro da hunt.',
-      'Os selvagens vêm em ondas de 5. Lendários vêm sozinhos e demoram a voltar.',
+      'Os selvagens vêm em ondas de 5.',
+      'Lendários não aparecem na caçada: só dá para pegar nas raides.',
       'Na Rota 1 e na Rota 29 eles são mansos; nas outras áreas atacam.',
       'Kanto e Johto têm áreas próprias, com os mesmos níveis.',
       'Cada área libera quando um Pokémon seu chega, lutando, ao primeiro nível dela.',
@@ -6319,7 +6287,7 @@ const DICAS = {
       'Toque no nome de alguém para ver o perfil e propor uma troca.',
       'Para mostrar um Pokémon seu, abra o card dele e toque em "Mostrar no chat". Toque no nome do Pokémon para ver.',
       'Shiny, vendas do mercado, elos novos da Arena e capturas de raide são avisados ali. Mensagens somem depois de 7 dias.',
-      '"Raides" mostra as raides marcadas e os resultados. O botão Chat fica laranja quando há uma para confirmar ou assistir.',
+      '"Raides" mostra os ovos de agora e os resultados das que você entrou. O botão Chat fica laranja quando há ovo novo para confirmar ou uma luta sua para assistir.',
     ]],
   ],
   arena: () => [
@@ -6338,17 +6306,20 @@ const DICAS = {
     ]],
     ['Ligas', [
       `Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`,
+      `No ${ELOS[ELOS.length - 1][0]} não tem divisão: é ponto corrido, sem teto.`,
       'Na primeira vez em um elo novo, a turma é avisada no chat.',
     ], el('p', null, ELOS.map(([nome, cor], i) => `<span class="tipo" style="background:${cor}">${nome}</span> ${numero(i * DIVISOES * PONTOS_POR_DIVISAO)} pts`).join('<br>'))],
   ],
   raide: () => [
     ['Como é', [
-      `Confirme antes da hora marcada (até ${RAIDE_VAGAS} pessoas). Luta o time que aparece no card ao confirmar.`,
+      'A cada hora cheia nascem 2 ovos, de nível sorteado (1 a 5). A luta é meia hora depois; no resto da hora é pausa.',
+      `Confirme antes da luta (até ${RAIDE_VAGAS} pessoas por ovo). Luta o time que aparece no card ao confirmar.`,
       '"Editar time" monta um time só para raides, sem mexer no da caçada.',
       'A luta é automática e acontece mesmo com o jogo fechado. Dá para assistir na hora ou depois.',
       'Cada um tem o seu time, e a vida do chefe é uma só. Ele só bate em área, forte e de tempos em tempos.',
       'Quem ficar sem Pokémon ainda captura se o grupo derrubar o chefe.',
-      'Tipo conta muito. Nível 1 e 2 dá para fazer sozinho; o 5 precisa de muita gente com Pokémon perto do nível 100.',
+      'Tipo manda: vantagem dá 3x de dano, resistência quase anula o golpe. Nível 1 e 2 dá para fazer sozinho.',
+      'O 5 (lendários, só saem aqui) pede 3 ou 4 pessoas com 6 Pokémon nível 100 de tipo forte contra o chefe. Quem leva um fraquinho derruba o grupo.',
     ]],
     ['Premier Balls', [
       `Se o chefe cair, cada um ganha ${RAIDE_BOLAS}, e quem deu mais dano ganha 1 a mais.`,
