@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201091617">
+<meta name="versao" content="20261201114507">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -49,7 +49,7 @@ button {
 }
 button:disabled { opacity: .45; cursor: default; }
 @media (hover: hover) { button:hover:not(:disabled) { background: #f8e8a0; } }
-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+nav { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 nav button { padding: 8px 0; font-size: 13px; min-width: 0; }
 button.on, nav button.on { background: #f8d860; }
 #time { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
@@ -198,6 +198,27 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 #evento img { width: 28px; height: 28px; image-rendering: pixelated; }
 #evento .tempo { padding: 2px 8px; background: #7040a0; color: #fff; border-radius: 20px; }
 
+/* raides */
+#raide-cartoes .controles { text-align: left; }
+.raide-ovo { display: block; width: 150px; height: 145px; margin: 0 auto; }
+.raide-chefe { width: 96px; height: 96px; image-rendering: pixelated; }
+.raide-conta { font-size: 26px; }
+.posto.eu { font-weight: 700; }
+#raide-chat { height: 220px; overflow-y: auto; border: 3px solid #404850; border-radius: 6px; padding: 6px; background: #fff; }
+#raide .caixa { width: min(420px, 100%); padding: 6px; }
+#raide canvas { width: 100%; aspect-ratio: 720 / 780; display: block; image-rendering: pixelated; border-radius: 6px; }
+#raide .linha { margin: 4px 0 0; }
+#raide p { margin: 5px 0; }
+.raide-time { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin-top: 5px; }
+.raide-time > div { border: 3px solid #404850; border-radius: 6px; padding: 1px 3px 3px; }
+.raide-time > div.lutando { background: #c8f0b0; }
+.raide-time img { width: 40px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.raide-time div div { height: 5px; background: #505860; border-radius: 3px; overflow: hidden; }
+.raide-time i { display: block; height: 100%; background: #58d080; }
+.raide-time .desmaiado img { filter: grayscale(1); opacity: .5; }
+
+.dicas table.raides th:nth-child(-n+2), .dicas table.raides td:nth-child(-n+2) { text-align: left; }
+
 /* tempo fora e falha ao salvar */
 #calculo { z-index: 15; }
 #calculo .codex-barra i { width: 0; background: #48a8f0; }
@@ -267,6 +288,7 @@ input, select, textarea { font-size: 16px !important; }
       <button type="button" data-aba="mercado">Mercado</button>
       <button type="button" data-aba="chat">Chat</button>
       <button type="button" data-aba="arena">Arena</button>
+      <button type="button" data-aba="raide">Raides</button>
       <button type="button" data-aba="ranking">Ranking</button>
       <button type="button" data-aba="save">Save</button>
     </nav>
@@ -693,6 +715,7 @@ function estadoNovo() {
     usarShinyBall: true, // gasta a Shiny Ball sozinho quando cair um shiny
     shinyDex: {}, // espécies que você já teve em shiny
     liga: { pontos: 0, vitorias: 0, derrotas: 0, ultima: 0 }, // arena
+    raides: {}, // por raide: quantas Premier Balls já usou e se capturou
     caixa: [], // { uid, id, nivel, xp, a, d, s, shiny }
     proximo: 1,
     ativo: null, // uid
@@ -2084,9 +2107,13 @@ function desenharPokemon(id, x, y, { virado, caido, shiny, pulo = 0 } = {}) {
   ctx.restore();
 }
 
+// a Premier Ball só existe na raide: não é vendida nem fica na mochila, então não entra em BOLAS
+const PREMIER = { nome: 'Premier Ball', img: 'premier-ball', cor: '#ff5848' };
+const visualDaBola = (tipo) => (tipo === 'premier' ? PREMIER : BOLAS[tipo]);
+
 // ícone redondo da bola, girando enquanto voa
 function desenharBola(x, y, tipo, giro) {
-  const img = imagem(`${SPRITES}/items/${BOLAS[tipo].img}.png`);
+  const img = imagem(`${SPRITES}/items/${visualDaBola(tipo).img}.png`);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(giro);
@@ -2116,7 +2143,7 @@ function circulo(x, y, raio) {
 function placaDeBola(x, y, tipo, texto) {
   ctx.font = "22px 'DotGothic16', monospace";
   const largura = ctx.measureText(texto).width + 48;
-  bloco(BOLAS[tipo].cor, x, y, largura, 34);
+  bloco(visualDaBola(tipo).cor, x, y, largura, 34);
   bloco('#f8f8f0', x + 4, y + 4, largura - 8, 26);
   desenharBola(x + 21, y + 17, tipo, 0);
   ctx.fillStyle = '#303030';
@@ -2126,7 +2153,7 @@ function placaDeBola(x, y, tipo, texto) {
 
 // arremesso e estouro no alvo na cor da bola usada, depois ela balança; t = segundos desde o arremesso
 function desenharCaptura(de, ate, tipo, t) {
-  const { cor } = BOLAS[tipo];
+  const { cor } = visualDaBola(tipo);
   const noAr = (k) => [de.x + (ate.x - de.x) * k, de.y + (ate.y - de.y) * k - Math.sin(k * Math.PI) * 60];
   const k = Math.min(1, t / TEMPO_VOO);
   ctx.save();
@@ -2160,7 +2187,7 @@ function desenharBolaEmUso() {
   const linha = (tipo, prefixo) => `${prefixo}${BOLAS[tipo].nome} ×${estado.bolas[tipo]}`;
   const placas = estado.capturar === 'nada' ? [[estado.bolaRara, 'Só shiny: ']] : [[estado.bolaComum, '']];
   if (estado.capturar !== 'nada' && estado.bolaRara !== estado.bolaComum) placas.push([estado.bolaRara, 'Novos/shiny: ']);
-  if (estado.usarShinyBall && estado.bolas.shiny > 0) placas.push(['shiny', 'Shiny: ']);
+  if (estado.usarShinyBall && estado.bolas.shiny > 0) placas.push(['shiny', '']); // o nome já diz que é para shiny
   placas.forEach(([tipo, prefixo], i) => placaDeBola(8, 8 + i * 38, tipo, linha(tipo, prefixo)));
 }
 
@@ -4755,6 +4782,986 @@ function abaTrocas(aba) {
 }
 </script>
 <script>
+// As regras da raide. Não toca na tela.
+// Não há servidor: cada aparelho calcula a luta a partir da raide e dos times confirmados.
+// Com a mesma semente e os mesmos times o resultado é igual em qualquer um, na hora ou dias depois.
+// Por isso nada aqui usa Math.random, nem contas que mudem de um navegador para outro (como potências).
+const RAIDE_VAGAS = 10;
+const RAIDE_BOLAS = 5; // Premier Balls para cada um se o chefe cair; quem deu mais dano ganha 1 a mais
+const RAIDE_OVO_S = 3; // o ovo ainda balança um instante depois da hora marcada
+const RAIDE_LIMITE_S = 300; // se o chefe não cair até aqui, ele vence
+const RAIDE_PASSO = 0.1;
+const RAIDE_SHINY = 1 / 20; // chance de o chefe vir shiny
+const RAIDE_REGRAS = {
+  forca: 34, // força dos golpes dos jogadores
+  ritmo: 1, // segundos entre golpes de cada Pokémon
+  ritmoChefe: 7, // segundos entre os ataques em área do chefe
+  troca: 1, // segundos para entrar o próximo
+};
+
+// Por nível: quem pode sair do ovo, o nível e o HP do chefe, a defesa dele, o peso do golpe em área,
+// o nível em que vem o capturado e a chance de cada Premier Ball.
+// A força é do nível da raide, não da espécie: assim nenhum ovo sai muito mais fácil que outro (só o tipo muda).
+const RAIDES = {
+  1: { chefes: [10, 13, 129, 16], nivel: 15, hp: 1500, def: 93, golpe: 2500, premio: 10, chance: 0.6 },
+  2: { chefes: [25, 58, 66, 133], nivel: 35, hp: 4000, def: 72, golpe: 12000, premio: 20, chance: 0.4 },
+  3: { chefes: [65, 94, 59, 68], nivel: 60, hp: 9000, def: 54, golpe: 26000, premio: 35, chance: 0.25 },
+  4: { chefes: [149, 143, 131, 130], nivel: 80, hp: 18000, def: 118, golpe: 34000, premio: 50, chance: 0.15 },
+  5: { chefes: [150, 144, 145, 146], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1 },
+};
+
+function sementeDaRaide(n) {
+  let a = n >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// o time vem da rede: só entra o que faz sentido (sem sortear nada, para todos lerem igual)
+function timeDaRaide(lista) {
+  return Object.values(lista ?? {})
+    .filter((p) => p && inteiro(p.id, 1, 151) && inteiro(p.nivel, 1, NIVEL_MAX)
+      && inteiro(p.a, 0, 15) && inteiro(p.d, 0, 15) && inteiro(p.s, 0, 15))
+    .slice(0, TIME_MAX)
+    .map(({ id, nivel, a, d, s, shiny }) => ({ id, nivel, a, d, s, shiny: shiny === true }));
+}
+
+// os primeiros que confirmaram, na ordem em que chegaram ao banco
+function turmaDaRaide(raide) {
+  return Object.entries(raide.jogadores ?? {})
+    // quem aparece depois da hora marcada não entra (a conta ADM tem permissão para escrever a qualquer hora)
+    .filter(([, j]) => j && typeof j.nome === 'string' && typeof j.quando === 'number' && j.quando <= raide.comeca)
+    .map(([uid, j]) => ({ uid, nome: j.nome.slice(0, 20), quando: j.quando, time: timeDaRaide(j.time) }))
+    .filter((j) => j.time.length)
+    .sort((a, b) => a.quando - b.quando || (a.uid < b.uid ? -1 : 1))
+    .slice(0, RAIDE_VAGAS);
+}
+
+function criarRaide(raide, turma = turmaDaRaide(raide)) {
+  const regra = RAIDES[raide.nivel];
+  const rng = sementeDaRaide(raide.semente);
+  const jogadores = turma.map((j) => ({
+    uid: j.uid,
+    nome: j.nome,
+    time: j.time.map((p) => { const a = atributos(p); return { p, ...a, vida: a.hp }; }),
+    ativo: 0, dano: 0, golpe: rng() * RAIDE_REGRAS.ritmo, golpes: 0, troca: 0, fora: false,
+  }));
+  return {
+    id: raide.chefe, regra, rng, jogadores,
+    chefe: { def: regra.def, vida: regra.hp, max: regra.hp }, // o chefe shiny é só a cor: não fica mais forte
+    t: 0, ataque: RAIDE_REGRAS.ritmoChefe, fim: jogadores.length ? null : { venceu: false }, avisos: [],
+  };
+}
+
+function passoDaRaide(r) {
+  if (r.fim) return;
+  const { rng, chefe, regra } = r;
+  const sorte = () => 0.85 + rng() * 0.3;
+  r.t += RAIDE_PASSO;
+  r.avisos = [];
+  const lutando = r.jogadores.filter((j) => !j.fora);
+
+  for (const j of lutando) {
+    if (j.troca > 0) { j.troca -= RAIDE_PASSO; continue; }
+    if ((j.golpe -= RAIDE_PASSO) > 0) continue;
+    j.golpe += RAIDE_REGRAS.ritmo;
+    const u = j.time[j.ativo];
+    const carregado = ++j.golpes % 6 === 0;
+    const valor = Math.min(chefe.vida, Math.max(1, Math.round(
+      RAIDE_REGRAS.forca * (u.atk / chefe.def) * efeito(u.p.id, r.id) * (carregado ? 2 : 1) * sorte())));
+    chefe.vida -= valor;
+    j.dano += valor;
+    r.avisos.push({ tipo: 'golpe', j, valor, carregado });
+    if (chefe.vida <= 0) { r.fim = { venceu: true }; return; }
+  }
+
+  // o chefe só bate em área, forte e de tempos em tempos
+  if ((r.ataque -= RAIDE_PASSO) <= 0) {
+    r.ataque += RAIDE_REGRAS.ritmoChefe;
+    r.avisos.push({ tipo: 'area' });
+    for (const j of lutando) {
+      if (j.troca > 0) continue;
+      const u = j.time[j.ativo];
+      const valor = Math.max(1, Math.round((regra.golpe / u.def) * efeito(r.id, u.p.id) * sorte()));
+      u.vida = Math.max(0, u.vida - valor);
+      if (u.vida > 0) continue;
+      r.avisos.push({ tipo: 'caiu', j, u });
+      if (j.ativo === j.time.length - 1) j.fora = true;
+      else { j.ativo++; j.troca = RAIDE_REGRAS.troca; }
+    }
+  }
+  if (r.jogadores.every((j) => j.fora) || r.t >= RAIDE_LIMITE_S) r.fim = { venceu: false };
+}
+
+// o resultado, calculado de uma vez
+function resultadoDaRaide(raide) {
+  const r = criarRaide(raide);
+  while (!r.fim) passoDaRaide(r);
+  const ordem = [...r.jogadores].sort((a, b) => b.dano - a.dano);
+  const bolas = new Map(r.fim.venceu ? ordem.map((j, i) => [j.uid, RAIDE_BOLAS + (i === 0 ? 1 : 0)]) : []);
+  return {
+    venceu: r.fim.venceu,
+    duracao: r.t,
+    fim: raide.comeca + (RAIDE_OVO_S + r.t) * 1000, // quando a luta acaba para quem está assistindo
+    ordem: ordem.map((j) => ({ uid: j.uid, nome: j.nome, dano: j.dano })),
+    bolas,
+  };
+}
+</script>
+<script>
+// A raide na tela: o ovo, a luta (desenhada com as mesmas funções da hunt) e a captura.
+
+// ---------- o ovo, montado ponto a ponto numa grade pequena e ampliado sem suavizar ----------
+const OVO_L = 40;
+const OVO_A = 52;
+const OVO_PX = 4; // mesmo tamanho de ponto do chefe
+
+// uma cor para cada nível de raide: casca, manchas, halo e faíscas
+const OVOS = {
+  1: { casca: ['#0b4a1e', '#12802e', '#22b840', '#58e45c'], mancha: ['#8a8208', '#c4bc14', '#f4ea30', '#fff990'], halo: '#40e060', faiscas: ['#b8ff80', '#ffe860', '#80ffc0'] },
+  2: { casca: ['#08246a', '#1044b4', '#1c74f0', '#4ca6ff'], mancha: ['#04789c', '#08b4d4', '#18e8f8', '#a0fcff'], halo: '#30a0ff', faiscas: ['#7cf4ff', '#ffffff', '#90c0ff'] },
+  3: { casca: ['#8a4e00', '#c88000', '#f8b408', '#ffdc40'], mancha: ['#8c2400', '#d04000', '#ff6410', '#ff9c54'], halo: '#ffc010', faiscas: ['#ffe860', '#ffffff', '#ffa040'] },
+  4: { casca: ['#54040e', '#98081a', '#e0142a', '#ff4c4c'], mancha: ['#8a5600', '#c88c00', '#ffc418', '#ffe468'], halo: '#ff3838', faiscas: ['#ffe860', '#ff9060', '#ffffff'] },
+  5: { casca: ['#2c0866', '#4a12b0', '#6d22e8', '#9448ff'], mancha: ['#8c0660', '#d0108a', '#ff2ca8', '#ff6cc8'], halo: '#c040ff', faiscas: ['#7cf4ff', '#ffe860', '#ff8ad8'] },
+};
+const ovosProntos = {};
+
+function pintarOvoParado(nivel) {
+  const folha = document.createElement('canvas');
+  folha.width = OVO_L;
+  folha.height = OVO_A;
+  const c = folha.getContext('2d');
+  // formato de ovo: ponta mais fina em cima, barriga embaixo
+  const meia = (y) => {
+    const t = ((y + 0.5) / OVO_A) * 2 - 1;
+    return (OVO_L / 2) * Math.sqrt(Math.max(0, 1 - t * t)) * (1 + 0.17 * t) * 0.985;
+  };
+  const dentro = (x, y) => y >= 0 && y < OVO_A && Math.abs(x + 0.5 - OVO_L / 2) <= Math.min(OVO_L / 2, meia(y));
+  const manchas = [[12, 15, 5.2], [29, 22, 6.4], [9, 34, 4.2], [23, 8, 3], [20, 44, 3.6], [34, 38, 3.2]];
+
+  for (let y = 0; y < OVO_A; y++) {
+    for (let x = 0; x < OVO_L; x++) {
+      if (!dentro(x, y)) continue;
+      const nx = (x + 0.5 - OVO_L / 2) / Math.max(1, meia(y));
+      const ny = ((y + 0.5) / OVO_A) * 2 - 1;
+      // luz vinda de cima à esquerda, em degraus e com pontilhado na passagem
+      const luz = 2.15 - nx * 1.35 - ny * 1.15 - (nx * nx + ny * ny) * 0.35 + ((x + y) % 2 ? 0.22 : -0.22);
+      const tom = Math.max(0, Math.min(3, Math.round(luz)));
+      const pintada = manchas.some(([mx, my, r]) => (x - mx) ** 2 + (y - my) ** 2 <= r * r);
+      const borda = !dentro(x - 1, y) || !dentro(x + 1, y) || !dentro(x, y - 1) || !dentro(x, y + 1);
+      c.fillStyle = borda ? '#14022e' : OVOS[nivel][pintada ? 'mancha' : 'casca'][tom];
+      c.fillRect(x, y, 1, 1);
+    }
+  }
+  // brilho de vidro
+  c.fillStyle = '#ffffff';
+  for (const [x, y, l, a] of [[10, 9, 4, 2], [9, 11, 3, 3], [8, 14, 2, 4], [8, 20, 2, 2], [15, 7, 2, 1]]) c.fillRect(x, y, l, a);
+  return folha;
+}
+
+// estrelinha de quatro pontas, que acende e apaga
+function faiscaDoOvo(c, x, y, fase, cor) {
+  const f = fase % 1;
+  if (f > 0.62) return;
+  const braco = f < 0.15 || f > 0.47 ? 1 : f < 0.25 || f > 0.37 ? 2 : 3;
+  const p = OVO_PX;
+  c.fillStyle = cor;
+  c.fillRect(x - p / 2, y - braco * p, p, braco * 2 * p);
+  c.fillRect(x - braco * p, y - p / 2, braco * 2 * p, p);
+  c.fillStyle = '#ffffff';
+  c.fillRect(x - p / 2, y - p / 2, p, p);
+}
+
+// (x, y) é o ponto do chão onde o ovo se apoia; t em segundos
+function desenharOvo(c, x, y, t, nivel) {
+  const ovo = (ovosProntos[nivel] ??= pintarOvoParado(nivel));
+  c.save();
+  c.imageSmoothingEnabled = false;
+  const pulso = 0.5 + 0.5 * Math.sin(t * 4);
+  for (const [rx, ry, alfa] of [[128, 36, 0.16], [100, 28, 0.24], [76, 20, 0.34]]) {
+    c.globalAlpha = alfa * (0.6 + 0.4 * pulso);
+    c.fillStyle = OVOS[nivel].halo;
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, 7);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+  // balança entortando linha por linha, para os pontos continuarem quadrados
+  const lado = Math.sin(t * 9) * (0.4 + 0.6 * Math.abs(Math.sin(t * 2.1)));
+  const topo = y - OVO_A * OVO_PX + 6;
+  for (let linha = 0; linha < OVO_A; linha++) {
+    const desvio = Math.round(lado * (1 - linha / OVO_A) * 7) * OVO_PX;
+    c.drawImage(ovo, 0, linha, OVO_L, 1, x - (OVO_L * OVO_PX) / 2 + desvio, topo + linha * OVO_PX, OVO_L * OVO_PX, OVO_PX);
+  }
+  const [c1, c2, c3] = OVOS[nivel].faiscas;
+  const brilhos = [[-112, -180, 0, c1], [108, -200, 0.35, c2], [-96, -60, 0.6, c3],
+    [116, -80, 0.8, c1], [-40, -246, 0.5, c2], [66, -236, 0.15, c3]];
+  for (const [dx, dy, atraso, cor] of brilhos) faiscaDoOvo(c, x + dx, y + dy, t * 0.9 + atraso, cor);
+  c.restore();
+}
+
+// ---------- a arena ----------
+const RAIDE_CENTRO = { x: 360, y: 440 };
+const RAIDE_CORPO = { x: 360, y: 440 }; // onde os golpes acertam o chefe
+// chão de caverna com pedras em volta
+const RAIDE_CHAO = Array.from({ length: 17 }, (_, y) => Array.from({ length: 15 }, (_, x) => {
+  if (x === 0 || x === 14 || y === 0 || y === 16) return (x * 5 + y * 3) % 4 ? 2 : 0;
+  return (x * 11 + y * 7) % 13 === 0 ? 1 : 0;
+}));
+const ENTRE_BOLAS_S = 1.7; // do arremesso ao resultado
+
+let cena = null; // o que está aberto: luta ou captura
+
+const nomeDoChefe = (raide) => `${ESPECIES[raide.chefe].nome}${raide.shiny ? ' shiny' : ''}`;
+
+function janelaDaRaide() {
+  let modal = document.querySelector('#raide');
+  if (modal) return modal;
+  modal = el('div', 'modal hidden', `<div class="caixa"><canvas width="720" height="780"></canvas>
+    <div class="raide-time"></div><p class="raide-estado"></p><div class="linha"></div></div>`);
+  modal.id = 'raide';
+  document.body.append(modal);
+  return modal;
+}
+
+// lugares em volta do chefe: o primeiro (você) fica embaixo
+function lugaresDaRaide(quantos) {
+  return Array.from({ length: quantos }, (_, i) => {
+    const a = Math.PI / 2 + (i * 2 * Math.PI) / quantos;
+    const em = (rx, ry) => ({ x: RAIDE_CENTRO.x + Math.cos(a) * rx, y: RAIDE_CENTRO.y + Math.sin(a) * ry });
+    return { poke: em(215, 222), gente: em(312, 292) };
+  });
+}
+
+function abrirCenaDaRaide(raide, modo) {
+  const res = resultadoDe(raide);
+  if (!res) return;
+  const modal = janelaDaRaide();
+  const r = criarRaide(raide);
+  const meu = r.jogadores.find((j) => j.uid === aparelho.id);
+  const naTela = meu ? [meu, ...r.jogadores.filter((j) => j !== meu)] : r.jogadores;
+  const aoVivo = modo === 'luta' && Date.now() < res.fim;
+  cena = {
+    raide, res, r, meu, naTela, aoVivo, modo,
+    lugares: lugaresDaRaide(naTela.length),
+    inicio: aoVivo ? raide.comeca : Date.now(),
+    efeitos: [], queda: new Map(), ataqueEm: -9, bola: null, rodape: '',
+    ctx: modal.querySelector('canvas').getContext('2d'),
+  };
+  if (modo === 'capturar') while (!r.fim) passoDaRaide(r);
+  modal.querySelector('.raide-time').replaceChildren(...(meu ? meu.time.map((u) => {
+    const vaga = el('div', null, `<img alt=""><div><i></i></div>`);
+    vaga.querySelector('img').src = (u.p.shiny ? iconeShiny(u.p.id) : icone(u.p.id)).src;
+    return vaga;
+  }) : []));
+  modal.classList.remove('hidden');
+  botoesDaCena();
+  requestAnimationFrame(quadroDaRaide);
+}
+
+function fecharCenaDaRaide() {
+  cena = null;
+  janelaDaRaide().classList.add('hidden');
+  atualizarRaides(true);
+}
+
+// os botões só são recriados quando mudam, para o toque não se perder
+function botoesDaCena() {
+  if (!cena) return;
+  const faltam = bolasQueFaltam(cena.raide);
+  const acabou = cena.modo === 'luta' && cena.terminou;
+  const jogando = cena.bola && (Date.now() - cena.bola.em) / 1000 < ENTRE_BOLAS_S;
+  const marca = [cena.modo, acabou, faltam, jogando, cena.aoVivo].join();
+  if (marca === cena.botoes) return;
+  cena.botoes = marca;
+  const lista = [];
+  if (cena.modo === 'capturar') {
+    if (faltam || jogando) {
+      const jogar = botao('Jogar Premier Ball', jogarPremier, 'comprar lutar');
+      jogar.disabled = !!jogando;
+      lista.push(jogar);
+    }
+  } else if (acabou) {
+    if (faltam) lista.push(botao(`Capturar (${faltam} Premier Balls)`, () => abrirCenaDaRaide(cena.raide, 'capturar'), 'comprar lutar'));
+  } else if (!cena.aoVivo) {
+    lista.push(botao('Pular', () => { cena.inicio = Date.now() - (RAIDE_OVO_S + cena.res.duracao + 2) * 1000; }));
+  }
+  lista.push(botao('Fechar', fecharCenaDaRaide));
+  janelaDaRaide().querySelector('.linha').replaceChildren(...lista);
+}
+
+// ---------- a captura ----------
+
+function jogarPremier() {
+  const { raide } = cena;
+  if (!bolasQueFaltam(raide) || (cena.bola && (Date.now() - cena.bola.em) / 1000 < ENTRE_BOLAS_S)) return;
+  if (!podeSincronizar()) return;
+  if (estado.caixa.length >= CAIXA_MAX) return janela('<p>Sua caixa está cheia. Venda alguns Pokémon antes de capturar.</p>', [['Ok']]);
+  const regra = RAIDES[raide.nivel];
+  const feito = (estado.raides[raide.id] ??= { usadas: 0, pegou: false });
+  feito.usadas++;
+  const deu = Math.random() < regra.chance;
+  let p = null;
+  if (deu) {
+    feito.pegou = true;
+    p = criar(raide.chefe, regra.premio, raide.shiny);
+    contarNoCodex(p.id);
+    ganharXpDaConta(20 + (estado.capturados[p.id] ? 0 : 100) + (p.shiny ? 500 : 0));
+    if (p.shiny) estado.shinyPegos++;
+    guardar(p);
+  }
+  // grava na hora, antes da animação: recarregar a página não devolve a bola
+  guardarNaConta().catch(() => {});
+  cena.bola = { em: Date.now(), deu };
+  botoesDaCena();
+  setTimeout(() => {
+    if (p) {
+      avisar(`⚔ Capturou ${nomeDoChefe(raide)} (IV ${ivPct(p)}%) na raide.`);
+      if (p.shiny) aoCapturarShiny(p);
+      publicarNoChat(SALA_DA_RAIDE, 'elo', `capturou o ${nomeDoChefe(raide)} da raide nível ${raide.nivel}!`).then(lerChatDaRaide).catch(() => {});
+    }
+    sujo = true;
+    botoesDaCena();
+  }, ENTRE_BOLAS_S * 1000);
+}
+
+// ---------- desenho ----------
+
+function letreiro(t, x, y, tam, cor, contorno) {
+  ctx.font = `${tam}px 'DotGothic16', monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (contorno) {
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = contorno;
+    ctx.strokeText(t, x, y);
+  }
+  ctx.fillStyle = cor;
+  ctx.fillText(t, x, y);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+}
+
+function faixaNaArena(linhas, y) {
+  bloco('#000000b8', 0, y - 34, 720, 22 + linhas.length * 46);
+  linhas.forEach(([t, cor = '#ffffff', tam = 32], i) => letreiro(t, 360, y + i * 46, tam, cor));
+}
+
+function cenarioDaRaide() {
+  ctx.imageSmoothingEnabled = false;
+  const mapa = MAPAS.caverna;
+  RAIDE_CHAO.forEach((linha, y) => linha.forEach((tipo, x) => desenharChao(tipo, x * CASA, y * CASA, mapa, x, y)));
+  RAIDE_CHAO.forEach((linha, y) => linha.forEach((tipo, x) => { if (tipo === 2) OBSTACULOS[mapa.obstaculo](x * CASA, y * CASA, mapa); }));
+}
+
+function pintarChefe(t, { brilho = 0, caido = false } = {}) {
+  const img = imagem(retrato(cena.raide.chefe, cena.raide.shiny));
+  ctx.save();
+  ctx.translate(RAIDE_CENTRO.x, RAIDE_CENTRO.y + 115);
+  ctx.fillStyle = '#00000045';
+  ctx.beginPath();
+  ctx.ellipse(0, -8, 150, 40, 0, 0, 7);
+  ctx.fill();
+  if (caido) {
+    ctx.globalAlpha = 0.65;
+    ctx.scale(1, 0.55);
+  }
+  if (brilho) ctx.filter = `drop-shadow(0 0 ${10 + brilho * 18}px #ff40c0)`;
+  if (carregada(img)) ctx.drawImage(img, -128, -236 + (caido ? 0 : Math.sin(t * 2.4) * 5), 256, 256);
+  ctx.restore();
+}
+
+// treinadores, os Pokémon de cada um e o chefe (ou o ovo), de trás para a frente
+function gentesDaRaide({ comPokemon, centro }) {
+  const coisas = [];
+  cena.naTela.forEach((j, i) => {
+    const { poke, gente } = cena.lugares[i];
+    const dx = RAIDE_CENTRO.x - gente.x;
+    const dy = RAIDE_CENTRO.y - gente.y;
+    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'direita' : 'esquerda') : (dy > 0 ? 'baixo' : 'cima');
+    coisas.push({ y: gente.y, pintar: () => desenharTreinador(gente.x - 24, gente.y - 48, { dir, andando: false, andado: 0 }) });
+    if (!comPokemon) return;
+    const virado = poke.x < RAIDE_CENTRO.x;
+    const q = cena.queda.get(j);
+    if (q && Date.now() - q.em < 550) {
+      coisas.push({ y: poke.y, pintar: () => desenharPokemon(q.p.id, poke.x - 24, poke.y - 44, { virado, shiny: q.p.shiny, caido: true }) });
+      return;
+    }
+    if (j.fora) return;
+    const u = j.time[j.ativo];
+    coisas.push({
+      y: poke.y,
+      pintar: () => {
+        if (j.troca > 0 && !cena.r.fim) { // o treinador joga a bola do próximo
+          const k = 1 - j.troca / RAIDE_REGRAS.troca;
+          desenharBola(gente.x + (poke.x - gente.x) * k, gente.y - 40 + (poke.y - gente.y) * k - Math.sin(k * Math.PI) * 60, 'poke', k * 12);
+          return;
+        }
+        desenharPokemon(u.p.id, poke.x - 24, poke.y - 44, { virado, shiny: u.p.shiny });
+        barra(poke.x - 25, poke.y - 62, u.vida / u.hp);
+      },
+    });
+  });
+  if (centro) coisas.push({ y: RAIDE_CENTRO.y + 60, pintar: centro });
+  coisas.sort((a, b) => a.y - b.y).forEach((c) => c.pintar());
+  cena.naTela.forEach((j, i) => {
+    const { gente } = cena.lugares[i];
+    letreiro(j.nome, gente.x, gente.y + 12, 22, j === cena.meu ? '#ffe030' : '#ffffff', '#303030');
+  });
+}
+
+function vidaDoChefe() {
+  const { chefe, regra } = cena.r;
+  bloco('#303840', 12, 8, 696, 58);
+  ctx.font = "26px 'DotGothic16', monospace";
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(`${ESPECIES[cena.raide.chefe].nome} Nv ${regra.nivel}`, 24, 36);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${numero(chefe.vida)} / ${numero(chefe.max)}`, 696, 36);
+  ctx.textAlign = 'left';
+  bloco('#505860', 22, 45, 676, 14);
+  bloco('#f05848', 22, 45, 676 * (chefe.vida / chefe.max), 14);
+}
+
+// o que a luta acabou de fazer vira desenho
+function colherEfeitos() {
+  const agora = Date.now();
+  for (const a of cena.r.avisos) {
+    if (a.tipo === 'area') {
+      cena.ataqueEm = agora;
+      cena.efeitos.push({ forma: 'area', em: agora, dura: 1100 });
+      continue;
+    }
+    const i = cena.naTela.indexOf(a.j);
+    if (a.tipo === 'caiu') cena.queda.set(a.j, { p: a.u.p, em: agora });
+    if (a.tipo !== 'golpe') continue;
+    const { poke } = cena.lugares[i];
+    const ate = { x: RAIDE_CORPO.x + (Math.random() - 0.5) * 90, y: RAIDE_CORPO.y + (Math.random() - 0.5) * 90 };
+    const u = a.j.time[a.j.ativo];
+    cena.efeitos.push({ forma: 'tiro', de: { x: poke.x, y: poke.y - 28 }, ate, tipo: tipoDoGolpe(u.p.id), em: agora, dura: 450 });
+    cena.efeitos.push({ forma: 'numero', x: ate.x, y: ate.y - 30, t: `${a.valor}`, cor: a.carregado ? '#ffe030' : '#ffffff', tam: a.carregado ? 34 : 24, em: agora + 250, dura: 700 });
+  }
+}
+
+function pintarEfeitosDaRaide() {
+  const agora = Date.now();
+  cena.efeitos = cena.efeitos.filter((e) => agora - e.em < e.dura);
+  for (const e of cena.efeitos) {
+    const t = (agora - e.em) / 1000;
+    if (t < 0) continue;
+    ctx.save();
+    if (e.forma === 'tiro') desenharTiro(e.de, e.ate, e.tipo, t);
+    else if (e.forma === 'area') {
+      // o mesmo ataque em área da hunt, ampliado para a arena inteira
+      ctx.translate(RAIDE_CENTRO.x, RAIDE_CENTRO.y);
+      ctx.scale(2.7, 2.7);
+      ctx.translate(-RAIDE_CENTRO.x, -RAIDE_CENTRO.y);
+      desenharArea(RAIDE_CENTRO, tipoDoGolpe(cena.raide.chefe), (t * 1000) / e.dura);
+    } else {
+      ctx.globalAlpha = Math.max(0, 1 - (t / (e.dura / 1000)) ** 2);
+      ctx.font = `bold ${e.tam}px monospace`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#303030';
+      ctx.strokeText(e.t, e.x, e.y - t * 46);
+      ctx.fillStyle = e.cor;
+      ctx.fillText(e.t, e.x, e.y - t * 46);
+    }
+    ctx.restore();
+  }
+}
+
+const posicaoNoDano = () => 1 + cena.res.ordem.findIndex((j) => j.uid === aparelho.id);
+
+// a barra do seu time e a frase embaixo da arena
+function rodapeDaCena(texto) {
+  const modal = janelaDaRaide();
+  if (cena.rodape !== texto) {
+    cena.rodape = texto;
+    modal.querySelector('.raide-estado').textContent = texto;
+  }
+  if (!cena.meu) return;
+  [...modal.querySelector('.raide-time').children].forEach((vaga, k) => {
+    const u = cena.meu.time[k];
+    vaga.classList.toggle('desmaiado', u.vida <= 0);
+    vaga.classList.toggle('lutando', !cena.meu.fora && k === cena.meu.ativo);
+    vaga.querySelector('i').style.width = `${(100 * u.vida) / u.hp}%`;
+  });
+}
+
+function cenaDaLuta() {
+  const { r, raide, meu, res } = cena;
+  const t = (Date.now() - cena.inicio) / 1000;
+  cenarioDaRaide();
+  if (t < RAIDE_OVO_S && r.jogadores.length) {
+    gentesDaRaide({ comPokemon: false, centro: () => desenharOvo(ctx, RAIDE_CENTRO.x, RAIDE_CENTRO.y + 104, t, raide.nivel) });
+    faixaNaArena([[`Raide nível ${raide.nivel}`], ['O ovo está abrindo…', '#d0d0d0', 26]], 60);
+    return rodapeDaCena(`${r.jogadores.length}/${RAIDE_VAGAS} participando`);
+  }
+
+  // anda a luta até o relógio; o que ficou muito para trás passa sem desenho
+  const ate = t - RAIDE_OVO_S;
+  while (!r.fim && r.t < ate - 1) passoDaRaide(r);
+  while (!r.fim && r.t < ate) {
+    passoDaRaide(r);
+    colherEfeitos();
+  }
+  const acabou = !!r.fim && ate > r.t + 1.5;
+  const carga = 1 - Math.max(0, r.ataque) / RAIDE_REGRAS.ritmoChefe;
+  const desdeAtaque = (Date.now() - cena.ataqueEm) / 1000;
+
+  ctx.save();
+  if (desdeAtaque < 0.5) ctx.translate((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18);
+  gentesDaRaide({ comPokemon: !acabou, centro: () => pintarChefe(t, { brilho: !r.fim && carga > 0.75 ? (carga - 0.75) * 4 : 0, caido: !!r.fim?.venceu }) });
+  ctx.restore();
+  if (!r.fim) { // carga do ataque em área, como a barrinha do seu Pokémon na hunt
+    bloco('#303840', RAIDE_CENTRO.x - 92, RAIDE_CENTRO.y + 126, 184, 18);
+    bloco(carga > 0.75 && Math.floor(t * 8) % 2 ? '#ffffff' : '#ff58b0', RAIDE_CENTRO.x - 90, RAIDE_CENTRO.y + 128, 180 * Math.min(1, carga), 14);
+  }
+  pintarEfeitosDaRaide();
+  if (desdeAtaque < 0.5) {
+    ctx.globalAlpha = Math.max(0, 0.7 * (0.5 - desdeAtaque));
+    bloco(COR_TIPO[tipoDoGolpe(raide.chefe)], 0, 0, 720, 780);
+    ctx.globalAlpha = 1;
+    letreiro('Ataque em área!', RAIDE_CENTRO.x, 190, 50, '#ffffff', '#401040');
+  }
+  if (t < RAIDE_OVO_S + 0.4) {
+    ctx.globalAlpha = Math.max(0, 1 - (t - RAIDE_OVO_S) / 0.4);
+    bloco('#ffffff', 0, 0, 720, 780);
+    ctx.globalAlpha = 1;
+  }
+  vidaDoChefe();
+
+  const lutando = r.jogadores.filter((j) => !j.fora).length;
+  if (!acabou) {
+    if (!meu) return rodapeDaCena(`${lutando}/${r.jogadores.length} lutando`);
+    if (meu.fora) return rodapeDaCena('Seu time caiu. Se o chefe cair, você ainda tenta capturar.');
+    const lugar = 1 + r.jogadores.filter((j) => j.dano > meu.dano).length;
+    return rodapeDaCena(`Seu dano: ${numero(meu.dano)} · ${lugar}º · ${lutando}/${r.jogadores.length} lutando`);
+  }
+
+  cena.terminou = true;
+  const nome = nomeDoChefe(raide);
+  if (!r.jogadores.length) faixaNaArena([['Ninguém participou']], 190);
+  else if (res.venceu) {
+    const ganhou = res.bolas.get(aparelho.id);
+    faixaNaArena([[`${nome} derrotado!`, '#ffe030', 40],
+      ...(ganhou ? [[`Você ficou em ${posicaoNoDano()}º no dano`], [`Ganhou ${ganhou} Premier Balls`]] : [])], 190);
+  } else faixaNaArena([[`${nome} venceu`, '#ff9080', 40], [`Sobraram ${numero(r.chefe.vida)} de HP`, '#ffffff', 28]], 190);
+  rodapeDaCena(meu ? `Seu dano: ${numero(meu.dano)}` : 'Você não participou desta raide');
+}
+
+function cenaDaCaptura() {
+  const { raide, bola } = cena;
+  const faltam = bolasQueFaltam(raide);
+  const pegou = !!estado.raides[raide.id]?.pegou;
+  const dentro = bola ? (Date.now() - bola.em) / 1000 : 0;
+  const resolvida = bola && dentro >= ENTRE_BOLAS_S;
+  const nome = nomeDoChefe(raide);
+  // dentro da bola o chefe some
+  const some = bola ? dentro > TEMPO_VOO && !(resolvida && !bola.deu) : pegou;
+  cenarioDaRaide();
+  gentesDaRaide({ comPokemon: false, centro: some ? null : () => pintarChefe(dentro) });
+  if (bola && !(resolvida && !bola.deu)) {
+    const de = cena.lugares[0].gente;
+    desenharCaptura({ x: de.x, y: de.y - 50 }, RAIDE_CORPO, 'premier', resolvida ? TEMPO_VOO + (2 * Math.PI) / 18 : dentro);
+  }
+  placaDeBola(12, 12, 'premier', `Premier Ball ×${faltam}`);
+  if (resolvida && bola.deu) faixaNaArena([[`Você capturou o ${nome}!`, '#90f0a0', 36]], 190);
+  else if (resolvida && faltam) faixaNaArena([['A bola quebrou!'], [`${ESPECIES[raide.chefe].nome} continua ali`, '#d0d0d0', 28]], 160);
+  else if (!faltam && !pegou && (resolvida || !bola)) faixaNaArena([[`Você não capturou o ${nome}.`, '#ff9080', 34]], 190);
+  rodapeDaCena(pegou && (resolvida || !bola) ? `${nome} foi para os seus Pokémon`
+    : `Chance de cada bola: ${Math.round(RAIDES[raide.nivel].chance * 100)}%`);
+}
+
+function quadroDaRaide() {
+  if (!cena || cena.rodando) return;
+  cena.rodando = true;
+  const esta = cena;
+  const passo = () => {
+    if (cena !== esta) return; // fechou ou trocou de cena
+    const antes = ctx;
+    ctx = cena.ctx; // as funções de desenho da hunt passam a pintar na tela da raide
+    try {
+      if (cena.modo === 'capturar') cenaDaCaptura();
+      else cenaDaLuta();
+    } finally {
+      ctx = antes;
+    }
+    botoesDaCena();
+    requestAnimationFrame(passo);
+  };
+  passo();
+}
+</script>
+<script>
+// A aba Raides: o que está no banco, confirmar presença, resultados e o chat da raide.
+// Quem lança é o dono do jogo (as regras do banco só deixam essa conta criar em /raides).
+const RAIDE_PRAZO = 48 * 3600 * 1000; // depois disso a raide some, e as bolas junto
+const RAIDE_ESPERAS = [[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']];
+const SALA_DA_RAIDE = `${SALA_GERAL}-raide`; // o chat da raide é separado do da turma
+
+let raides = []; // mais nova primeiro
+let erroDasRaides = '';
+let lendoRaides = false;
+let ultimaLeituraDasRaides = 0;
+let marcaDasRaides = '';
+const resultadosProntos = new Map();
+const escolhaDaRaide = { nivel: 1, espera: 30 };
+let rascunhoDaRaide = '';
+let falasDaRaide = [];
+const danosAbertos = new Set(); // o placar fica fechado, para não encher a tela
+let ultimaLeituraDoChatDaRaide = 0;
+
+const urlDasRaides = (caminho = '') => `${BANCO}/raides${caminho}.json`;
+const estrelasDaRaide = (n) => '★'.repeat(n);
+
+// A luta só é calculada com uma leitura feita depois da hora marcada: antes disso alguém ainda podia
+// entrar, e o seu aparelho daria um resultado diferente do dos outros.
+const FOLGA_DA_TURMA = 2000;
+const turmaFechada = (raide) => raide.lidaEm >= raide.comeca + FOLGA_DA_TURMA;
+
+function resultadoDe(raide) {
+  if (!turmaFechada(raide)) return null;
+  const chave = `${raide.id}|${turmaDaRaide(raide).map((j) => j.uid).join()}`;
+  if (!resultadosProntos.has(chave)) resultadosProntos.set(chave, resultadoDaRaide(raide));
+  return resultadosProntos.get(chave);
+}
+
+const faseDaRaide = (raide) => {
+  const res = resultadoDe(raide);
+  return !res ? 'espera' : Date.now() < res.fim ? 'luta' : 'acabou';
+};
+const confirmei = (raide) => !!raide.jogadores?.[aparelho.id];
+const naTurma = (raide) => turmaDaRaide(raide).some((j) => j.uid === aparelho.id);
+
+function bolasQueFaltam(raide) {
+  const total = resultadoDe(raide)?.bolas.get(aparelho.id) ?? 0;
+  const feito = estado.raides[raide.id];
+  return feito?.pegou ? 0 : Math.max(0, total - (feito?.usadas ?? 0));
+}
+
+const raideValida = (r) => !!r && inteiro(r.nivel, 1, 5) && inteiro(r.chefe, 1, 151)
+  && Number.isFinite(r.comeca) && Number.isInteger(r.semente);
+
+async function lerRaides() {
+  if (lendoRaides || !podeSincronizar()) return;
+  lendoRaides = true;
+  const inicio = Date.now();
+  ultimaLeituraDasRaides = inicio;
+  try {
+    const resposta = await fetch(await comToken(urlDasRaides()), { cache: 'no-store' });
+    if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+    const dados = (await resposta.json()) ?? {};
+    raides = Object.entries(dados).filter(([, r]) => raideValida(r))
+      .map(([id, r]) => ({ ...r, id, shiny: r.shiny === true, lidaEm: inicio }))
+      .filter((r) => r.comeca > Date.now() - RAIDE_PRAZO)
+      .sort((a, b) => b.comeca - a.comeca);
+    erroDasRaides = '';
+    // o que você usou numa raide que já saiu do banco não precisa continuar no save
+    for (const id of Object.keys(estado.raides)) if (!dados[id]) delete estado.raides[id];
+    anunciarRaide();
+  } catch (erro) {
+    erroDasRaides = erro.message === 'recusado'
+      ? 'O banco recusou as raides. Confira se as regras novas foram publicadas no Firebase.'
+      : 'Sem conexão com as raides. Confira a internet.';
+  }
+  lendoRaides = false;
+  atualizarRaides();
+}
+
+// uma faixa por raide nova, em cada aparelho
+function anunciarRaide() {
+  const nova = raides.find((r) => faseDaRaide(r) === 'espera');
+  if (!nova || aparelho.raideVista === nova.id) return;
+  aparelho.raideVista = nova.id;
+  guardarAparelho();
+  const frase = `Raide nível ${nova.nivel} em ${Math.max(1, Math.round((nova.comeca - Date.now()) / 60000))} min! Confirme na aba Raides`;
+  avisar(`🥚 ${frase}`);
+  comemorar(`🥚 ${frase}`);
+}
+
+// o botão fica laranja quando há o que fazer: confirmar, assistir ou capturar
+const raidePedeAtencao = () => raides.some((r) => {
+  const fase = faseDaRaide(r);
+  if (fase === 'espera') return !confirmei(r) && turmaDaRaide(r).length < RAIDE_VAGAS;
+  if (fase === 'luta') return naTurma(r);
+  return bolasQueFaltam(r) > 0;
+});
+
+function atualizarRaides(forcar = false) {
+  document.querySelector('[data-aba=raide]').classList.toggle('premio', abaAtual !== 'raide' && raidePedeAtencao());
+  if (abaAtual !== 'raide') return;
+  const marca = JSON.stringify([erroDasRaides, ...raides.map((r) => [r.id, faseDaRaide(r), turmaDaRaide(r).map((j) => j.nome), confirmei(r), bolasQueFaltam(r), estado.raides[r.id]?.pegou])]);
+  if (forcar || marca !== marcaDasRaides) {
+    marcaDasRaides = marca;
+    desenharCartoesDaRaide();
+  }
+  for (const conta of document.querySelectorAll('.raide-conta')) {
+    const resta = Math.max(0, Math.ceil((Number(conta.dataset.comeca) - Date.now()) / 1000));
+    conta.textContent = `Começa em ${String(Math.floor(resta / 60)).padStart(2, '0')}:${String(resta % 60).padStart(2, '0')}`;
+  }
+}
+
+// ---------- confirmar presença ----------
+
+async function mexerNasRaides(caminho, metodo, corpo) {
+  try {
+    const resposta = await fetch(await comToken(urlDasRaides(caminho)), { method: metodo, body: corpo && JSON.stringify(corpo) });
+    if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+    return true;
+  } catch (erro) {
+    janela(`<p class="alerta">${erro.message === 'recusado'
+      ? 'O banco recusou. A raide pode já ter começado.'
+      : 'Não consegui falar com o banco. Tente de novo.'}</p>`, [['Ok']]);
+    return false;
+  } finally {
+    ultimaLeituraDasRaides = 0;
+  }
+}
+
+async function confirmarNaRaide(raide) {
+  const time = timeDaArena();
+  if (!time.length || !podeSincronizar() || Date.now() >= raide.comeca) return;
+  await mexerNasRaides(`/${raide.id}/jogadores/${aparelho.id}`, 'PUT', { nome: meuNome(), time, quando: { '.sv': 'timestamp' } });
+  await lerRaides();
+}
+
+async function sairDaRaide(raide) {
+  if (Date.now() >= raide.comeca) return; // a turma já fechou
+  await mexerNasRaides(`/${raide.id}/jogadores/${aparelho.id}`, 'DELETE');
+  await lerRaides();
+}
+
+// ---------- o dono do jogo ----------
+
+function lancarRaide() {
+  const { nivel, espera } = escolhaDaRaide;
+  const quando = RAIDE_ESPERAS.find(([m]) => m === espera)[1];
+  perguntar(`<p>Lançar uma raide <b>nível ${nivel}</b> para a turma? Começa em ${quando}.</p>`, async () => {
+    // as antigas são apagadas aqui, para o banco não crescer
+    const resposta = await fetch(await comToken(urlDasRaides()), { cache: 'no-store' }).catch(() => null);
+    const todas = resposta?.ok ? (await resposta.json()) ?? {} : {};
+    for (const [id, r] of Object.entries(todas)) {
+      if (!(r?.comeca > Date.now() - RAIDE_PRAZO)) await mexerNasRaides(`/${id}`, 'DELETE');
+    }
+    const { chefes } = RAIDES[nivel];
+    await mexerNasRaides(`/${idAleatorio()}`, 'PUT', {
+      nivel,
+      chefe: chefes[sorteio(0, chefes.length - 1)],
+      shiny: Math.random() < RAIDE_SHINY,
+      semente: crypto.getRandomValues(new Uint32Array(1))[0],
+      comeca: Date.now() + espera * 60000,
+    });
+    await lerRaides();
+  });
+}
+
+function painelDoDono() {
+  const caixa = el('div', 'troca');
+  const escolher = (rotulo, chave, opcoes) => {
+    const l = el('label', null, rotulo);
+    const s = el('select');
+    for (const [valor, texto] of opcoes) s.add(new Option(texto, valor));
+    s.value = escolhaDaRaide[chave];
+    s.onchange = () => { escolhaDaRaide[chave] = Number(s.value); };
+    l.append(s);
+    return l;
+  };
+  const controles = el('div', 'controles');
+  controles.append(
+    escolher('Nível', 'nivel', Object.keys(RAIDES).map((n) => [Number(n), `${n} ${estrelasDaRaide(Number(n))}`])),
+    escolher('Começa em', 'espera', RAIDE_ESPERAS),
+  );
+  caixa.append(controles, botao('Lançar raide', lancarRaide, 'comprar lutar'));
+  return caixa;
+}
+
+// ---------- os cartões ----------
+
+function cartaoDeEspera(raide) {
+  const cartao = el('div', 'troca', `<canvas class="raide-ovo" width="300" height="290" data-nivel="${raide.nivel}"></canvas>
+    <h3>Raide nível ${raide.nivel} ${estrelasDaRaide(raide.nivel)}</h3>
+    <p class="raide-conta" data-comeca="${Number(raide.comeca)}"></p>`);
+  const turma = turmaDaRaide(raide);
+  const quem = el('p');
+  quem.textContent = turma.map((j) => j.nome).join(', ');
+  cartao.append(el('p', 'forte', `${turma.length}/${RAIDE_VAGAS} confirmados`), quem);
+  const botoes = el('div', 'linha');
+  if (confirmei(raide)) {
+    cartao.append(el('p', null, naTurma(raide) ? '✔ Você está confirmado' : 'A raide lotou antes de você'));
+    botoes.append(botao('Atualizar meu time', () => confirmarNaRaide(raide)), botao('Sair', () => sairDaRaide(raide), 'vender'));
+  } else if (turma.length < RAIDE_VAGAS) {
+    botoes.append(botao('Participar', () => confirmarNaRaide(raide), 'comprar lutar'));
+  } else {
+    cartao.append(el('p', 'alerta', 'Raide lotada'));
+  }
+  cartao.append(botoes, el('p', 'vendedor', 'Luta o time que você tiver ao confirmar, mesmo com o jogo fechado.'));
+  if (aparelho.id === CONTA_ADM) {
+    cartao.append(botao('Cancelar raide', () => perguntar('<p>Cancelar a raide para todo mundo?</p>',
+      async () => { await mexerNasRaides(`/${raide.id}`, 'DELETE'); await lerRaides(); }), 'vender'));
+  }
+  return cartao;
+}
+
+function cartaoDeLuta(raide) {
+  const cartao = el('div', 'troca pronto', `<h3>⚔ Raide nível ${raide.nivel} acontecendo!</h3>
+    <img alt="" class="raide-chefe" src="${retrato(raide.chefe, raide.shiny)}">`);
+  cartao.append(el('p', null, `${ESPECIES[raide.chefe].nome} · ${turmaDaRaide(raide).length} participando`),
+    botao('Assistir', () => abrirCenaDaRaide(raide, 'luta'), 'comprar lutar'));
+  return cartao;
+}
+
+function cartaoDeResultado(raide) {
+  const res = resultadoDe(raide);
+  const faltam = bolasQueFaltam(raide);
+  const cartao = el('div', `troca ${faltam ? 'pronto' : ''}`, `<img alt="" class="raide-chefe" src="${retrato(raide.chefe, raide.shiny)}">
+    <h3>${raide.shiny ? '✨ ' : ''}${ESPECIES[raide.chefe].nome} ${estrelasDaRaide(raide.nivel)}</h3>`);
+  const hora = new Date(raide.comeca).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  cartao.append(el('p', res.venceu ? 'forte' : 'fraco', `${!res.ordem.length ? 'Ninguém participou' : res.venceu ? 'Derrotado!' : 'O chefe venceu'} · ${hora}`));
+  const lugar = res.ordem.findIndex((j) => j.uid === aparelho.id);
+  const botoes = el('div', 'linha');
+  if (lugar >= 0) {
+    cartao.append(el('p', null, `Você ficou em ${lugar + 1}º no dano`));
+    if (faltam) botoes.append(botao(`Capturar (${faltam} Premier Balls)`, () => abrirCenaDaRaide(raide, 'capturar'), 'comprar lutar'));
+    else if (res.venceu) cartao.append(el('p', null, estado.raides[raide.id]?.pegou ? '✔ Você capturou' : 'Você não capturou'));
+  }
+  if (res.ordem.length) {
+    botoes.append(botao('Ver a batalha', () => abrirCenaDaRaide(raide, 'luta')));
+    const lista = painel('Dano de cada um', danosAbertos.has(raide.id),
+      (aberto) => (aberto ? danosAbertos.add(raide.id) : danosAbertos.delete(raide.id)));
+    lista.append(...res.ordem.map((j, i) => {
+      const linha = el('div', `posto ${j.uid === aparelho.id ? 'eu' : ''}`);
+      const nome = el('span');
+      nome.textContent = j.nome;
+      nome.append(seloAdm(j.uid));
+      linha.append(el('b', null, `${i + 1}º`), nome, el('b', null, numero(j.dano)));
+      return linha;
+    }));
+    cartao.append(botoes, lista);
+  }
+  return cartao;
+}
+
+function desenharCartoesDaRaide() {
+  const lugar = document.querySelector('#raide-cartoes');
+  if (!lugar) return;
+  const por = { espera: cartaoDeEspera, luta: cartaoDeLuta, acabou: cartaoDeResultado };
+  const peso = { espera: 0, luta: 0, acabou: 1 };
+  const ordem = [...raides].sort((a, b) => peso[faseDaRaide(a)] - peso[faseDaRaide(b)] || b.comeca - a.comeca);
+  const cartoes = ordem.map((r) => por[faseDaRaide(r)](r));
+  if (aparelho.id === CONTA_ADM && !raides.some((r) => faseDaRaide(r) === 'espera')) cartoes.unshift(painelDoDono());
+  if (!raides.length) cartoes.push(el('p', null, 'Nenhuma raide agora. Quando uma for lançada, o botão Raides fica laranja.'));
+  if (erroDasRaides) cartoes.push(el('p', 'alerta', erroDasRaides));
+  lugar.replaceChildren(...cartoes);
+}
+
+// ---------- o chat da raide ----------
+
+async function lerChatDaRaide() {
+  if (!podeSincronizar()) return;
+  ultimaLeituraDoChatDaRaide = Date.now();
+  try {
+    const resposta = await fetch(await comToken(`${urlDoChat(SALA_DA_RAIDE)}?orderBy=%22quando%22&limitToLast=40`), { cache: 'no-store' });
+    if (!resposta.ok) return;
+    falasDaRaide = Object.entries((await resposta.json()) ?? {}).filter(([, m]) => mensagemValida(m))
+      .map(([id, m]) => ({ ...m, id })).sort((a, b) => a.quando - b.quando);
+    const velha = falasDaRaide.find((m) => m.quando < Date.now() - CHAT_VALIDADE);
+    if (velha) fetch(await comToken(urlDoChat(SALA_DA_RAIDE, velha.id)), { method: 'DELETE' }).catch(() => {});
+  } catch {
+    // sem internet: tenta de novo depois
+  }
+  desenharChatDaRaide();
+}
+
+function desenharChatDaRaide() {
+  const lista = document.querySelector('#raide-chat');
+  if (!lista) return;
+  const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
+  lista.replaceChildren(...falasDaRaide.map((m) => {
+    const conquista = m.tipo === 'elo';
+    const linha = el('div', `fala ${conquista ? 'conquista' : ''} ${m.autor === aparelho.id ? 'minha' : ''}`);
+    const quem = el('b', 'quem');
+    quem.textContent = `${conquista ? '🏆 ' : ''}${m.nome.slice(0, 20)}`;
+    quem.onclick = () => abrirPerfil(m.autor, m.nome.slice(0, 20));
+    const hora = el('small');
+    hora.textContent = new Date(m.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    linha.append(quem, seloAdm(m.autor), conquista ? ' ' : ': ', document.createTextNode(m.texto.slice(0, 200)), ' ', hora);
+    return linha;
+  }));
+  if (!falasDaRaide.length) lista.textContent = 'Ninguém falou nada ainda.';
+  if (noFim) lista.scrollTop = lista.scrollHeight;
+}
+
+async function falarNaRaide() {
+  const texto = rascunhoDaRaide.trim();
+  if (!texto) return;
+  rascunhoDaRaide = '';
+  const campo = document.querySelector('#raide-texto');
+  if (campo) campo.value = '';
+  try {
+    await publicarNoChat(SALA_DA_RAIDE, 'msg', texto);
+    await lerChatDaRaide();
+  } catch {
+    // devolve o texto para tentar de novo
+    rascunhoDaRaide = texto;
+    if (campo) campo.value = texto;
+    janela('<p class="alerta">A mensagem não foi enviada. Tente de novo.</p>', [['Ok']]);
+  }
+}
+
+function abaRaide(aba) {
+  const cartoes = el('div');
+  cartoes.id = 'raide-cartoes';
+  const lista = el('div');
+  lista.id = 'raide-chat';
+  const campo = el('input');
+  campo.id = 'raide-texto';
+  campo.type = 'text';
+  campo.maxLength = 200;
+  campo.placeholder = 'Combine a raide aqui';
+  campo.value = rascunhoDaRaide;
+  campo.oninput = () => { rascunhoDaRaide = campo.value; };
+  campo.onkeydown = (ev) => { if (ev.key === 'Enter') falarNaRaide(); };
+  const envio = el('div', 'envio');
+  envio.append(campo, botao('Enviar', falarNaRaide, 'comprar'));
+  aba.append(cartoes, el('h4', null, 'Chat da raide'), lista, envio);
+  document.querySelector('[data-aba=raide]').classList.remove('premio');
+  desenharCartoesDaRaide();
+  atualizarRaides(true);
+  desenharChatDaRaide();
+  lista.scrollTop = lista.scrollHeight;
+  lerRaides();
+  lerChatDaRaide();
+}
+
+// com a aba aberta ou uma raide marcada, confere a cada poucos segundos; senão, de vez em quando
+setInterval(() => {
+  if (!podeSincronizar()) return;
+  const perto = abaAtual === 'raide' || raides.some((r) => faseDaRaide(r) === 'espera');
+  // passou da hora: lê logo, para fechar a turma
+  const fechando = raides.some((r) => !turmaFechada(r) && Date.now() >= r.comeca + FOLGA_DA_TURMA);
+  if (Date.now() - ultimaLeituraDasRaides > (fechando ? 1000 : perto ? 5000 : 30000)) lerRaides();
+  else atualizarRaides();
+  if (abaAtual === 'raide' && Date.now() - ultimaLeituraDoChatDaRaide > 5000) lerChatDaRaide();
+}, 1000);
+
+// o ovo balançando no cartão
+setInterval(() => {
+  if (abaAtual !== 'raide') return;
+  for (const folha of document.querySelectorAll('canvas.raide-ovo')) {
+    const c = folha.getContext('2d');
+    c.clearRect(0, 0, folha.width, folha.height);
+    desenharOvo(c, 150, 258, Date.now() / 1000, Number(folha.dataset.nivel));
+  }
+}, 60);
+</script>
+<script>
 // "Como funciona" de cada tela. Os números saem das próprias regras do jogo sempre que dá,
 // para as dicas não ficarem desatualizadas quando algo mudar.
 const dicasAbertas = new Set();
@@ -4889,6 +5896,21 @@ const DICAS = {
       `Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`,
       'Na primeira vez em um elo novo, a turma é avisada no chat.',
     ], el('p', null, ELOS.map(([nome, cor], i) => `<span class="tipo" style="background:${cor}">${nome}</span> ${numero(i * DIVISOES * PONTOS_POR_DIVISAO)} pts`).join('<br>'))],
+  ],
+  raide: () => [
+    ['Como é', [
+      `Confirme antes da hora marcada (até ${RAIDE_VAGAS} pessoas). Luta o time que você tiver ao confirmar.`,
+      'A luta é automática e acontece mesmo com o jogo fechado. Dá para assistir na hora ou depois.',
+      'Cada um tem o seu time, e a vida do chefe é uma só. Ele só bate em área, forte e de tempos em tempos.',
+      'Quem ficar sem Pokémon ainda captura se o grupo derrubar o chefe.',
+      'Tipo conta muito. Nível 1 e 2 dá para fazer sozinho; o 5 precisa de muita gente com Pokémon perto do nível 100.',
+    ]],
+    ['Premier Balls', [
+      `Se o chefe cair, cada um ganha ${RAIDE_BOLAS}, e quem deu mais dano ganha 1 a mais.`,
+      'O chefe não foge: jogue até capturar ou acabar. Bônus de evento não vale aqui.',
+      `As bolas ficam guardadas por ${RAIDE_PRAZO / 3600000} horas. O chefe vem shiny em 1 de cada ${Math.round(1 / RAIDE_SHINY)} raides.`,
+    ], el('table', 'raides', `<tr><th>Nível</th><th>Pode sair</th><th>Por bola</th><th>Vem no Nv</th></tr>${Object.entries(RAIDES)
+      .map(([n, r]) => `<tr><td>${n}</td><td>${r.chefes.map((id) => ESPECIES[id].nome).join(', ')}</td><td>${emPct(r.chance)}</td><td>${r.premio}</td></tr>`).join('')}`)],
   ],
   ranking: () => [
     ['Ranking', [
@@ -5417,7 +6439,7 @@ function abaSave(aba) {
   aba.append(linha);
 }
 
-const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, codex: abaCodex, loja: abaLoja, mercado: abaMercado, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave };
+const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, codex: abaCodex, loja: abaLoja, mercado: abaMercado, chat: abaChat, arena: abaArena, raide: abaRaide, ranking: abaRanking, save: abaSave };
 
 function desenharAba() {
   const aba = $('#aba');
@@ -5549,7 +6571,7 @@ function relogio() {
   const tocando = Date.now() < toqueAte;
   if (!tocando) atualizarFicha();
   // a lista lateral é redesenhada no máximo a cada 2s, para não atrapalhar o toque
-  const editando = abaAtual === 'save' || abaAtual === 'chat' || abaAtual === 'ranking' || ['SELECT', 'INPUT'].includes(document.activeElement?.tagName);
+  const editando = abaAtual === 'save' || abaAtual === 'chat' || abaAtual === 'ranking' || abaAtual === 'raide' || ['SELECT', 'INPUT'].includes(document.activeElement?.tagName);
   // a lista de hunt tem 151 cartas: só vale recriar quando entra espécie nova ou sobe o recorde
   const parada = abaAtual === 'hunt' && marcaDaLista() === listaDesenhada;
   if (sujo && !editando && !parada && !tocando && Date.now() - ultimaAba > 2000) {
