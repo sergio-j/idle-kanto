@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201174548">
+<meta name="versao" content="20261201180019">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -163,7 +163,7 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 .envio input[type=text] { flex: 1; min-width: 0; }
 .fala.brilhante { background: #e8d0ff; border-radius: 4px; padding: 2px 4px; }
 .fala.conquista { background: #c8e8ff; border-radius: 4px; padding: 2px 4px; }
-.fala b.bicho { display: inline-block; padding: 0 5px; cursor: pointer; color: #7040a0; text-decoration: underline; background: #f0e8ff; border-radius: 4px; }
+#batalha-lista b.bicho, .fala b.bicho { display: inline-block; padding: 0 5px; cursor: pointer; color: #7040a0; text-decoration: underline; background: #f0e8ff; border-radius: 4px; }
 
 /* o Sistema no chat: plaquinha escura com a borda colorida girando */
 @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
@@ -932,8 +932,9 @@ let sujo = true;
 let avisar = () => {}; // a tela troca por uma função que escreve no registro
 let aoCapturarShiny = () => {}; // a tela troca pela comemoração
 
-function escrever(texto) {
-  if (!silencioso) avisar(texto);
+// `pokemon` (id, nivel, a, d, s, shiny) faz o nome dele no diário virar um toque que abre o card
+function escrever(texto, pokemon) {
+  if (!silencioso) avisar(texto, pokemon);
 }
 
 const total = () => Object.keys(estado.capturados).length;
@@ -1809,7 +1810,6 @@ function derrotar(p, s) {
   const premio = 12 + s.nivel * 3;
   estado.dinheiro += premio;
   ganharXpDaConta(10 + s.nivel);
-  escrever(`${ESPECIES[s.id].nome} caiu. +₽${premio}`);
   const max = atributos(p).hp;
   mundo.vidas[p.uid] = Math.min(max, vidaDe(p) + Math.round(max * 0.1));
   // em ondas se derruba bem mais por minuto, então cada um vale um pouco menos de XP
@@ -1870,24 +1870,26 @@ function chanceDeCaptura(id, tipo, shiny = false) {
   return Math.min(0.95, normal + bonusDoEvento());
 }
 
+// O selvagem luta com o nível da área, mas vem para a caixa com bem menos: quem captura precisa subir o Pokémon
+// (um Nv 89 chega com 27). Vale também no tempo fora; o que vem de raide, mercado ou troca não muda.
+const NIVEL_NA_CAPTURA = 0.3;
+const nivelCapturado = (nivelDoSelvagem) => Math.max(1, Math.round(nivelDoSelvagem * NIVEL_NA_CAPTURA));
+
 function resolverCaptura({ s, bola: tipo }) {
   const chance = chanceDeCaptura(s.id, tipo, s.shiny);
   const nome = ESPECIES[s.id].nome;
   const bola = BOLAS[tipo];
-  if (Math.random() >= chance) {
-    textoNoMapa(s, 'Escapou!', '#ffffff', true);
-    return escrever(`${nome} escapou da ${bola.nome}.`);
-  }
+  if (Math.random() >= chance) return textoNoMapa(s, 'Escapou!', '#ffffff', true); // já aparece no mapa
   textoNoMapa(s, 'Capturou!', bola.cor, true);
   contarNoCodex(s.id);
   const novo = !estado.capturados[s.id];
   ganharXpDaConta(20 + (novo ? 100 : 0) + (s.shiny ? 500 : 0));
-  const p = { id: s.id, nivel: s.nivel, xp: 0, a: s.a, d: s.d, s: s.s, shiny: s.shiny };
+  const p = { id: s.id, nivel: nivelCapturado(s.nivel), xp: 0, a: s.a, d: s.d, s: s.s, shiny: s.shiny };
   if (p.shiny) {
     estado.shinyPegos++;
     aoCapturarShiny(p);
   }
-  const resumo = `${nome} IV ${ivPct(p)}%`;
+  const paraOCard = { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: p.shiny }; // o que o toque no nome mostra
   const doce = Math.random() < CHANCE_DOCE;
   const quantos = docesPorVez();
   if (doce) ganharDoces(p.id, quantos);
@@ -1895,10 +1897,10 @@ function resolverCaptura({ s, bola: tipo }) {
   if (!novo && !p.shiny && ivPct(p) < estado.vendaAbaixo) {
     estado.dinheiro += preco(p);
     estado.capturados[p.id] = true;
-    return escrever(`Capturou com ${bola.nome} e vendeu ${resumo} por ₽${preco(p)}.${premioDoce}`);
+    return escrever(`Capturou ${nome} e vendeu por ₽${preco(p)}${premioDoce}`, paraOCard);
   }
   guardar(p);
-  escrever(`Capturou ${resumo} com ${bola.nome}${novo ? ' (novo!)' : ''}${premioDoce}`);
+  escrever(`Capturou ${nome}${novo ? ' (novo!)' : ''}${premioDoce}`, paraOCard);
 }
 
 // resolve de uma vez as bolas no ar e quem está esperando a sua
@@ -5724,7 +5726,7 @@ function receberCaptura(raide) {
     guardar(d.p);
     // o chat leva a hora em que a raide acabou, não a hora em que você abriu o jogo
     const hora = Math.min(resultadoDe(raide).fim, Date.now());
-    avisar(`🔥 Capturou ${nome} (IV ${ivPct(d.p)}%) na raide.`);
+    avisar(`🔥 Capturou ${ESPECIES[d.p.id].nome} na raide.`, { id: d.p.id, nivel: d.p.nivel, a: d.p.a, d: d.p.d, s: d.p.s, shiny: d.p.shiny });
     if (d.p.shiny) aoCapturarShiny(d.p, hora, ` na raide nível ${raide.nivel}`);
     else if (raide.nivel === 5) { // com raide de hora em hora, os outros níveis encheriam o chat
       publicarNoChat(turmaAtual(), 'elo', `capturou um ${ESPECIES[d.p.id].nome} na raide nível 5`,
@@ -6229,6 +6231,7 @@ const DICAS = {
       `Toque em um Pokémon para caçar. Em "Escolher vários" dá para juntar até ${HUNT_MAX}.`,
       'O mapa muda conforme o tipo do primeiro da hunt.',
       'Os selvagens vêm em ondas de 5.',
+      `O selvagem luta com o nível da área, mas chega na sua caixa com ${Math.round(NIVEL_NA_CAPTURA * 100)}% dele (Nv 89 vira ${nivelCapturado(89)}). Para ele ficar forte, é treinar.`,
       'Lendários não aparecem na caçada: só dá para pegar nas raides.',
       'Na Rota 1 e na Rota 29 eles são mansos; nas outras áreas atacam.',
       'Kanto e Johto têm áreas próprias, com os mesmos níveis.',
@@ -6319,7 +6322,7 @@ const DICAS = {
   ],
   chat: () => [
     ['Chat', [
-      '"Global" é a conversa da turma; "Batalha" é o diário do seu jogo.',
+      '"Global" é a conversa da turma; "Batalha" é o diário do seu jogo. Toque no nome de um Pokémon capturado para ver o nível e o IV.',
       'Toque no nome de alguém para ver o perfil e propor uma troca.',
       'Para mostrar um Pokémon seu, abra o card dele e toque em "Mostrar no chat". Toque no nome do Pokémon para ver.',
       'O ★ Sistema avisa ali shiny, lendários de raide, elos novos da Arena e vendas do Mercado. Toque no nome do Pokémon para ver o IV. Mensagens somem depois de 7 dias.',
@@ -6478,17 +6481,32 @@ let ultimaAba = 0;
 const REGISTRO_MAX = 100;
 const registro = [];
 
-const linhaDoRegistro = (texto) => Object.assign(document.createElement('div'), { textContent: texto });
+// com um Pokémon junto, o nome dele no texto vira um toque que abre o card (nível e IV ficam lá, não no diário)
+function linhaDoRegistro({ texto, pokemon }) {
+  const linha = document.createElement('div');
+  const nome = pokemon && ESPECIES[pokemon.id].nome;
+  const i = nome ? texto.indexOf(nome) : -1;
+  if (i < 0) {
+    linha.textContent = texto;
+    return linha;
+  }
+  const bicho = el('b', 'bicho');
+  bicho.textContent = `${pokemon.shiny ? '✨' : ''}${nome}`;
+  bicho.title = 'Ver o card';
+  bicho.onclick = () => verPokemon(pokemon, meuNome());
+  linha.append(texto.slice(0, i), bicho, texto.slice(i + nome.length));
+  return linha;
+}
 
-avisar = (texto) => {
-  registro.push(texto);
+avisar = (texto, pokemon) => {
+  registro.push({ texto, pokemon });
   if (registro.length > REGISTRO_MAX) registro.shift();
   const caixa = document.querySelector('#batalha-lista');
   if (!caixa) return;
   if (registro.length === 1) caixa.textContent = '';
   // quem rolou para ler o que passou não é puxado de volta
   const noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 40;
-  caixa.append(linhaDoRegistro(texto));
+  caixa.append(linhaDoRegistro({ texto, pokemon }));
   while (caixa.children.length > REGISTRO_MAX) caixa.firstChild.remove();
   if (noFim) caixa.scrollTop = caixa.scrollHeight;
 };
