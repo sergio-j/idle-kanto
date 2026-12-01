@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201121111">
+<meta name="versao" content="20261201121955">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -216,7 +216,8 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 .grade-raide button { display: flex; flex-direction: column; align-items: center; padding: 2px; font-size: 12px; }
 .grade-raide button.on { background: #c8f0b0; }
 #ficha .grade-raide img { width: 48px; height: 38px; object-fit: contain; }
-#ficha h4.divisa { margin-top: 14px; padding-top: 10px; border-top: 2px solid #78a8c8; }
+#ficha h3.titulo-raide { margin-top: 24px; }
+#ficha button.fechar-painel { margin-top: 14px; }
 #raide .caixa { width: min(420px, 100%); padding: 6px; }
 #raide canvas { width: 100%; aspect-ratio: 720 / 780; display: block; image-rendering: pixelated; border-radius: 6px; }
 #raide .linha { margin: 4px 0 0; }
@@ -5514,7 +5515,7 @@ const raideValida = (r) => !!r && inteiro(r.nivel, 1, 5) && inteiro(r.chefe, 1, 
 
 function lerRaides() {
   if (!podeSincronizar()) return Promise.resolve();
-  leituraDasRaides ??= lerDoBanco().finally(() => { leituraDasRaides = null; });
+  leituraDasRaides ??= lerRaidesDoBanco().finally(() => { leituraDasRaides = null; });
   return leituraDasRaides;
 }
 
@@ -5524,7 +5525,7 @@ async function relerRaides() {
   await lerRaides();
 }
 
-async function lerDoBanco() {
+async function lerRaidesDoBanco() {
   const inicio = Date.now();
   ultimaLeituraDasRaides = inicio;
   try {
@@ -5645,7 +5646,7 @@ function cancelarRaide(raide) {
 }
 
 function secaoDeRaideDoDono() {
-  const titulo = el('h4', 'divisa', '⚔ Raide');
+  const titulo = el('h3', 'titulo-raide', '🔥 Raide');
   const marcada = raides.find((r) => faseDaRaide(r) === 'espera');
   if (marcada) {
     const falta = Math.max(0, Math.ceil((marcada.comeca - Date.now()) / 60000));
@@ -6041,7 +6042,7 @@ function painelDeEventos() {
   );
 
   partes.push(el('h4', null, eventoAtivo() ? 'Trocar por outro' : 'Novo evento'), rotulo, controles,
-    botao('Ligar evento', ligarEvento, 'comprar lutar'), ...secaoDeRaideDoDono(), botao('Fechar', fecharFicha));
+    botao('Ligar evento', ligarEvento, 'comprar lutar'), ...secaoDeRaideDoDono(), botao('Fechar', fecharFicha, 'fechar-painel'));
   $('#ficha .caixa').replaceChildren(...partes);
   $('#ficha').classList.remove('hidden');
 }
