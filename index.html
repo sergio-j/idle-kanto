@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201074903">
+<meta name="versao" content="20261201080009">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -615,11 +615,10 @@ function cpm(nivel) {
   return PONTOS_CPM.at(-1)[1];
 }
 
-// shiny: IV de no mínimo 90% (41 de 45), +10% em todos os atributos e +50% de XP
-// normal: IV de no máximo 89% (40 de 45), sempre abaixo de qualquer shiny
+// shiny: IV de no mínimo 91% (41 de 45), +12% em todos os atributos e +50% de XP
+// normal: IV de 0 a 100%. Mesmo um 100% fica atrás de qualquer shiny da espécie, por causa dos +12%
 const SHINY_SOMA_MIN = 41;
-const NORMAL_SOMA_MAX = 40;
-const SHINY_BONUS = 1.1;
+const SHINY_BONUS = 1.12;
 const SHINY_XP = 1.5;
 const bonusDe = (p) => (p.shiny ? SHINY_BONUS : 1);
 
@@ -635,14 +634,13 @@ function melhorarShiny(p) {
   return p;
 }
 
-// aplica o piso do shiny ou o teto do normal em quem já existe (save antigo, mercado)
+// aplica o piso do shiny em quem já existe (save antigo, mercado)
 function ajustarIV(p) {
   if (p.shiny) return melhorarShiny(p);
-  if (p.a + p.d + p.s <= NORMAL_SOMA_MAX) return p;
-  p.ivAntes ??= [p.a, p.d, p.s]; // guarda o original, caso a regra mude
-  while (p.a + p.d + p.s > NORMAL_SOMA_MAX) {
-    const maior = ['a', 'd', 's'].sort((x, y) => p[y] - p[x])[0];
-    p[maior]--;
+  // o normal já teve teto de 89%: quem foi cortado naquela época recebe o IV original de volta
+  if (p.ivAntes) {
+    [p.a, p.d, p.s] = p.ivAntes;
+    delete p.ivAntes;
   }
   return p;
 }
@@ -728,11 +726,9 @@ const ativo = () => doUid(estado.ativo);
 
 function criar(id, nivel, shiny) {
   const p = { id, nivel, xp: 0, a: 0, d: 0, s: 0, shiny: !!shiny };
-  do { // normal acima do teto é sorteado de novo
-    p.a = sorteio(0, 15);
-    p.d = sorteio(0, 15);
-    p.s = sorteio(0, 15);
-  } while (!p.shiny && p.a + p.d + p.s > NORMAL_SOMA_MAX);
+  p.a = sorteio(0, 15);
+  p.d = sorteio(0, 15);
+  p.s = sorteio(0, 15);
   return melhorarShiny(p);
 }
 
@@ -1790,7 +1786,7 @@ function atualizarSave(salvo) {
   delete novo.soltarAbaixo;
   novo.caixa.forEach(ajustarIV); // guardados antes das regras de IV
   novo.caixa.forEach(zerarXpNoMaximo);
-  novo.limiteBom = Math.min(novo.limiteBom, 89);
+  novo.limiteBom = Math.min(novo.limiteBom, 100);
   if (!salvo.codex) novo.codex = codexDaCaixa(novo.caixa); // save antigo: conta quem está guardado
   if (salvo.shinyPegos === undefined) novo.shinyPegos = novo.caixa.filter((p) => p.shiny).length;
   novo.bolas = { ...estadoNovo().bolas, ...novo.bolas }; // bolas que não existiam no save
@@ -2642,7 +2638,7 @@ function painelFiltros() {
     opcao('Tipo', filtro.tipo, [['', 'todos'], ...tipos.map((t) => [t, t])], (v) => trocar('tipo', v)),
     campoNumero('Mostrar só IV abaixo de (%)', filtro.ivAbaixo, (v) => trocar('ivAbaixo', v)),
     opcao('Avisar ao vender IV a partir de', estado.limiteBom,
-      [[67, '67%'], [70, '70%'], [80, '80%'], [85, '85%'], [89, '89%']], (v) => { estado.limiteBom = Number(v); }),
+      [[67, '67%'], [70, '70%'], [80, '80%'], [85, '85%'], [89, '89%'], [93, '93%'], [100, '100%']], (v) => { estado.limiteBom = Number(v); }),
   );
   const brilho = el('label', 'marca', '<input type="checkbox"> Só shiny');
   brilho.querySelector('input').checked = filtro.shiny;
@@ -4805,9 +4801,9 @@ function escolherHunt(id) {
   if (!escolherVarios) $('#mapa').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-// limite da venda na hora da captura; acima de 90 não faz sentido, normal vai até 89
+// limite da venda na hora da captura; em 100 só sobram os normais perfeitos (e os shiny)
 function definirVendaAbaixo(valor) {
-  const v = Math.max(0, Math.min(90, Math.floor(Number(valor) || 0)));
+  const v = Math.max(0, Math.min(100, Math.floor(Number(valor) || 0)));
   const aplicar = () => { estado.vendaAbaixo = v; mudou(); };
   if (v > estado.limiteBom) {
     return perguntar(`<p class="alerta">⚠ Isso vende Pokémon bons (IV a partir de ${estado.limiteBom}%).</p>
