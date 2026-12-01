@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201180019">
+<meta name="versao" content="20261201184504">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -7206,13 +7206,15 @@ setInterval(desenharEvento, 1000);
 // voltando para o jogo, confere logo
 document.addEventListener('visibilitychange', () => { if (!document.hidden) ultimaLeituraDoEvento = 0; });
 
-// ---------- aviso de versão nova ----------
-// o site publicado leva a data da versão (posta pelo gerar-arquivo.ps1) e um versao.txt ao lado
+// ---------- atualização obrigatória ----------
+// o site publicado leva a data da versão (posta pelo gerar-arquivo.ps1) e um versao.txt ao lado.
+// Achou uma versão nova: avisa e, se ninguém tocar em 30 s, atualiza sozinho (o progresso é guardado antes).
 const MINHA_VERSAO = Number(document.querySelector('meta[name=versao]')?.content) || 0;
-let avisoAdiadoAte = 0;
+let esperaDaAtualizacao = 30; // segundos
+let atualizando = false;
 
 async function conferirVersao() {
-  if (!MINHA_VERSAO || Date.now() < avisoAdiadoAte) return;
+  if (!MINHA_VERSAO || document.querySelector('#versao')) return;
   try {
     const resposta = await fetch(`versao.txt?t=${Date.now()}`, { cache: 'no-store' });
     const nova = resposta.ok ? Number((await resposta.text()).trim()) : 0;
@@ -7223,29 +7225,43 @@ async function conferirVersao() {
   }
 }
 
+async function atualizarAgora(nova, faixa) {
+  if (atualizando) return;
+  atualizando = true;
+  faixa.firstChild.textContent = '🔄 Salvando e atualizando…';
+  faixa.querySelector('button')?.remove();
+  try {
+    if (jogoIniciado && !jogoPausado) {
+      salvar();
+      // sem internet não fica esperando: o save do aparelho já foi
+      if (COM_LOGIN) await Promise.race([enviarSave(), new Promise((pronto) => setTimeout(pronto, 6000))]);
+    }
+  } catch {
+    // atualiza do mesmo jeito: o save do aparelho está feito
+  }
+  // o endereço com a versão evita que o navegador abra a cópia antiga que guardou
+  location.replace(`${location.pathname}?v=${nova}`);
+}
+
 function avisarVersaoNova(nova) {
-  if (document.querySelector('#versao')) return;
-  const faixa = el('div', 'caixa', '<span>🔄 Nova versão do jogo disponível!</span>');
+  const faixa = el('div', 'caixa', '<span></span>');
   faixa.id = 'versao';
-  faixa.append(
-    botao('Atualizar', async () => {
-      faixa.firstChild.textContent = 'Salvando…';
-      if (jogoIniciado && !jogoPausado) {
-        salvar();
-        if (COM_LOGIN) await enviarSave();
-      }
-      // o endereço com a versão evita que o navegador abra a cópia antiga que guardou
-      location.replace(`${location.pathname}?v=${nova}`);
-    }, 'comprar'),
-    botao('Depois', () => {
-      avisoAdiadoAte = Date.now() + 30 * 60000; // lembra de novo em meia hora
-      faixa.remove();
-    }),
-  );
+  faixa.append(botao('Atualizar agora', () => atualizarAgora(nova, faixa), 'comprar'));
+  const fim = Date.now() + esperaDaAtualizacao * 1000;
+  const contar = () => {
+    const resta = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+    if (!atualizando) faixa.firstChild.textContent = `🔄 Atualização obrigatória! O jogo atualiza sozinho em ${resta}s`;
+    if (resta <= 0) {
+      clearInterval(relogioDaAtualizacao);
+      atualizarAgora(nova, faixa);
+    }
+  };
+  const relogioDaAtualizacao = setInterval(contar, 250);
+  contar();
   document.body.append(faixa);
 }
 
-setInterval(conferirVersao, 3 * 60000);
+setInterval(conferirVersao, 60000);
 // quem deixa o jogo aberto no celular fica sabendo assim que volta para ele
 document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirVersao(); });
 conferirVersao();
