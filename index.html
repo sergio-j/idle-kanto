@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201184504">
+<meta name="versao" content="20261201185032">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -1900,7 +1900,9 @@ function resolverCaptura({ s, bola: tipo }) {
     return escrever(`Capturou ${nome} e vendeu por ₽${preco(p)}${premioDoce}`, paraOCard);
   }
   guardar(p);
-  escrever(`Capturou ${nome}${novo ? ' (novo!)' : ''}${premioDoce}`, paraOCard);
+  // com vaga no time, o capturado entra direto nele; só vai ficar na caixa quando os 6 lugares já estiverem ocupados
+  const entrouNoTime = porNoTime(p.uid);
+  escrever(`Capturou ${nome}${novo ? ' (novo!)' : ''}${entrouNoTime ? ' · entrou no time' : ''}${premioDoce}`, paraOCard);
 }
 
 // resolve de uma vez as bolas no ar e quem está esperando a sua
@@ -6279,6 +6281,7 @@ const DICAS = {
     ]],
     ['Time', [
       `Até ${TIME_MAX}. Só quem está em campo ganha XP na caçada; o nível vai até ${NIVEL_MAX}.`,
+      'Quem você captura entra direto no time enquanto houver vaga (até 6); depois, vai para a caixa.',
       'Quem está no banco recupera HP aos poucos. Quem desmaia volta em 30 segundos.',
       'Se não sobrar ninguém de pé, o time descansa 10 segundos e volta cheio.',
       'Quem está no time não pode ser vendido, anunciado nem trocado.',
