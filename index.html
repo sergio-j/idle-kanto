@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201185032">
+<meta name="versao" content="20261201192446">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -2454,7 +2454,8 @@ tela.addEventListener('pointerdown', (ev) => {
 });
 </script>
 <script>
-// Animações dos golpes: um disparo na cor do tipo e, para o ataque em área, um desenho por tipo.
+// Animações dos golpes: no golpe comum, um pontinho que voa e uma onda pequena no alvo; no ataque em área,
+// uma onda grande com a cor e o jeito de cada tipo. Só ondas e aura, sem desenhos no meio.
 // Só desenha; quem decide o dano é o motor.js.
 const COR_TIPO = {
   normal: '#f0ead8', fire: '#ff6818', water: '#2888ff', grass: '#38b030', electric: '#ffe018',
@@ -2482,56 +2483,102 @@ function anel(x, y, raio, cor, largura, alfa = 1) {
   ctx.stroke();
 }
 
-// linha quebrada, tremendo a cada quadro
-function raioEletrico(x1, y1, x2, y2, largura) {
-  const comprimento = Math.hypot(x2 - x1, y2 - y1) || 1;
+const rgba = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a))})`;
+};
+
+// anel de aura: o miolo some e a borda fica forte, como uma névoa que se espalha
+function aura(x, y, r, espessura, cor, alfa, corBorda = cor) {
+  if (r <= 2 || alfa <= 0) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, ACHATADO);
+  const fora = r + 6;
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, fora);
+  g.addColorStop(0, rgba(cor, 0));
+  g.addColorStop(Math.max(0, (r - espessura) / fora), rgba(cor, 0));
+  g.addColorStop(r / fora, rgba(corBorda, alfa));
+  g.addColorStop(1, rgba(corBorda, 0));
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  for (let i = 1; i < 5; i++) {
-    const k = i / 5;
-    const treme = (i % 2 ? 1 : -1) * (6 + Math.random() * 8);
-    ctx.lineTo(
-      x1 + (x2 - x1) * k - ((y2 - y1) / comprimento) * treme,
-      y1 + (y2 - y1) * k + ((x2 - x1) / comprimento) * treme,
-    );
+  ctx.arc(0, 0, fora, 0, VOLTA);
+  ctx.fill();
+  ctx.restore();
+}
+
+// uma segunda onda vem atrás da primeira: k vai de 0 a 1 a partir do atraso
+const segundaOnda = (q, atraso = 0) => (q - atraso) / (1 - atraso);
+
+function anelTracejado(x, y, r, cor, largura, tracos, giro, alfa) {
+  if (r <= 1 || alfa <= 0) return;
+  ctx.save();
+  ctx.setLineDash(tracos);
+  ctx.lineDashOffset = -giro;
+  anel(x, y, r, cor, largura, alfa);
+  ctx.restore();
+}
+
+// anel que treme, para o elétrico
+function anelEletrico(x, y, r, largura, cor, alfa) {
+  if (r <= 1 || alfa <= 0) return;
+  ctx.globalAlpha = Math.max(0, alfa);
+  ctx.beginPath();
+  const n = 40;
+  for (let i = 0; i <= n; i++) {
+    const a = (i * VOLTA) / n;
+    const rr = r + (i % 2 ? 1 : -1) * (2 + Math.random() * 5);
+    const px = x + Math.cos(a) * rr;
+    const py = y + Math.sin(a) * rr * ACHATADO;
+    if (i) ctx.lineTo(px, py);
+    else ctx.moveTo(px, py);
   }
-  ctx.lineTo(x2, y2);
-  ctx.lineWidth = largura + 4;
-  ctx.strokeStyle = '#806000';
-  ctx.stroke();
+  ctx.closePath();
+  ctx.lineJoin = 'round';
   ctx.lineWidth = largura;
-  ctx.strokeStyle = '#fff060';
+  ctx.strokeStyle = cor;
   ctx.stroke();
 }
 
-// golpe comum: voa de quem ataca até o alvo e estoura
-function desenharTiro(de, ate, tipo, t) {
-  const cor = COR_TIPO[tipo];
-  if (t < 0.25) {
-    const k = t / 0.25;
-    const em = (q) => [de.x + (ate.x - de.x) * q, de.y + (ate.y - de.y) * q];
-    if (tipo === 'electric') return raioEletrico(de.x, de.y, ...em(k), 5);
-    for (let i = 5; i > 0; i--) disco(...em(Math.max(0, k - i * 0.1)), 14 - i * 2, cor, 1 - i / 6);
-    disco(...em(k), 16, '#303030', 0.8);
-    disco(...em(k), 13, cor);
-    disco(...em(k), 6, '#ffffff');
-    return;
+// anel que ondula, para o fantasma
+function anelOndulado(x, y, r, cor, largura, q, alfa) {
+  if (r <= 1 || alfa <= 0) return;
+  ctx.globalAlpha = Math.max(0, alfa);
+  ctx.beginPath();
+  const n = 60;
+  for (let i = 0; i <= n; i++) {
+    const a = (i * VOLTA) / n;
+    const rr = r * (1 + 0.05 * Math.sin(a * 6 + q * 14));
+    const px = x + Math.cos(a) * rr;
+    const py = y + Math.sin(a) * rr * ACHATADO;
+    if (i) ctx.lineTo(px, py);
+    else ctx.moveTo(px, py);
   }
-  const q = (t - 0.25) / 0.2;
-  disco(ate.x, ate.y, 14 + q * 20, '#ffffff', 0.85 * (1 - q));
-  anel(ate.x, ate.y, 16 + q * 24, cor, 6, 1 - q);
-  ctx.globalAlpha = Math.max(0, 1 - q * q);
-  for (let i = 0; i < 8; i++) {
-    const a = (i * VOLTA) / 8;
-    const x = ate.x + Math.cos(a) * (14 + q * 28);
-    const y = ate.y + Math.sin(a) * (14 + q * 28);
-    bloco('#303030', x - 6, y - 6, 12, 12);
-    bloco(cor, x - 4, y - 4, 8, 8);
-  }
+  ctx.closePath();
+  ctx.lineWidth = largura;
+  ctx.strokeStyle = cor;
+  ctx.stroke();
 }
 
-// cada um recebe o centro (x, y), o alcance R, o progresso q (0 a 1) e a cor do tipo
+function ondaDeTerra(escura, clara, poeira) {
+  return (x, y, R, q) => {
+    aura(x, y, R * q, R * 0.32, poeira, 0.55 * (1 - q), poeira);
+    anel(x, y, R * q, escura, 20, 0.85 * (1 - q));
+    anel(x, y, R * q, clara, 9, 1 - q);
+    const k = segundaOnda(q, 0.2);
+    if (k > 0) anel(x, y, R * k * 0.85, clara, 5, 0.8 * (1 - k));
+  };
+}
+
+// cada um recebe o centro (x, y), o alcance R e o progresso q (0 a 1)
 const EM_AREA = {
+  normal(x, y, R, q) {
+    aura(x, y, R * q, R * 0.28, '#ffffff', 0.75 * (1 - q));
+    anel(x, y, R * q, '#c8c0a8', 16, 0.55 * (1 - q));
+    anel(x, y, R * q, '#ffffff', 8, 1 - q);
+    disco(x, y, 26 * (1 - q * 2), '#ffffff', 0.9);
+  },
   fire(x, y, R, q) {
     for (let i = 0; i < 18; i++) {
       const a = (i * VOLTA) / 18;
@@ -2563,108 +2610,65 @@ const EM_AREA = {
     }
   },
   electric(x, y, R, q) {
-    ctx.globalAlpha = 1 - q * q;
-    const d = R * Math.min(1, q * 2);
-    for (let i = 0; i < 8; i++) {
-      const a = (i * VOLTA) / 8 + Math.floor(q * 8) * 0.4;
-      raioEletrico(x, y, x + Math.cos(a) * d, y + Math.sin(a) * d * ACHATADO, 4);
-    }
+    anelEletrico(x, y, R * q, 10, '#e0b800', 1 - q);
+    anelEletrico(x, y, R * q, 5, '#fff8b0', 1 - q);
+    const k = segundaOnda(q, 0.22);
+    if (k > 0) anelEletrico(x, y, R * k * 0.8, 5, '#ffe018', 0.9 * (1 - k));
+    disco(x, y, 20 * (1 - q), '#fffbe0', 0.9 * (1 - q));
   },
   grass(x, y, R, q) {
-    for (let i = 0; i < 22; i++) {
-      const a = (i * VOLTA) / 22 + q * 5;
-      const d = R * q * (0.55 + (i % 3) * 0.22);
-      ctx.save();
-      ctx.globalAlpha = 1 - q * q;
-      ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d * ACHATADO);
-      ctx.rotate(a * 3);
-      ctx.fillStyle = i % 2 ? '#38a028' : '#80d840';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 11, 5, 0, 0, VOLTA);
-      ctx.fill();
-      bloco('#206018', -10, -1, 20, 2);
-      ctx.restore();
-    }
+    aura(x, y, R * q, R * 0.32, '#80d840', 0.5 * (1 - q), '#a8f060');
+    anel(x, y, R * q, '#206018', 14, 0.7 * (1 - q));
+    anel(x, y, R * q, '#58c038', 8, 1 - q);
+    anelTracejado(x, y, R * q * 0.8, '#e0ffc0', 4, [22, 12], q * 110, 0.85 * (1 - q));
   },
   ice(x, y, R, q) {
-    anel(x, y, R * q, '#e0ffff', 6, 1 - q);
-    for (let i = 0; i < 20; i++) {
-      const a = (i * VOLTA) / 20;
-      const d = R * q * (i % 2 ? 1 : 0.65);
-      const cx = x + Math.cos(a) * d;
-      const cy = y + Math.sin(a) * d * ACHATADO;
-      ctx.globalAlpha = 1 - q * q;
-      bloco('#2878a8', cx - 3, cy - 11, 7, 23);
-      bloco('#2878a8', cx - 11, cy - 3, 23, 7);
-      bloco('#d0f8ff', cx - 1, cy - 9, 3, 19);
-      bloco('#d0f8ff', cx - 9, cy - 1, 19, 3);
-    }
+    aura(x, y, R * q, R * 0.34, '#80e8ff', 0.6 * (1 - q), '#c8f8ff');
+    anel(x, y, R * q, '#e0ffff', 8, 1 - q);
+    anelTracejado(x, y, R * q * 0.78, '#ffffff', 4, [9, 9], q * 90, 0.9 * (1 - q));
   },
-  ground(x, y, R, q) {
-    anel(x, y, R * q, '#805820', 18, 0.8 * (1 - q));
-    for (let i = 0; i < 20; i++) {
-      const a = (i * VOLTA) / 20 + i;
-      const d = R * (0.3 + ((i * 7) % 10) / 14);
-      const k = Math.max(0, Math.min(1, q * 1.8 - d / R / 1.5));
-      if (!k) continue;
-      const cx = x + Math.cos(a) * d;
-      const cy = y + Math.sin(a) * d * ACHATADO - Math.sin(k * Math.PI) * 34;
-      ctx.globalAlpha = Math.max(0, 1 - q * q * q);
-      bloco('#503818', cx - 9, cy - 8, 18, 15);
-      bloco('#b08848', cx - 7, cy - 6, 12, 10);
+  fighting(x, y, R, q) {
+    anel(x, y, R * q, '#702010', 22, 0.7 * (1 - q));
+    anel(x, y, R * q, '#e04828', 14, 1 - q);
+    const k = segundaOnda(q, 0.16);
+    if (k > 0) {
+      anel(x, y, R * k, '#702010', 14, 0.6 * (1 - k));
+      anel(x, y, R * k, '#ffa070', 8, 1 - k);
     }
+    disco(x, y, 22 * (1 - q * 2), '#fff0e0', 0.9);
   },
+  poison(x, y, R, q) {
+    aura(x, y, R * q, R * 0.5, '#7a20a8', 0.7 * (1 - q), '#9830c8');
+    const k = segundaOnda(q, 0.2);
+    if (k > 0) aura(x, y, R * k * 0.85, R * 0.34, '#501868', 0.55 * (1 - k), '#7a20a8');
+    anel(x, y, R * q, '#e0a0f8', 4, 0.85 * (1 - q));
+  },
+  ground: ondaDeTerra('#5a3a10', '#c89c58', '#b89860'),
+  rock: ondaDeTerra('#484840', '#a89878', '#908870'),
   psychic(x, y, R, q) {
     for (let i = 0; i < 5; i++) {
       const k = q * 1.6 - i * 0.15;
       if (k > 0 && k <= 1) anel(x, y, R * k, i % 2 ? '#ffb0e0' : '#e02888', 7, 1 - k);
     }
   },
-  poison(x, y, R, q) {
-    for (let i = 0; i < 26; i++) {
-      const a = i * 2.4;
-      const d = R * Math.sqrt((i + 1) / 26) * Math.min(1, q * 1.7);
-      const cx = x + Math.cos(a) * d;
-      const cy = y + Math.sin(a) * d * ACHATADO - q * 12 * ((i % 3) + 1);
-      const r = 5 + (i % 4) * 2.5;
-      disco(cx, cy, r + 2, '#501868', 1 - q * q);
-      disco(cx, cy, r, '#b850e0', 1 - q * q);
-      disco(cx - r / 3, cy - r / 3, r / 3, '#f0c0ff', 1 - q * q);
-    }
-  },
-  // sombras que fecham em garras, com um anel escuro
+  // aura escura que se espalha
   dark(x, y, R, q) {
-    anel(x, y, R * q, '#181018', 22, 0.75 * (1 - q));
-    anel(x, y, R * q * 0.72, '#b02858', 6, 1 - q);
-    for (let i = 0; i < 10; i++) {
-      const a = (i * VOLTA) / 10 - q * 2;
-      const d = R * q * (i % 2 ? 0.95 : 0.6);
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - q * q);
-      ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d * ACHATADO);
-      ctx.rotate(a + 0.9);
-      for (const [dy, cor] of [[-9, '#302030'], [0, '#584858'], [9, '#302030']]) bloco(cor, -17, dy - 3, 34, 6);
-      bloco('#e04878', 9, -3, 8, 6);
-      ctx.restore();
+    for (const [atraso, esp, alfa] of [[0, 0.5, 0.9], [0.2, 0.34, 0.65]]) {
+      const k = segundaOnda(q, atraso);
+      if (k > 0) aura(x, y, R * k, R * esp, '#1a0c24', alfa * (1 - k * k), '#08040c');
     }
+    anel(x, y, R * q, '#7a4a9a', 3, 0.55 * (1 - q));
   },
   ghost(x, y, R, q) {
-    for (let i = 0; i < 9; i++) {
-      for (let r = 3; r >= 0; r--) {
-        const a = (i * VOLTA) / 9 + (q - r * 0.05) * 4;
-        const d = R * Math.max(0, q - r * 0.05);
-        disco(x + Math.cos(a) * d, y + Math.sin(a) * d * ACHATADO, 13 - r * 2, r ? '#8060d0' : '#281848', (1 - q * q) * (1 - r / 4));
-      }
-    }
+    aura(x, y, R * q, R * 0.4, '#6848b8', 0.55 * (1 - q), '#8060d0');
+    anelOndulado(x, y, R * q, '#281848', 16, q, 0.6 * (1 - q));
+    anelOndulado(x, y, R * q, '#c8b8ff', 5, q, 1 - q);
   },
   dragon(x, y, R, q) {
-    for (let braco = 0; braco < 3; braco++) {
-      for (let i = 0; i < 16; i++) {
-        const k = (i / 16) * Math.min(1, q * 1.5);
-        const a = (braco * VOLTA) / 3 + k * 4 + q * 5;
-        disco(x + Math.cos(a) * R * k, y + Math.sin(a) * R * k * ACHATADO, 4 + k * 8, i % 2 ? '#a838f0' : '#3868ff', 1 - q * q);
-      }
-    }
+    anel(x, y, R * q, '#3868ff', 12, 1 - q);
+    const k = segundaOnda(q, 0.18);
+    if (k > 0) anel(x, y, R * k, '#a838f0', 12, 1 - k);
+    anelTracejado(x, y, R * q * 0.84, '#ffffff', 4, [16, 14], q * 140, 0.85 * (1 - q));
   },
   flying(x, y, R, q) {
     for (let i = 0; i < 12; i++) {
@@ -2682,34 +2686,21 @@ const EM_AREA = {
     }
   },
   bug(x, y, R, q) {
-    for (let i = 0; i < 40; i++) {
-      const a = i * 2.4 + q * 3;
-      const d = R * q * (0.35 + ((i * 11) % 10) / 14);
-      const treme = Math.sin(q * 40 + i) * 7;
-      const cx = x + Math.cos(a) * d + treme;
-      const cy = y + Math.sin(a) * d * ACHATADO - treme;
-      ctx.globalAlpha = 1 - q * q;
-      bloco('#304000', cx - 4, cy - 4, 9, 9);
-      bloco('#c0e820', cx - 2, cy - 2, 5, 5);
-    }
+    aura(x, y, R * q, R * 0.3, '#98c010', 0.5 * (1 - q), '#c0e820');
+    anel(x, y, R * q, '#506000', 12, 0.7 * (1 - q));
+    anel(x, y, R * q, '#c0e820', 6, 1 - q);
+    const k = segundaOnda(q, 0.2);
+    if (k > 0) anel(x, y, R * k * 0.82, '#e0f870', 5, 0.85 * (1 - k));
   },
-  // normal, lutador e aço: onda de choque com estrelas
-  choque(x, y, R, q, cor) {
-    anel(x, y, R * q, '#303030', 20, 0.6 * (1 - q));
-    anel(x, y, R * q, cor, 13, 1 - q);
-    anel(x, y, R * q * 0.7, '#ffffff', 6, 1 - q);
-    for (let i = 0; i < 8; i++) {
-      const a = (i * VOLTA) / 8;
-      const cx = x + Math.cos(a) * R * q;
-      const cy = y + Math.sin(a) * R * q * ACHATADO;
-      ctx.globalAlpha = 1 - q * q;
-      bloco(cor, cx - 12, cy - 3, 25, 7);
-      bloco(cor, cx - 3, cy - 12, 7, 25);
-      bloco('#ffffff', cx - 4, cy - 4, 9, 9);
-    }
+  steel(x, y, R, q) {
+    aura(x, y, R * q, R * 0.22, '#b0bcd0', 0.6 * (1 - q));
+    anel(x, y, R * q, '#506070', 18, 0.7 * (1 - q));
+    anel(x, y, R * q, '#c8d4e8', 11, 1 - q);
+    anel(x, y, R * q, '#ffffff', 3, 1 - q);
+    const k = segundaOnda(q, 0.2);
+    if (k > 0) anel(x, y, R * k * 0.8, '#e8f0ff', 4, 0.8 * (1 - k));
   },
 };
-EM_AREA.rock = EM_AREA.ground;
 
 function desenharArea(centro, tipo, q) {
   const R = ALCANCE_AREA * CASA;
@@ -2721,7 +2712,39 @@ function desenharArea(centro, tipo, q) {
   ctx.beginPath();
   ctx.ellipse(centro.x, centro.y, aberto, aberto * ACHATADO, 0, 0, VOLTA);
   ctx.fill();
-  (EM_AREA[tipo] ?? EM_AREA.choque)(centro.x, centro.y, R, q, cor);
+  (EM_AREA[tipo] ?? EM_AREA.normal)(centro.x, centro.y, R, q, cor);
+}
+
+// ---------- golpe comum ----------
+// um pontinho macio voa até o alvo e lá abre a mesma onda do ataque em área, só que pequena
+const ESCALA_DA_ONDA = 0.4;
+const COR_DO_PONTO = { dark: '#3a2050', normal: '#ffffff' };
+
+function pontoMacio(x, y, cor, raio, alfa = 1) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, raio);
+  g.addColorStop(0, rgba('#ffffff', 0.95 * alfa));
+  g.addColorStop(0.35, rgba(cor, 0.95 * alfa));
+  g.addColorStop(1, rgba(cor, 0));
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, raio, 0, VOLTA);
+  ctx.fill();
+}
+
+function desenharTiro(de, ate, tipo, t) {
+  if (t < 0.25) {
+    const k = t / 0.25;
+    const cor = COR_DO_PONTO[tipo] ?? COR_TIPO[tipo];
+    const em = (q) => [de.x + (ate.x - de.x) * q, de.y + (ate.y - de.y) * q];
+    for (let i = 3; i > 0; i--) pontoMacio(...em(Math.max(0, k - i * 0.07)), cor, 15 - i * 2.5, 0.5);
+    pontoMacio(...em(k), cor, 17);
+    return;
+  }
+  const q = (t - 0.25) / 0.2;
+  ctx.translate(ate.x, ate.y);
+  ctx.scale(ESCALA_DA_ONDA, ESCALA_DA_ONDA);
+  (EM_AREA[tipo] ?? EM_AREA.normal)(0, 0, ALCANCE_AREA * CASA, q, COR_TIPO[tipo]);
 }
 
 // px e py convertem casas do mapa para a tela
