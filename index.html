@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201012850">
+<meta name="versao" content="20261201063031">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -185,6 +185,11 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 #evento img { width: 28px; height: 28px; image-rendering: pixelated; }
 #evento .tempo { padding: 2px 8px; background: #7040a0; color: #fff; border-radius: 20px; }
 
+/* tempo fora e falha ao salvar */
+#calculo { z-index: 15; }
+#calculo .codex-barra i { width: 0; background: #48a8f0; }
+#semsalvar { padding: 5px 8px; text-align: center; font-weight: 700; background: #f8b0a0; border: 3px solid #c03020; border-radius: 8px; }
+
 /* ranking */
 .posto { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; border: 3px solid #404850; border-radius: 6px; }
 .posto span { margin-right: auto; overflow-wrap: anywhere; }
@@ -209,6 +214,7 @@ input, select, textarea { font-size: 16px !important; }
 
 <main>
   <section id="jogo">
+    <div id="semsalvar" class="hidden">⚠ Não estou conseguindo salvar na conta. Confira a internet.</div>
     <div id="evento" class="hidden"></div>
     <canvas id="mapa" width="720" height="480"></canvas>
     <div id="time"></div>
@@ -244,6 +250,7 @@ input, select, textarea { font-size: 16px !important; }
 </div>
 <div id="ficha" class="modal hidden"><div class="caixa"></div></div>
 <div id="aviso" class="modal hidden"><div class="caixa"></div></div>
+<div id="calculo" class="modal hidden"><div class="caixa"><p></p><div class="codex-barra"><i></i></div></div></div>
 <div id="arena" class="modal hidden"><div class="caixa"><canvas width="720" height="480"></canvas><p></p><div class="linha"></div></div></div>
 
 <script>
@@ -717,8 +724,12 @@ function criar(id, nivel, shiny) {
   return melhorarShiny(p);
 }
 
+// no nível máximo não há para onde subir: o XP não fica acumulando
+const zerarXpNoMaximo = (p) => { if (p.nivel >= NIVEL_MAX) p.xp = 0; };
+
 function guardar(p) {
   ajustarIV(p); // vale também para o que chega do mercado
+  zerarXpNoMaximo(p);
   p.uid = estado.proximo++;
   estado.caixa.push(p);
   estado.capturados[p.id] = true;
@@ -826,7 +837,10 @@ function moverNoTime(uid, passos) {
 function tirarDoTime(uid) {
   if (estado.time.length <= 1) return;
   estado.time = estado.time.filter((x) => x !== uid);
-  if (estado.ativo === uid) estado.ativo = estado.time[0];
+  if (estado.ativo === uid) {
+    estado.ativo = estado.time.find((x) => !desmaiado(x)) ?? estado.time[0];
+    if (mundo) mundo.t = 0;
+  }
   sujo = true;
 }
 
@@ -848,27 +862,26 @@ function usar(uid) {
 
 // quem está no banco se recupera aos poucos
 function cuidarDoBanco(dt) {
+  // desmaiado se recupera mesmo que tenha saído do time
+  for (const uid of Object.keys(mundo.fora)) {
+    if ((mundo.fora[uid] -= dt) > 0) continue;
+    delete mundo.fora[uid];
+    delete mundo.vidas[uid]; // volta cheio
+  }
   for (const uid of estado.time) {
+    if (uid === estado.ativo || desmaiado(uid)) continue;
     const p = doUid(uid);
-    if (mundo.fora[uid] > 0) {
-      mundo.fora[uid] -= dt;
-      if (mundo.fora[uid] <= 0) {
-        delete mundo.fora[uid];
-        mundo.vidas[uid] = atributos(p).hp;
-      }
-    } else if (uid !== estado.ativo) {
-      mundo.vidas[uid] = Math.min(atributos(p).hp, vidaDe(p) + atributos(p).hp * 0.03 * dt);
-    }
+    mundo.vidas[uid] = Math.min(atributos(p).hp, vidaDe(p) + atributos(p).hp * 0.03 * dt);
   }
 }
 
 function desmaiar(p) {
   mundo.vidas[p.uid] = 0;
+  mundo.fora[p.uid] = 30; // trocar na mão e voltar não cura
   const proximo = estado.trocaAuto
     && estado.time.map(doUid).filter((x) => x.uid !== p.uid && !desmaiado(x.uid) && vidaDe(x) > 0)
       .sort((a, b) => vidaDe(b) / atributos(b).hp - vidaDe(a) / atributos(a).hp)[0];
   if (proximo) {
-    mundo.fora[p.uid] = 30;
     estado.ativo = proximo.uid; // continua a mesma luta
     mundo.t = 0;
     sujo = true;
@@ -907,6 +920,7 @@ const docesDe = (id) => estado.doces[familia(id)] ?? 0;
 function ganharDoces(id, qtd) {
   const f = familia(id);
   estado.doces[f] = (estado.doces[f] ?? 0) + qtd;
+  sujo = true;
 }
 
 function evoluir(uid, nova) {
@@ -1080,11 +1094,16 @@ function dispensarOnda() {
 }
 
 function definirHunt(ids) {
-  const tema = mundo?.tema;
   estado.hunt = ids;
   arrumarHunt();
-  if (!mundo || temaDaHunt() !== tema) return entrarNaRota();
-  dispensarOnda();
+  if (!mundo) return entrarNaRota();
+  if (temaDaHunt() === mundo.tema) return dispensarOnda();
+  // outro mapa: quem já tinha caído é capturado antes de sair, e o time chega como estava
+  fecharCapturas();
+  const { vidas, fora, descanso } = mundo;
+  entrarNaRota();
+  Object.assign(mundo, { vidas, fora, descanso });
+  if (descanso > 0) dispensarOnda();
 }
 
 // ---------- mundo ----------
@@ -1470,6 +1489,7 @@ function ganharXp(p, xp) {
     if (p.nivel > estado.nivelRecorde) subirRecorde(p.nivel);
     sujo = true;
   }
+  zerarXpNoMaximo(p);
 }
 
 function escolherBola(rara, shiny) {
@@ -1586,6 +1606,12 @@ function resolverCaptura({ s, bola: tipo }) {
   escrever(`Capturou ${resumo} com ${bola.nome}${novo ? ' (novo!)' : ''}${premioDoce}`);
 }
 
+// resolve de uma vez as bolas no ar e quem está esperando a sua
+function fecharCapturas() {
+  for (const s of mundo.fila.splice(0)) arremessar(s);
+  for (const c of mundo.capturas.splice(0)) resolverCaptura(c);
+}
+
 // uma bola logo atrás da outra, sem esperar a anterior terminar
 function cuidarDosCaidos(dt) {
   for (const c of mundo.capturas) c.t += dt;
@@ -1689,8 +1715,19 @@ function passo(dt) {
     }
     return;
   }
-  // desmaiou com a troca desligada e foi trocado na mão, por exemplo
-  if (vidaDe(p) <= 0 && !desmaiado(p.uid)) mundo.vidas[p.uid] = atributos(p).hp;
+  // desmaiado não luta (pode ter entrado por uma mudança no time): vem outro de pé, ou o time descansa
+  if (desmaiado(p.uid)) {
+    const outro = estado.time.find((uid) => !desmaiado(uid));
+    if (outro) {
+      estado.ativo = outro;
+      mundo.t = 0;
+      sujo = true;
+    } else {
+      mundo.descanso = 10;
+      dispensarOnda();
+    }
+    return;
+  }
 
   usarPocaoAutomatica(p, dt);
   moverSelvagens(dt);
@@ -1740,6 +1777,7 @@ function atualizarSave(salvo) {
   delete novo.autoVender;
   delete novo.soltarAbaixo;
   novo.caixa.forEach(ajustarIV); // guardados antes das regras de IV
+  novo.caixa.forEach(zerarXpNoMaximo);
   novo.limiteBom = Math.min(novo.limiteBom, 89);
   if (!salvo.codex) novo.codex = codexDaCaixa(novo.caixa); // save antigo: conta quem está guardado
   if (salvo.shinyPegos === undefined) novo.shinyPegos = novo.caixa.filter((p) => p.shiny).length;
@@ -2801,6 +2839,23 @@ function acoesDoLugar(uid) {
   ];
 }
 
+// o jogo continua com a ficha aberta: se algo do que ela mostra mudar, ela é refeita
+let fichaViva = null; // { uid, marca, no }
+const marcaDaFicha = (p) => [p.id, p.nivel, docesDe(p.id), estado.ativo === p.uid, !!desmaiado(p.uid),
+  estado.time.indexOf(p.uid), estado.time.length].join();
+
+function atualizarFicha() {
+  // a mesma janela serve para perfil e troca: só mexe se ainda for esta ficha na tela
+  if (!fichaViva?.no.isConnected || $('#ficha').classList.contains('hidden')) return;
+  const p = doUid(fichaViva.uid);
+  if (!p) return fecharFicha(); // saiu da caixa com a ficha aberta
+  if (marcaDaFicha(p) === fichaViva.marca) return;
+  const caixa = $('#ficha .caixa');
+  const rolagem = caixa.scrollTop;
+  abrirFicha(p.uid);
+  caixa.scrollTop = rolagem;
+}
+
 function abrirFicha(uid) {
   const p = doUid(uid);
   if (!p) return;
@@ -2850,6 +2905,7 @@ function abrirFicha(uid) {
   ficha.append(evolucoes, acoes);
   if (noTime(uid)) ficha.append(el('p', null, 'Quem está no time não pode ser vendido nem anunciado.'));
   $('#ficha').classList.remove('hidden');
+  fichaViva = { uid, marca: marcaDaFicha(p), no: ficha.querySelector('h3') };
 }
 </script>
 <script>
@@ -2870,7 +2926,9 @@ let usuario = null; // quem está logado
 let jogoPausado = false; // aberto em outro aparelho
 let sessaoAtual = '';
 let ultimoEnviado = '';
-let enviando = false;
+let envioAgora = Promise.resolve(false);
+let proximoEnvio = null;
+let falhasSeguidas = 0;
 
 // acrescenta o crachá de quem está logado ao endereço do banco
 async function comToken(url) {
@@ -2880,7 +2938,7 @@ async function comToken(url) {
 
 async function naMinhaPasta(caminho, metodo = 'GET', corpo) {
   const resposta = await fetch(await comToken(`${BANCO}/usuarios/${usuario.uid}/${caminho}.json`),
-    { method: metodo, cache: 'no-store', body: corpo && JSON.stringify(corpo) });
+    { method: metodo, cache: 'no-store', body: corpo && JSON.stringify(corpo), signal: AbortSignal.timeout?.(20000) });
   if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : `banco respondeu ${resposta.status}`);
   return resposta.json();
 }
@@ -2957,26 +3015,56 @@ async function abrirConta() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) enviarSave(); });
 }
 
-async function enviarSave() {
-  if (!usuario || !sessaoAtual || jogoPausado || enviando) return;
-  const dados = JSON.stringify(estado);
-  if (dados === ultimoEnviado) return;
-  enviando = true;
+// um envio de cada vez; quem pede durante um envio espera o seguinte, já com o estado novo
+function enviarSave() {
+  proximoEnvio ??= envioAgora.then(() => {
+    envioAgora = proximoEnvio;
+    proximoEnvio = null;
+    return enviarAgora();
+  });
+  return proximoEnvio;
+}
+
+// devolve true quando a conta ficou com o estado de agora
+async function enviarAgora() {
+  if (!usuario || !sessaoAtual || !jogoIniciado || jogoPausado) return false;
   try {
     const dono = await naMinhaPasta('sessao');
     if (dono && dono !== sessaoAtual) {
       jogoPausado = true;
       telaDeConta('<p>O jogo foi aberto em outro aparelho. Para não misturar os progressos, este parou.</p>',
         [['Continuar neste aqui', () => location.reload()]]);
-    } else {
+      return false;
+    }
+    const dados = JSON.stringify(estado);
+    if (dados !== ultimoEnviado) {
       await naMinhaPasta('save', 'PUT', { dados, quando: { '.sv': 'timestamp' } });
       ultimoEnviado = dados;
     }
+    avisarFalhaDoSave(false);
+    return true;
   } catch {
     // sem internet: continua salvo no aparelho e tenta de novo depois
+    avisarFalhaDoSave(true);
+    return false;
   }
-  enviando = false;
 }
+
+// uma falha só pode ser um soluço da internet: o aviso aparece da segunda em diante
+function avisarFalhaDoSave(falhou) {
+  falhasSeguidas = falhou ? falhasSeguidas + 1 : 0;
+  document.querySelector('#semsalvar').classList.toggle('hidden', falhasSeguidas < 2);
+}
+
+// grava no aparelho e na conta; true quando a conta já tem tudo (sem login, basta o aparelho)
+async function guardarNaConta() {
+  if (jogoPausado) return false;
+  salvar();
+  return COM_LOGIN ? enviarSave() : true;
+}
+
+// só mexe no que é compartilhado quem já carregou o save e é o aparelho da vez
+const podeSincronizar = () => jogoIniciado && !jogoPausado && (!COM_LOGIN || !!usuario);
 
 // ---------- início ----------
 
@@ -3132,6 +3220,7 @@ async function resolverPendente(pedido) {
     : { acao, id: anuncio.id, aparelho: aparelho.id };
   const r = await chamar(corpo, turma);
   estado.pendentes = estado.pendentes.filter((x) => x !== pedido);
+  let apagar = false;
   if (acao === 'anunciar') {
     if (!r.ok) {
       receberMercadoria(anuncio);
@@ -3148,35 +3237,43 @@ async function resolverPendente(pedido) {
     }
   } else if (r.ok && anuncioValido(r.anuncio)) { // cancelar
     receberMercadoria(r.anuncio);
-    salvar();
-    chamar({ acao: 'receber', id: anuncio.id, aparelho: aparelho.id }, turma).catch(() => {});
+    apagar = true;
   } else {
     avisar('Não deu para cancelar: o anúncio já foi vendido.');
   }
-  salvar();
+  // o anúncio cancelado só é apagado depois que a conta guardou o que voltou
+  if ((await guardarNaConta()) && apagar) {
+    await chamar({ acao: 'receber', id: anuncio.id, aparelho: aparelho.id }, turma).catch(() => {});
+  }
 }
 
 const retratoDoMercado = () => JSON.stringify([anuncios, estado.pendentes.length, erroMercado, turmaAtual()]);
 
 async function sincronizar() {
-  if (sincronizando || (COM_LOGIN && !usuario)) return;
+  if (sincronizando || !podeSincronizar()) return;
   sincronizando = true;
   ultimaSincronia = Date.now();
   const antes = retratoDoMercado();
   const turma = turmaAtual();
   try {
     // um pedido que falha (de um mercado fora de alcance) não segura os outros
-    for (const pedido of [...estado.pendentes]) await resolverPendente(pedido).catch(() => {});
+    // o que saiu da caixa ou da carteira tem que estar na conta antes de ir para o mercado
+    const fila = [...estado.pendentes];
+    if (fila.length && (await guardarNaConta())) {
+      for (const pedido of fila) await resolverPendente(pedido).catch(() => {});
+    }
     const recebidos = (await chamar(null, turma)).anuncios.filter(anuncioValido);
     if (turma === turmaAtual()) anuncios = recebidos;
-    for (const a of recebidos.filter((x) => x.vendedor === aparelho.id && x.situacao === 'vendido')) {
-      if (!estado.recebidos[a.id]) {
-        estado.recebidos[a.id] = true;
-        estado.dinheiro += a.preco;
-        salvar();
-        avisar(`Vendido no mercado: ${descricao(a)} por ${dinheiro(a.preco)}.`);
-      }
-      await chamar({ acao: 'receber', id: a.id, aparelho: aparelho.id }, turma);
+    const vendidos = recebidos.filter((x) => x.vendedor === aparelho.id && x.situacao === 'vendido');
+    for (const a of vendidos) {
+      if (estado.recebidos[a.id]) continue;
+      estado.recebidos[a.id] = true;
+      estado.dinheiro += a.preco;
+      avisar(`Vendido no mercado: ${descricao(a)} por ${dinheiro(a.preco)}.`);
+    }
+    // o anúncio só é apagado depois que a conta guardou o dinheiro; senão fica para a próxima
+    if (vendidos.length && (await guardarNaConta())) {
+      for (const a of vendidos) await chamar({ acao: 'receber', id: a.id, aparelho: aparelho.id }, turma);
     }
     erroMercado = '';
   } catch (erro) {
@@ -3428,13 +3525,19 @@ function marcarComoLido() {
 
 const mensagemValida = (m) => !!m && typeof m.texto === 'string' && typeof m.nome === 'string' && typeof m.quando === 'number';
 
-async function publicarNoChat(turma, tipo, texto) {
+// A hora é a do servidor, para a ordem não depender do relógio de cada um. `quando` só vem para
+// o que aconteceu com o jogo fechado (as regras só aceitam isso nos avisos de shiny).
+async function publicarNoChat(turma, tipo, texto, quando) {
   const id = idAleatorio();
-  const resposta = await fetch(await comToken(urlDoChat(turma, id)), {
+  const url = await comToken(urlDoChat(turma, id));
+  const enviar = (hora) => fetch(url, {
     method: 'PUT',
-    // a hora é a do servidor, para a ordem não depender do relógio de cada um
-    body: JSON.stringify({ autor: aparelho.id, nome: meuNome(), tipo, texto: texto.slice(0, 200), quando: { '.sv': 'timestamp' } }),
+    body: JSON.stringify({ autor: aparelho.id, nome: meuNome(), tipo, texto: texto.slice(0, 200), quando: hora }),
   });
+  const doServidor = { '.sv': 'timestamp' };
+  let resposta = await enviar(quando ?? doServidor);
+  // relógio do aparelho muito errado: melhor sair com a hora de agora do que perder o aviso
+  if (resposta.status === 401 && quando) resposta = await enviar(doServidor);
   if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
 }
 
@@ -3525,10 +3628,15 @@ function comemorar(texto) {
   setTimeout(() => faixa.remove(), 10000);
 }
 
+const ATRASO_QUE_CONTA = 2 * 60000; // mais novo que isso vai com a hora do servidor
+const AVISO_RECENTE = 10 * 60000; // shiny dos outros que ainda ganha faixa própria
+
 aoCapturarShiny = (p) => {
   const frase = `capturou um ${ESPECIES[p.id].nome} shiny (IV ${ivPct(p)}%)! Parabéns!!`;
-  comemorar(`${estado.apelido || 'Você'} ${frase}`);
-  publicarNoChat(turmaAtual(), 'shiny', frase).catch(() => {});
+  // calculando o tempo fora não solta uma faixa por captura: o resumo junta tudo
+  if (!silencioso) comemorar(`${estado.apelido || 'Você'} ${frase}`);
+  const quando = Math.max(horaDoJogo(), Date.now() - CHAT_VALIDADE + 3600000);
+  publicarNoChat(turmaAtual(), 'shiny', frase, Date.now() - quando > ATRASO_QUE_CONTA ? quando : undefined).catch(() => {});
 };
 
 // shiny dos outros que você ainda não viu (de até um dia atrás)
@@ -3537,7 +3645,13 @@ function comemorarDosOutros(lista) {
   const novos = lista.filter((m) => m.tipo === 'shiny' && m.autor !== aparelho.id
     && m.quando > visto && m.quando > Date.now() - 24 * 3600 * 1000);
   if (!novos.length) return;
-  for (const m of novos.slice(-3)) comemorar(`${m.nome.slice(0, 20)} ${m.texto.slice(0, 200)}`);
+  const recentes = novos.filter((m) => m.quando > Date.now() - AVISO_RECENTE);
+  const antigos = novos.slice(0, novos.length - recentes.length);
+  const hora = (m) => new Date(m.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  // o que já passou vira uma faixa só; a hora de cada um está no chat
+  if (antigos.length > 1) comemorar(`A turma capturou ${antigos.length} shiny mais cedo. Veja no chat`);
+  else if (antigos.length) comemorar(`Às ${hora(antigos[0])}, ${antigos[0].nome.slice(0, 20)} ${antigos[0].texto.slice(0, 200)}`);
+  for (const m of recentes.slice(-3)) comemorar(`${m.nome.slice(0, 20)} ${m.texto.slice(0, 200)}`);
   aparelho.shinyVisto = novos.at(-1).quando;
   guardarAparelho();
 }
@@ -3615,7 +3729,7 @@ const urlDoRanking = (turma, id = '') => `${BANCO}/salas/${turma}/ranking${id ? 
 
 async function publicarNoRanking() {
   const turma = turmaAtual();
-  if (!ativo() || (COM_LOGIN && !usuario)) return;
+  if (!podeSincronizar() || !ativo()) return;
   const registro = { nome: meuNome(), shiny: estado.shinyPegos, dex: total(), nivel: estado.conta.nivel };
   const marca = `${turma}|${JSON.stringify(registro)}`;
   if (marca === publicado) return;
@@ -3905,8 +4019,15 @@ async function procurarBatalha() {
 }
 
 function abrirLuta(rival) {
-  estado.liga.ultima = Date.now();
-  emCurso = { luta: criarLuta(timeDaArena(), rival.time), uids: [...estado.time], rival, meus: estado.liga.pontos, antes: performance.now(), encerrada: false };
+  const liga = estado.liga;
+  liga.ultima = Date.now();
+  // a derrota é anotada já na entrada e desfeita se você vencer: sair no meio não apaga
+  const meus = liga.pontos;
+  const perda = Math.min(PERDA_NA_DERROTA, meus);
+  liga.pontos -= perda;
+  liga.derrotas++;
+  emCurso = { luta: criarLuta(timeDaArena(), rival.time), uids: [...estado.time], rival, meus, perda, antes: performance.now(), encerrada: false };
+  guardarNaConta();
   $('#arena .linha').replaceChildren(botao('Pular', () => {
     while (!emCurso.luta.fim) passoDaLuta(emCurso.luta, 0.1);
     passoDaLuta(emCurso.luta, 1); // limpa os golpes que sobraram
@@ -3934,18 +4055,16 @@ function encerrarLuta() {
   emCurso.encerrada = true;
   const { luta, rival } = emCurso;
   const liga = estado.liga;
-  const eloAntes = eloDe(liga.pontos).texto;
+  const eloAntes = eloDe(emCurso.meus).texto;
   let frase;
   if (luta.fim.venceu) {
-    emCurso.ganho = premioDaVitoria(liga.pontos, rival.pontos);
-    liga.pontos += emCurso.ganho;
+    liga.derrotas--;
+    emCurso.ganho = premioDaVitoria(emCurso.meus, rival.pontos);
+    liga.pontos = emCurso.meus + emCurso.ganho;
     liga.vitorias++;
     frase = `⚔ Arena: você venceu ${rival.nome} e ganhou ${emCurso.ganho} pontos de liga.`;
     if (eloDe(liga.pontos).texto !== eloAntes) frase += ` Subiu para ${eloDe(liga.pontos).texto}!`;
   } else {
-    liga.derrotas++;
-    emCurso.perda = Math.min(PERDA_NA_DERROTA, liga.pontos);
-    liga.pontos -= emCurso.perda;
     frase = `⚔ Arena: você perdeu para ${rival.nome}${emCurso.perda ? ` (-${emCurso.perda} pontos de liga)` : ''}.`;
     if (eloDe(liga.pontos).texto !== eloAntes) frase += ` Caiu para ${eloDe(liga.pontos).texto}.`;
   }
@@ -3961,6 +4080,7 @@ function encerrarLuta() {
     mudou();
   }, 'comprar'));
   mudou();
+  guardarNaConta();
   publicarNaArena().catch(() => {});
 }
 
@@ -4155,7 +4275,7 @@ function abaArena(aba) {
   const ligas = painel('Como funciona', explicacaoAberta, (v) => { explicacaoAberta = v; });
   ligas.append(
     el('p', null, 'O adversário é sorteado entre todos os jogadores e a luta é automática, os 6 contra os 6. Nível e IV são o que mais pesa.'),
-    el('p', null, `Quem vence ganha de 10 a 35 pontos (mais contra quem está acima). Quem perde a batalha que começou perde ${PERDA_NA_DERROTA} pontos. Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`),
+    el('p', null, `Quem vence ganha de 10 a 35 pontos (mais contra quem está acima). Quem perde a batalha que começou perde ${PERDA_NA_DERROTA} pontos (fechar o jogo no meio conta como derrota). Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`),
     el('p', null, `Quem lutou ganha XP: ${XP_DA_ARENA.vitoria * 100}% da barra do nível na vitória e ${XP_DA_ARENA.derrota * 100}% na derrota (shiny ganha ${(SHINY_XP - 1) * 100}% a mais).`),
     el('p', null, ELOS.map(([nome, cor], i) => `<span class="tipo" style="background:${cor}">${nome}</span> ${numero(i * DIVISOES * PONTOS_POR_DIVISAO)} pts`).join('<br>')),
   );
@@ -4209,15 +4329,9 @@ const trocaAberta = (t) => t.situacao === 'proposta' || t.situacao === 'respondi
 const esperaPorMim = (t) => t.situacao === (souQuemPropos(t) ? 'respondida' : 'proposta');
 const descreverPokemon = (p) => descricao({ pokemon: p });
 
-// grava no aparelho e na conta na hora, para um Pokémon não sumir nem dobrar
-function guardarJa() {
-  salvar();
-  if (COM_LOGIN) enviarSave();
-}
-
 function pokemonRecebido(p, titulo) {
   guardar(paraTrocar(p));
-  guardarJa();
+  guardarNaConta();
   avisar(`🔁 ${titulo}: ${descreverPokemon(p)}.`);
   if ($('#aviso').classList.contains('hidden')) {
     janela(`<img class="grande" alt="" src="${retrato(p.id, p.shiny)}"><h3>${titulo}</h3><p>${descreverPokemon(p)}</p>`,
@@ -4234,7 +4348,7 @@ function pedirTroca(uid, pedido) {
   if (!p || !podeVender(p)) return;
   estado.caixa = estado.caixa.filter((x) => x.uid !== uid);
   estado.pedidosDeTroca.push({ ...pedido, pokemon: paraTrocar(p) });
-  guardarJa();
+  guardarNaConta();
   mudou();
   sincronizarTrocas();
 }
@@ -4260,7 +4374,7 @@ async function resolverPedidoDeTroca(pedido) {
     ok = atual?.para === aparelho.id && !!atual.resposta;
   }
   estado.pedidosDeTroca = estado.pedidosDeTroca.filter((x) => x !== pedido);
-  if (ok) guardarJa();
+  if (ok) guardarNaConta();
   else pokemonRecebido(pokemon, 'A troca não deu certo e seu Pokémon voltou');
 }
 
@@ -4277,6 +4391,8 @@ async function recolherTroca(t) {
       estado.trocasRecebidas[t.id] = true;
       pokemonRecebido(meu, t.situacao === 'feita' ? 'Troca feita! Você recebeu' : 'Troca desfeita. Voltou para você');
     }
+    // só diz ao banco que pegou depois que a conta guardou
+    if (!(await guardarNaConta())) return;
     await trocaNoBanco(t.id, 'PATCH', { [meuCampo]: true });
   }
   const atual = await lerTroca(t.id);
@@ -4295,12 +4411,16 @@ function sinalizarTrocas() {
 }
 
 async function sincronizarTrocas() {
-  if (sincronizandoTrocas || !jogoIniciado || jogoPausado || (COM_LOGIN && !usuario)) return;
+  if (sincronizandoTrocas || !podeSincronizar()) return;
   sincronizandoTrocas = true;
   ultimaTroca = Date.now();
   const antes = retratoDasTrocas();
   try {
-    for (const pedido of [...estado.pedidosDeTroca]) await resolverPedidoDeTroca(pedido).catch(() => {});
+    // o que saiu da caixa tem que estar na conta antes de ir para a troca
+    const fila = [...estado.pedidosDeTroca];
+    if (fila.length && (await guardarNaConta())) {
+      for (const pedido of fila) await resolverPedidoDeTroca(pedido).catch(() => {});
+    }
     const r = await trocaNoBanco('');
     if (r.recusado) throw new Error('recusado');
     const minhas = Object.values(r.dados ?? {}).filter(trocaValida)
@@ -4622,7 +4742,8 @@ function desenharTopo() {
   $('#parceiro').textContent = p
     ? `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome} Nv${p.nivel} · IV ${ivPct(p)}%`
     : '';
-  $('#xp i').style.width = p ? `${Math.min(100, (100 * p.xp) / xpParaSubir(p.nivel))}%` : '0';
+  const barraDeXp = p && (p.nivel >= NIVEL_MAX ? 100 : Math.min(100, (100 * p.xp) / xpParaSubir(p.nivel)));
+  $('#xp i').style.width = `${barraDeXp || 0}%`;
   desenharTime();
 }
 
@@ -4943,26 +5064,97 @@ function desenharAba() {
 
 // ---------- relógio ----------
 
+// Tempo fora: calculado em fatias, para a tela não travar
+const FATIA_MS = 60;
+const RESUMO_A_PARTIR_DE_S = 300; // ausência que vale uma janela de resumo
+let calculando = null; // { resta, segundos, inicio, antes }
+
+// no tempo fora, a hora em que a jogada que está sendo calculada teria acontecido
+const horaDoJogo = () => (calculando
+  ? Math.round(calculando.inicio + (calculando.segundos - calculando.resta) * 1000)
+  : Date.now());
+
+const retratoDoProgresso = () => ({ dinheiro: estado.dinheiro, caixa: estado.caixa.length, especies: total(), shiny: estado.shinyPegos });
+
 // Roda o tempo que passou, mesmo que o navegador tenha atrasado ou fechado.
 function avancar() {
-  if (jogoPausado) return;
+  if (jogoPausado || calculando) return;
   const agora = Date.now();
   let resta = Math.min(LIMITE_OFFLINE_S, Math.max(0, (agora - estado.ultimo) / 1000));
-  estado.ultimo = agora;
-  if (!ativo() || !resta) return;
-  const longo = resta > 30;
-  const minutos = Math.round(resta / 60);
-  const antes = { dinheiro: estado.dinheiro, caixa: estado.caixa.length, especies: total() };
-  silencioso = longo;
-  for (; resta > PASSO_S; resta -= PASSO_S) passo(PASSO_S);
-  passo(resta); // o resto, curtinho, deixa o movimento liso
-  silencioso = false;
-  if (longo) {
-    avisar(`Enquanto você estava fora (${minutos} min): ${estado.caixa.length - antes.caixa} capturas guardadas, ${total() - antes.especies} espécies novas, saldo ₽${estado.dinheiro - antes.dinheiro}.`);
-    sujo = true;
-    salvar();
+  if (!ativo() || !resta) {
+    estado.ultimo = agora;
+    return;
   }
+  if (resta <= 30) {
+    estado.ultimo = agora;
+    for (; resta > PASSO_S; resta -= PASSO_S) passo(PASSO_S);
+    passo(resta); // o resto, curtinho, deixa o movimento liso
+    return;
+  }
+  calculando = { resta, segundos: resta, inicio: estado.ultimo, antes: retratoDoProgresso() };
+  // o relógio do save anda junto com a conta: fechar no meio não perde o que falta
+  estado.ultimo = agora - resta * 1000;
+  calcularFatia();
 }
+
+function calcularFatia() {
+  const conta = calculando;
+  if (jogoPausado) {
+    calculando = null;
+    $('#calculo').classList.add('hidden');
+    return;
+  }
+  const ate = performance.now() + FATIA_MS;
+  silencioso = true;
+  while (conta.resta > 0 && performance.now() < ate) {
+    const dt = Math.min(PASSO_S, conta.resta);
+    passo(dt);
+    conta.resta -= dt;
+    estado.ultimo += dt * 1000;
+  }
+  silencioso = false;
+  if (conta.resta > 0) {
+    const feito = Math.floor(100 * (1 - conta.resta / conta.segundos));
+    $('#calculo p').textContent = `Calculando o tempo fora… ${feito}%`;
+    $('#calculo i').style.width = `${feito}%`;
+    $('#calculo').classList.remove('hidden');
+    setTimeout(calcularFatia, 0);
+    return;
+  }
+  calculando = null;
+  $('#calculo').classList.add('hidden');
+  resumirAusencia(conta);
+  sujo = true;
+  salvar();
+}
+
+function resumirAusencia({ segundos, antes }) {
+  const agora = retratoDoProgresso();
+  const minutos = Math.round(segundos / 60);
+  const tempo = minutos >= 60 ? `${Math.floor(minutos / 60)} h ${minutos % 60} min` : `${minutos} min`;
+  const capturas = agora.caixa - antes.caixa;
+  const especies = agora.especies - antes.especies;
+  const shiny = agora.shiny - antes.shiny;
+  const saldo = `${agora.dinheiro < antes.dinheiro ? '−' : '+'}${dinheiro(Math.abs(agora.dinheiro - antes.dinheiro))}`;
+  avisar(`Enquanto você estava fora (${tempo}): ${capturas} capturas guardadas, ${especies} espécies novas, saldo ${saldo}.`);
+  if (shiny > 0) comemorar(`Você capturou ${shiny} shiny enquanto estava fora!`);
+  // não passa por cima de outra janela aberta
+  if (segundos < RESUMO_A_PARTIR_DE_S || !$('#aviso').classList.contains('hidden')) return;
+  janela(`<h3>Enquanto você estava fora</h3>
+    <p>${tempo}${segundos >= LIMITE_OFFLINE_S ? ' (o máximo que conta)' : ''}</p>
+    <div class="recibo">
+      <span>Capturas guardadas</span><b>${capturas}</b>
+      <span>Espécies novas</span><b>${especies}</b>
+      <span>Shiny capturados</span><b>${shiny}</b>
+      <span>Dinheiro</span><b>${saldo}</b>
+    </div>`, [['Ok', null, 'comprar']]);
+}
+
+// enquanto o dedo está na tela (e um instante depois) nada é redesenhado, para o toque não se perder
+let toqueAte = 0;
+const segurarTela = (ms) => () => { toqueAte = Date.now() + ms; };
+document.addEventListener('pointerdown', segurarTela(5000), true);
+for (const fim of ['pointerup', 'pointercancel']) document.addEventListener(fim, segurarTela(400), true);
 
 // popup de bola acabada: aparece uma vez e só volta depois de você repor e acabar de novo
 const bolasAvisadas = new Set();
@@ -4983,13 +5175,16 @@ function conferirBolas() {
 
 function relogio() {
   avancar();
+  if (calculando) return;
   conferirBolas();
   desenharTopo();
+  const tocando = Date.now() < toqueAte;
+  if (!tocando) atualizarFicha();
   // a lista lateral é redesenhada no máximo a cada 2s, para não atrapalhar o toque
   const editando = abaAtual === 'save' || abaAtual === 'chat' || abaAtual === 'ranking' || ['SELECT', 'INPUT'].includes(document.activeElement?.tagName);
   // a lista de hunt tem 151 cartas: só vale recriar quando entra espécie nova ou sobe o recorde
   const parada = abaAtual === 'hunt' && marcaDaLista() === listaDesenhada;
-  if (sujo && !editando && !parada && Date.now() - ultimaAba > 2000) {
+  if (sujo && !editando && !parada && !tocando && Date.now() - ultimaAba > 2000) {
     sujo = false;
     desenharAba();
   }
