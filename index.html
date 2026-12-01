@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201005311">
+<meta name="versao" content="20261201012850">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -178,6 +178,13 @@ button.lutar { width: 100%; padding: 12px; }
 .escolhas { max-height: 48vh; overflow-y: auto; margin: 8px 0; }
 button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap: anywhere; }
 
+/* evento com contador */
+#evento { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 5px 8px; font-weight: 700; background: #f8e060; border: 3px solid #7040a0; border-radius: 8px; }
+#evento b { width: 100%; text-align: center; }
+#evento .bonus { display: inline-flex; align-items: center; gap: 2px; padding: 0 8px 0 2px; background: #fff; border: 2px solid #7040a0; border-radius: 20px; font-size: 13px; }
+#evento img { width: 28px; height: 28px; image-rendering: pixelated; }
+#evento .tempo { padding: 2px 8px; background: #7040a0; color: #fff; border-radius: 20px; }
+
 /* ranking */
 .posto { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; border: 3px solid #404850; border-radius: 6px; }
 .posto span { margin-right: auto; overflow-wrap: anywhere; }
@@ -202,6 +209,7 @@ input, select, textarea { font-size: 16px !important; }
 
 <main>
   <section id="jogo">
+    <div id="evento" class="hidden"></div>
     <canvas id="mapa" width="720" height="480"></canvas>
     <div id="time"></div>
     <div class="caixa">
@@ -1454,7 +1462,7 @@ function subirRecorde(nivel) {
 const xpPorDiferenca = (meu, dele) => Math.max(0.05, Math.min(1, 1 - (meu - dele - 8) / 20));
 
 function ganharXp(p, xp) {
-  p.xp += xp;
+  p.xp += xpComEvento(xp);
   while (p.nivel < NIVEL_MAX && p.xp >= xpParaSubir(p.nivel)) {
     p.xp -= xpParaSubir(p.nivel);
     p.nivel++;
@@ -1525,6 +1533,17 @@ function arremessar(s) {
   sujo = true;
 }
 
+// ---------- evento ----------
+let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), doces (vezes), fim }: vem do banco
+const eventoAtivo = () => !!evento && Date.now() < evento.fim;
+// não vale na conta do tempo que você passou fora
+const bonusDoEvento = () => (eventoAtivo() && !silencioso ? evento.bonus / 100 : 0);
+// a fração vira chance de ganhar 1 a mais: assim os 5% valem até para quem ganha pouco XP
+const xpComEvento = (xp) => (eventoAtivo() && !silencioso
+  ? Math.floor(xp * (1 + (evento.xp || 0) / 100) + Math.random()) : xp);
+// quantos doces vêm quando cai doce
+const docesPorVez = () => (eventoAtivo() && !silencioso ? evento.doces || 1 : 1);
+
 // dos difíceis (taxa até 45) fica a taxa do jogo; o que passa disso conta bem menos, e só a Master garante
 function chanceDeCaptura(id, tipo, shiny = false) {
   const { mult, multShiny = 1 } = BOLAS[tipo];
@@ -1532,7 +1551,8 @@ function chanceDeCaptura(id, tipo, shiny = false) {
   const { taxa } = ESPECIES[id];
   const ajustada = Math.min(taxa, 45) + Math.max(0, taxa - 45) * 0.4;
   const chance = Math.min(0.9, (ajustada / 255) * 0.6 * mult + 0.02);
-  return shiny ? Math.min(0.95, chance * SHINY_CAPTURA * multShiny) : chance;
+  const normal = shiny ? Math.min(0.95, chance * SHINY_CAPTURA * multShiny) : chance;
+  return Math.min(0.95, normal + bonusDoEvento());
 }
 
 function resolverCaptura({ s, bola: tipo }) {
@@ -1554,8 +1574,9 @@ function resolverCaptura({ s, bola: tipo }) {
   }
   const resumo = `${nome} IV ${ivPct(p)}%`;
   const doce = Math.random() < CHANCE_DOCE;
-  if (doce) ganharDoces(p.id, 1);
-  const premioDoce = doce ? ' · +1 doce' : '';
+  const quantos = docesPorVez();
+  if (doce) ganharDoces(p.id, quantos);
+  const premioDoce = doce ? ` · +${quantos} doce${quantos > 1 ? 's' : ''}` : '';
   if (!novo && !p.shiny && ivPct(p) < estado.vendaAbaixo) {
     estado.dinheiro += preco(p);
     estado.capturados[p.id] = true;
@@ -3686,7 +3707,7 @@ setInterval(() => {
 </script>
 <script>
 // Arena: o seu time contra o time de outro jogador do servidor, 100% automático.
-// Aqui nível e IV pesam bem mais que a espécie. Perder não custa nada; ganhar dá pontos de liga.
+// Aqui nível e IV pesam bem mais que a espécie. Ganhar dá pontos de liga; perder tira um pouco.
 // O time dos outros vem da rede: é conferido antes de usar e o nome entra na tela só como texto.
 const ELOS = [
   ['Bronze', '#d89060'], ['Prata', '#c8d0dc'], ['Ouro', '#f8c830'],
@@ -3695,6 +3716,7 @@ const ELOS = [
 const DIVISOES = 5; // dentro de cada elo: da 5 até a 1
 const PONTOS_POR_DIVISAO = 100;
 const ESPERA_DA_ARENA = 60000; // entre uma batalha e outra
+const PERDA_NA_DERROTA = 5; // pontos de liga (nunca fica abaixo de zero)
 const DEGRAUS = ELOS.length * DIVISOES;
 
 function eloDe(pontos) {
@@ -3702,6 +3724,22 @@ function eloDe(pontos) {
   const [nome, cor] = ELOS[Math.floor(degrau / DIVISOES)];
   const divisao = DIVISOES - (degrau % DIVISOES);
   return { nome, cor, divisao, texto: `${nome} ${divisao}`, noDegrau: pontos - degrau * PONTOS_POR_DIVISAO, topo: degrau === DEGRAUS - 1 };
+}
+
+// XP para quem lutou, como parte da barra do nível de cada um (assim vale em qualquer nível)
+const XP_DA_ARENA = { vitoria: 0.2, derrota: 0.1 };
+
+// devolve quem subiu de nível
+function darXpDaArena(uids, venceu) {
+  const subiram = [];
+  const parte = venceu ? XP_DA_ARENA.vitoria : XP_DA_ARENA.derrota;
+  for (const p of uids.map(doUid)) {
+    if (!p || p.nivel >= NIVEL_MAX) continue;
+    const antes = p.nivel;
+    ganharXp(p, Math.round(xpParaSubir(p.nivel) * parte * (p.shiny ? SHINY_XP : 1)));
+    if (p.nivel > antes) subiram.push(`${ESPECIES[p.id].nome} Nv${p.nivel}`);
+  }
+  return subiram;
 }
 
 // vencer quem está acima vale mais
@@ -3868,7 +3906,7 @@ async function procurarBatalha() {
 
 function abrirLuta(rival) {
   estado.liga.ultima = Date.now();
-  emCurso = { luta: criarLuta(timeDaArena(), rival.time), rival, meus: estado.liga.pontos, antes: performance.now(), encerrada: false };
+  emCurso = { luta: criarLuta(timeDaArena(), rival.time), uids: [...estado.time], rival, meus: estado.liga.pontos, antes: performance.now(), encerrada: false };
   $('#arena .linha').replaceChildren(botao('Pular', () => {
     while (!emCurso.luta.fim) passoDaLuta(emCurso.luta, 0.1);
     passoDaLuta(emCurso.luta, 1); // limpa os golpes que sobraram
@@ -3906,8 +3944,14 @@ function encerrarLuta() {
     if (eloDe(liga.pontos).texto !== eloAntes) frase += ` Subiu para ${eloDe(liga.pontos).texto}!`;
   } else {
     liga.derrotas++;
-    frase = `⚔ Arena: você perdeu para ${rival.nome}. Nada é descontado.`;
+    emCurso.perda = Math.min(PERDA_NA_DERROTA, liga.pontos);
+    liga.pontos -= emCurso.perda;
+    frase = `⚔ Arena: você perdeu para ${rival.nome}${emCurso.perda ? ` (-${emCurso.perda} pontos de liga)` : ''}.`;
+    if (eloDe(liga.pontos).texto !== eloAntes) frase += ` Caiu para ${eloDe(liga.pontos).texto}.`;
   }
+  const subiram = darXpDaArena(emCurso.uids, luta.fim.venceu);
+  frase += ' O time todo ganhou XP.';
+  if (subiram.length) frase += ` Subiu de nível: ${subiram.join(', ')}.`;
   avisar(frase);
   const curta = frase.replace('⚔ Arena: ', '');
   $('#arena p').textContent = curta[0].toUpperCase() + curta.slice(1);
@@ -3980,7 +4024,7 @@ function placaDoTime(x, nome, pontos, vivos, aDireita) {
 function desenharArena() {
   const doMapa = ctx;
   ctx = $('#arena canvas').getContext('2d'); // os mesmos desenhos do mapa, em outra tela
-  const { luta, rival, meus, ganho } = emCurso;
+  const { luta, rival, meus, ganho, perda } = emCurso;
   ctx.imageSmoothingEnabled = false;
   desenharCampo();
   desenharTreinador(0, 220, { dir: 'direita', andando: false, andado: 0 });
@@ -4022,7 +4066,7 @@ function desenharArena() {
     ctx.fillText(luta.fim.venceu ? 'VITÓRIA!' : 'DERROTA', 360, 270);
     ctx.fillStyle = '#ffffff';
     ctx.font = "22px 'DotGothic16', monospace";
-    ctx.fillText(luta.fim.venceu ? `+${ganho ?? 0} pontos de liga` : 'Nada é descontado', 360, 302);
+    ctx.fillText(luta.fim.venceu ? `+${ganho ?? 0} pontos de liga · XP para o time` : `${perda ? `-${perda} pontos de liga · ` : ''}XP para o time`, 360, 302);
   }
   ctx.textAlign = 'left';
   ctx = doMapa;
@@ -4111,7 +4155,8 @@ function abaArena(aba) {
   const ligas = painel('Como funciona', explicacaoAberta, (v) => { explicacaoAberta = v; });
   ligas.append(
     el('p', null, 'O adversário é sorteado entre todos os jogadores e a luta é automática, os 6 contra os 6. Nível e IV são o que mais pesa.'),
-    el('p', null, `Quem vence ganha de 10 a 35 pontos (mais contra quem está acima). Perder não custa nada. Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`),
+    el('p', null, `Quem vence ganha de 10 a 35 pontos (mais contra quem está acima). Quem perde a batalha que começou perde ${PERDA_NA_DERROTA} pontos. Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`),
+    el('p', null, `Quem lutou ganha XP: ${XP_DA_ARENA.vitoria * 100}% da barra do nível na vitória e ${XP_DA_ARENA.derrota * 100}% na derrota (shiny ganha ${(SHINY_XP - 1) * 100}% a mais).`),
     el('p', null, ELOS.map(([nome, cor], i) => `<span class="tipo" style="background:${cor}">${nome}</span> ${numero(i * DIVISOES * PONTOS_POR_DIVISAO)} pts`).join('<br>')),
   );
 
@@ -5031,6 +5076,71 @@ function iniciarJogo(salvo) {
   window.addEventListener('pagehide', guardar5s);
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardar5s(); });
 }
+
+// ---------- evento ----------
+// quem liga o evento é o dono do jogo, direto no banco (ninguém consegue escrever lá pelo jogo)
+let ultimaLeituraDoEvento = 0;
+let eventoAnunciado = 0; // fim do evento já avisado
+let eventoNaTela = false;
+
+async function lerEvento() {
+  if (!jogoIniciado || (COM_LOGIN && !usuario)) return;
+  ultimaLeituraDoEvento = Date.now();
+  try {
+    const resposta = await fetch(await comToken(`${BANCO}/evento.json`), { cache: 'no-store' });
+    if (!resposta.ok) return;
+    const e = await resposta.json();
+    const valido = e && inteiro(e.bonus ?? 0, 0, 50) && inteiro(e.xp ?? 0, 0, 50) && inteiro(e.doces ?? 1, 1, 5)
+      && Number.isFinite(e.fim) && e.fim - Date.now() < 24 * 3600 * 1000;
+    evento = valido
+      ? { nome: String(e.nome || 'Evento').slice(0, 30), bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, fim: e.fim }
+      : null;
+  } catch {
+    // sem internet: segue com o que já sabia
+  }
+}
+
+// os bônus que estão valendo, cada um com o seu ícone
+const bonusAtivos = () => [
+  evento.bonus && [BOLAS.poke.img, `+${evento.bonus}% captura`],
+  evento.xp && ['lucky-egg', `+${evento.xp}% XP`],
+  evento.doces > 1 && ['rare-candy', `${evento.doces}x doces`],
+].filter(Boolean);
+
+// monta a faixa uma vez por evento; depois só o relógio muda (para os ícones não piscarem)
+function montarEvento(faixa) {
+  const nome = el('b');
+  nome.textContent = `🎉 ${evento.nome}`;
+  const itens = bonusAtivos().map(([img, texto]) => el('span', 'bonus', `<img alt="" src="${SPRITES}/items/${img}.png">${texto}`));
+  faixa.replaceChildren(nome, ...itens, el('span', 'tempo'));
+}
+
+function desenharEvento() {
+  if (Date.now() - ultimaLeituraDoEvento > 60000) lerEvento();
+  const faixa = $('#evento');
+  const ativoAgora = eventoAtivo();
+  faixa.classList.toggle('hidden', !ativoAgora);
+  if (ativoAgora) {
+    if (eventoAnunciado !== evento.fim) {
+      eventoAnunciado = evento.fim;
+      montarEvento(faixa);
+      const frase = `${evento.nome}: ${bonusAtivos().map(([, texto]) => texto).join(', ')}!`;
+      avisar(`🎉 ${frase}`);
+      comemorar(frase);
+    }
+    const resta = Math.ceil((evento.fim - Date.now()) / 1000);
+    const dois = (v) => String(v).padStart(2, '0');
+    const horas = Math.floor(resta / 3600);
+    faixa.querySelector('.tempo').textContent = `⏱ ${horas ? `${horas}:` : ''}${dois(Math.floor(resta / 60) % 60)}:${dois(resta % 60)}`;
+  } else if (eventoNaTela) {
+    avisar('🎉 O evento acabou.');
+  }
+  eventoNaTela = ativoAgora;
+}
+
+setInterval(desenharEvento, 1000);
+// voltando para o jogo, confere logo
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ultimaLeituraDoEvento = 0; });
 
 // ---------- aviso de versão nova ----------
 // o site publicado leva a data da versão (posta pelo gerar-arquivo.ps1) e um versao.txt ao lado
