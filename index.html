@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201071751">
+<meta name="versao" content="20261201073642">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -20,8 +20,14 @@ body {
   background: #f8f8f0; border: 3px solid #404850; border-radius: 8px;
   box-shadow: inset 0 0 0 2px #78a8c8; padding: 8px 10px;
 }
-header { display: flex; gap: 14px; max-width: 1100px; margin: 0 auto 8px; white-space: nowrap; }
-header strong { margin-right: auto; overflow: hidden; text-overflow: ellipsis; }
+header { max-width: 1100px; margin: 0 auto 8px; white-space: nowrap; }
+header .topo { display: flex; gap: 14px; }
+header strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+header .grana { margin-left: auto; }
+/* barra da conta: dourada, para não confundir com a azul do Pokémon */
+#xpconta { height: 7px; margin-top: 4px; background: #505860; border-radius: 4px; overflow: hidden; }
+#xpconta i { display: block; height: 100%; width: 0; background: #f0b020; transition: width .3s; }
+button.lapis { margin-left: 8px; padding: 2px 7px; font-size: 15px; vertical-align: middle; }
 main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap: 10px; max-width: 1100px; margin: auto; }
 section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
@@ -64,7 +70,7 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .anuncio { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .anuncio img { width: 56px; height: 56px; image-rendering: pixelated; }
 .anuncio span { margin-right: auto; }
-#aba { height: calc(100vh - 106px); min-height: 380px; overflow-y: auto; }
+#aba { height: calc(100vh - 117px); min-height: 380px; overflow-y: auto; }
 
 .controles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
 label { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-width: 0; }
@@ -131,7 +137,8 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 /* celular */
 @media (max-width: 760px) {
   body { padding: 4px; font-size: 14px; }
-  header { gap: 8px; margin-bottom: 4px; padding: 5px 8px; }
+  header { margin-bottom: 4px; padding: 5px 8px; }
+  header .topo { gap: 8px; }
   main { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   #time button { height: 54px; }
   #time img { width: 38px; height: 38px; }
@@ -206,8 +213,12 @@ input, select, textarea { font-size: 16px !important; }
 </head>
 <body>
 <header class="caixa">
-  <strong id="apelido" title="Toque para trocar o nickname">Idle de Kanto</strong>
-  <span>₽ <b id="dinheiro">0</b></span>
+  <div class="topo">
+    <strong id="apelido" title="Toque para ver o seu perfil">Idle de Kanto</strong>
+    <span id="nivel"></span>
+    <span class="grana">₽ <b id="dinheiro">0</b></span>
+  </div>
+  <div id="xpconta" title="Experiência da conta"><i></i></div>
 </header>
 
 <main>
@@ -4197,8 +4208,39 @@ async function lerNoRanking(id) {
   return r && inteiro(r.nivel, 1, 100000) && inteiro(r.dex, 0, 151) ? r : null;
 }
 
+// o time, a liga e o nível de um jogador, como aparecem no perfil
+function retratoDoJogador(jogador, conta) {
+  const elo = eloDe(jogador.pontos);
+  const resumo = el('p', null, `<span class="tipo" style="background:${elo.cor}">${elo.texto}</span> ${numero(jogador.pontos)} pontos`
+    + (conta ? `<br>⭐ Conta nível ${conta.nivel} · Pokédex ${conta.dex}/151` : ''));
+  const grade = el('div', 'grade-time');
+  for (const p of jogador.time) {
+    grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel}<br>IV ${ivPct(p)}%</span>`));
+  }
+  return [resumo, el('h4', null, `Time · força ${numero(forcaDoTime(jogador.time))}`), grade];
+}
+
+// o seu perfil sai do próprio save: abre na hora, mesmo sem internet. É aqui que se troca o nickname.
+function meuPerfil() {
+  const titulo = el('h3');
+  const nome = el('span');
+  nome.textContent = meuNome();
+  const lapis = botao('✏️', () => pedirApelido(meuPerfil), 'lapis');
+  lapis.title = 'Trocar nickname';
+  lapis.setAttribute('aria-label', 'Trocar nickname');
+  titulo.append(nome, lapis);
+  const corpo = el('div');
+  corpo.append(...retratoDoJogador({ pontos: estado.liga.pontos, time: timeDaArena() }, { nivel: estado.conta.nivel, dex: total() }));
+  const botoes = el('div', 'linha');
+  botoes.append(botao('Fechar', fecharFicha));
+  if (COM_LOGIN) botoes.append(botao('Sair da conta', () => perguntar('<p>Sair da conta neste aparelho?</p>', sairDaConta)));
+  $('#ficha .caixa').replaceChildren(titulo, corpo, botoes);
+  $('#ficha').classList.remove('hidden');
+}
+
 // usa a mesma janela da ficha: tocar fora também fecha
 async function abrirPerfil(id, nome) {
+  if (id === aparelho.id) return meuPerfil();
   const titulo = el('h3');
   titulo.textContent = nome;
   const corpo = el('div', null, '<p>Carregando…</p>');
@@ -4207,7 +4249,6 @@ async function abrirPerfil(id, nome) {
   let jogador;
   let conta;
   try {
-    if (id === aparelho.id) await publicarNaArena();
     jogador = (await lerArena()).find((r) => r.id === id);
     conta = await lerNoRanking(id).catch(() => null);
   } catch {
@@ -4220,15 +4261,8 @@ async function abrirPerfil(id, nome) {
     return;
   }
   titulo.textContent = jogador.nome;
-  const elo = eloDe(jogador.pontos);
-  const resumo = el('p', null, `<span class="tipo" style="background:${elo.cor}">${elo.texto}</span> ${numero(jogador.pontos)} pontos`
-    + (conta ? `<br>⭐ Conta nível ${conta.nivel} · Pokédex ${conta.dex}/151` : ''));
-  const grade = el('div', 'grade-time');
-  for (const p of jogador.time) {
-    grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel}<br>IV ${ivPct(p)}%</span>`));
-  }
-  corpo.replaceChildren(resumo, el('h4', null, `Time · força ${numero(forcaDoTime(jogador.time))}`), grade);
-  if (id !== aparelho.id) corpo.append(botao('🔁 Propor troca', () => novaTrocaCom(jogador), 'comprar lutar'));
+  corpo.replaceChildren(...retratoDoJogador(jogador, conta));
+  corpo.append(botao('🔁 Propor troca', () => novaTrocaCom(jogador), 'comprar lutar'));
 }
 
 // ---------- aba ----------
@@ -4729,7 +4763,9 @@ function desenharTime() {
 }
 
 function desenharTopo() {
-  $('#apelido').textContent = `${estado.apelido || 'Idle de Kanto'} · ⭐${estado.conta.nivel}`;
+  $('#apelido').textContent = estado.apelido || 'Idle de Kanto';
+  $('#nivel').textContent = `Nv: ${estado.conta.nivel}`;
+  $('#xpconta i').style.width = `${Math.min(100, (100 * estado.conta.xp) / xpDaConta(estado.conta.nivel))}%`;
   $('#dinheiro').textContent = estado.dinheiro.toLocaleString('pt-BR');
   document.querySelector('[data-aba=codex]').classList.toggle('premio', Object.keys(NOMES_TIPOS).some(codexTemPremio));
   const p = ativo();
@@ -5192,7 +5228,8 @@ function quadro() {
 
 // ---------- nickname ----------
 
-function pedirApelido() {
+// `depois` vem do lápis do perfil: aí já existe um nome e dá para cancelar
+function pedirApelido(depois) {
   janela(`<h3>Qual é o seu nickname?</h3>
     <p>Aparece no topo do jogo e nos seus anúncios no mercado.</p>
     <input type="text" id="novo-apelido" maxlength="20" autocomplete="off">`, [
@@ -5201,14 +5238,14 @@ function pedirApelido() {
       if (!nome) return;
       estado.apelido = nome;
       mudou();
+      depois?.();
     }, 'comprar'],
-    ['Depois'],
-    ...(COM_LOGIN ? [['Sair da conta', sairDaConta]] : []),
+    [depois ? 'Cancelar' : 'Depois'],
   ]);
   $('#novo-apelido').value = estado.apelido;
 }
 
-$('#apelido').onclick = pedirApelido;
+$('#apelido').onclick = () => abrirPerfil(aparelho.id);
 $('#parceiro').onclick = () => abrirFicha(estado.ativo);
 
 function reiniciar(novo) {
