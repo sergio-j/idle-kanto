@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201165646">
+<meta name="versao" content="20261201174548">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -164,6 +164,16 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 .fala.brilhante { background: #e8d0ff; border-radius: 4px; padding: 2px 4px; }
 .fala.conquista { background: #c8e8ff; border-radius: 4px; padding: 2px 4px; }
 .fala b.bicho { display: inline-block; padding: 0 5px; cursor: pointer; color: #7040a0; text-decoration: underline; background: #f0e8ff; border-radius: 4px; }
+
+/* o Sistema no chat: plaquinha escura com a borda colorida girando */
+@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.fala b.sistema, .fala.minha b.sistema {
+  display: inline-block; padding: 0 6px; border-radius: 6px; font-weight: 700; letter-spacing: .5px; line-height: 1.25;
+  color: #fff; border: 2px solid transparent; text-decoration: none; cursor: default;
+  background: linear-gradient(#2b2140, #2b2140) padding-box, conic-gradient(from var(--ang), #ffe080, #ff70c0, #70b0ff, #70ffa0, #ffe080) border-box;
+  animation: gira-sistema 2.4s linear infinite;
+}
+@keyframes gira-sistema { to { --ang: 360deg; } }
 
 /* comemoração de shiny */
 #festa { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
@@ -3779,17 +3789,27 @@ const pokemonDoChat = (p) => (p && inteiro(p.id, 1, TOTAL_ESPECIES) && inteiro(p
   && inteiro(p.a, 0, 15) && inteiro(p.d, 0, 15) && inteiro(p.s, 0, 15)
   ? { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: p.shiny === true } : null);
 
-// o texto da mensagem; num Pokémon mostrado, o nome dele vira um toque que abre o card
+// o texto da mensagem; com um Pokémon junto (mostrado por alguém ou num aviso do Sistema), o nome dele
+// vira um toque que abre o card, com o IV
 function falaDe(m) {
   const frase = m.texto.slice(0, 200);
-  const p = m.tipo === 'pokemon' && pokemonDoChat(m.pokemon);
+  const p = pokemonDoChat(m.pokemon);
   if (!p) return [document.createTextNode(frase)];
   const nome = ESPECIES[p.id].nome;
   const bicho = el('b', 'bicho');
   bicho.textContent = `${p.shiny ? '✨' : ''}${nome}`;
   bicho.title = 'Ver o card';
   bicho.onclick = () => verPokemon(p, m.nome.slice(0, 20));
-  return [document.createTextNode(frase.endsWith(nome) ? frase.slice(0, -nome.length) : `${frase} `), bicho];
+  const i = frase.lastIndexOf(nome);
+  if (i < 0) return [document.createTextNode(`${frase} `), bicho];
+  return [document.createTextNode(frase.slice(0, i)), bicho, document.createTextNode(frase.slice(i + nome.length))];
+}
+
+// o texto de um aviso de shiny para a faixa do alto: o chat só leva o nome do bicho, sem IV
+function fraseDaFaixa(m) {
+  const frase = m.texto.slice(0, 200);
+  const p = pokemonDoChat(m.pokemon);
+  return p ? frase.replace(ESPECIES[p.id].nome, `${ESPECIES[p.id].nome} shiny`) : frase;
 }
 
 // laranja com mensagem nova no Global ou com algo a fazer numa raide
@@ -3800,22 +3820,29 @@ function marcarBotaoDoChat() {
   document.querySelector('#canal-raide')?.classList.toggle('premio', raide);
 }
 
+const AVISOS_DO_SISTEMA = { venda: 'venda', shiny: 'brilhante', elo: 'conquista' };
+
 function desenharMensagens() {
   marcarBotaoDoChat();
   const lista = document.querySelector('#chat-lista');
   if (!lista) return;
   const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
   lista.replaceChildren(...mensagens.map((m) => {
-    // venda, shiny e elo são avisos do jogo: sem dois-pontos e com destaque
-    const [classe, marca] = { venda: ['venda', '🛒 '], shiny: ['brilhante', '✨ '], elo: ['conquista', '🏆 '] }[m.tipo] ?? ['', ''];
-    const linha = el('div', `fala ${classe} ${m.autor === aparelho.id ? 'minha' : ''}`);
     const quem = el('b', 'quem');
-    quem.textContent = `${marca}${m.nome.slice(0, 20)}`;
+    quem.textContent = m.nome.slice(0, 20);
     quem.title = 'Ver o perfil';
     quem.onclick = () => abrirPerfil(m.autor, m.nome.slice(0, 20));
     const hora = el('small');
     hora.textContent = new Date(m.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    linha.append(quem, seloAdm(m.autor), classe ? ' ' : ': ', ...falaDe(m), ' ', hora);
+    // venda, shiny e elo são avisos do jogo: quem fala é o Sistema, e o nome de quem fez vem no texto
+    const classe = AVISOS_DO_SISTEMA[m.tipo];
+    if (classe) {
+      const linha = el('div', `fala ${classe}`);
+      linha.append(el('b', 'sistema', '★ Sistema'), ' ', quem, seloAdm(m.autor), ' ', ...falaDe(m), ' ', hora);
+      return linha;
+    }
+    const linha = el('div', `fala ${m.autor === aparelho.id ? 'minha' : ''}`);
+    linha.append(quem, seloAdm(m.autor), ': ', ...falaDe(m), ' ', hora);
     return linha;
   }));
   if (!mensagens.length) lista.textContent = 'Ninguém falou nada ainda.';
@@ -3862,13 +3889,15 @@ function comemorar(texto) {
 const ATRASO_QUE_CONTA = 2 * 60000; // mais novo que isso vai com a hora do servidor
 const AVISO_RECENTE = 10 * 60000; // shiny dos outros que ainda ganha faixa própria
 
-// `hora` é quando aconteceu (pode ser de antes: jogo fechado ou raide)
-aoCapturarShiny = (p, hora = horaDoJogo()) => {
-  const frase = `capturou um ${ESPECIES[p.id].nome} shiny (IV ${ivPct(p)}%)! Parabéns!!`;
+// `hora` é quando aconteceu (pode ser de antes: jogo fechado ou raide); `onde` entra no aviso do chat
+aoCapturarShiny = (p, hora = horaDoJogo(), onde = '') => {
+  const nome = ESPECIES[p.id].nome;
   // calculando o tempo fora não solta uma faixa por captura: o resumo junta tudo
-  if (!silencioso) comemorar(`${estado.apelido || 'Você'} ${frase}`);
+  if (!silencioso) comemorar(`${estado.apelido || 'Você'} capturou um ${nome} shiny (IV ${ivPct(p)}%)! Parabéns!!`);
   const quando = Math.max(hora, Date.now() - CHAT_VALIDADE + 3600000);
-  publicarNoChat(turmaAtual(), 'shiny', frase, Date.now() - quando > ATRASO_QUE_CONTA ? quando : undefined).catch(() => {});
+  // o chat só diz quem pegou o quê; o IV está no card, que abre ao tocar no nome do Pokémon
+  publicarNoChat(turmaAtual(), 'shiny', `capturou um ${nome}${onde}`, Date.now() - quando > ATRASO_QUE_CONTA ? quando : undefined,
+    { pokemon: { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: true } }).catch(() => {});
 };
 
 // shiny dos outros que você ainda não viu (de até um dia atrás)
@@ -3882,8 +3911,8 @@ function comemorarDosOutros(lista) {
   const hora = (m) => new Date(m.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   // o que já passou vira uma faixa só; a hora de cada um está no chat
   if (antigos.length > 1) comemorar(`A turma capturou ${antigos.length} shiny mais cedo. Veja no chat`);
-  else if (antigos.length) comemorar(`Às ${hora(antigos[0])}, ${antigos[0].nome.slice(0, 20)} ${antigos[0].texto.slice(0, 200)}`);
-  for (const m of recentes.slice(-3)) comemorar(`${m.nome.slice(0, 20)} ${m.texto.slice(0, 200)}`);
+  else if (antigos.length) comemorar(`Às ${hora(antigos[0])}, ${antigos[0].nome.slice(0, 20)} ${fraseDaFaixa(antigos[0])}`);
+  for (const m of recentes.slice(-3)) comemorar(`${m.nome.slice(0, 20)} ${fraseDaFaixa(m)}`);
   aparelho.shinyVisto = novos.at(-1).quando;
   guardarAparelho();
 }
@@ -4978,9 +5007,10 @@ const RAIDE_REGRAS = {
 // o nível em que vem o capturado e a chance de cada Premier Ball.
 // A força é do nível da raide, não da espécie: assim nenhum ovo sai muito mais fácil que outro (só o tipo muda).
 const RAIDES = {
-  1: { chefes: [10, 13, 129, 16, 187, 191], nivel: 15, hp: 1500, def: 93, golpe: 2500, premio: 10, chance: 0.6 },
-  2: { chefes: [25, 58, 66, 133, 175, 246], nivel: 35, hp: 4000, def: 72, golpe: 12000, premio: 20, chance: 0.4 },
-  3: { chefes: [65, 94, 59, 68, 181, 214], nivel: 60, hp: 9000, def: 54, golpe: 26000, premio: 35, chance: 0.25 },
+  // reforco: os números de hoje nos níveis 1 a 3 (hp e golpe são os de antes); regraDaRaide escolhe por data
+  1: { chefes: [10, 13, 129, 16, 187, 191], nivel: 15, hp: 1500, def: 93, golpe: 2500, premio: 10, chance: 0.6, reforco: { hp: 6000, golpe: 5000 } },
+  2: { chefes: [25, 58, 66, 133, 175, 246], nivel: 35, hp: 4000, def: 72, golpe: 12000, premio: 20, chance: 0.4, reforco: { hp: 8000, golpe: 15600 } },
+  3: { chefes: [65, 94, 59, 68, 181, 214], nivel: 60, hp: 9000, def: 54, golpe: 26000, premio: 35, chance: 0.25, reforco: { hp: 15750 } },
   4: { chefes: [149, 143, 131, 130, 248, 208], nivel: 80, hp: 18000, def: 118, golpe: 34000, premio: 50, chance: 0.15 },
   // Lendários: hp é o das raides antigas. Nas novas, cada um tem a vida ajustada pelo que o tipo dá (`vida`): o alvo é
   // 3 ou 4 pessoas com 6 Pokémon nível 100 de tipo forte contra ele. Sem vantagem de tipo ninguém ganha.
@@ -4996,9 +5026,14 @@ function vantagemNaRaide(idAtacante, idChefe) {
 
 // A luta é recalculada por quem abre depois, então as raides de antes desta data seguem as regras antigas
 const RAIDE_NOVA_DESDE = 1796153023000;
+// E as de depois desta ganharam o reforço dos níveis 1 a 3 (em time de nível mediano, a raide passou a ser um desafio)
+const RAIDE_REFORCO_DESDE = 1796162400000;
 function regraDaRaide(raide) {
   const regra = RAIDES[raide.nivel];
-  return raide.comeca >= RAIDE_NOVA_DESDE ? { ...regra, hp: regra.vida?.[raide.chefe] ?? regra.hp } : regra;
+  let atual = regra;
+  if (raide.comeca >= RAIDE_NOVA_DESDE) atual = { ...atual, hp: regra.vida?.[raide.chefe] ?? regra.hp };
+  if (raide.comeca >= RAIDE_REFORCO_DESDE && regra.reforco) atual = { ...atual, ...regra.reforco };
+  return atual;
 }
 
 // ---------- as raides automáticas ----------
@@ -5690,10 +5725,11 @@ function receberCaptura(raide) {
     // o chat leva a hora em que a raide acabou, não a hora em que você abriu o jogo
     const hora = Math.min(resultadoDe(raide).fim, Date.now());
     avisar(`🔥 Capturou ${nome} (IV ${ivPct(d.p)}%) na raide.`);
-    if (d.p.shiny) aoCapturarShiny(d.p, hora);
-    else {
-      publicarNoChat(turmaAtual(), 'elo', `capturou o ${nome} da raide nível ${raide.nivel}!`,
-        Date.now() - hora > ATRASO_QUE_CONTA ? hora : undefined).catch(() => {});
+    if (d.p.shiny) aoCapturarShiny(d.p, hora, ` na raide nível ${raide.nivel}`);
+    else if (raide.nivel === 5) { // com raide de hora em hora, os outros níveis encheriam o chat
+      publicarNoChat(turmaAtual(), 'elo', `capturou um ${ESPECIES[d.p.id].nome} na raide nível 5`,
+        Date.now() - hora > ATRASO_QUE_CONTA ? hora : undefined,
+        { pokemon: { id: d.p.id, nivel: d.p.nivel, a: d.p.a, d: d.p.d, s: d.p.s, shiny: false } }).catch(() => {});
     }
     ultimaLeitura = 0; // o chat relê logo
   } else {
@@ -6286,7 +6322,7 @@ const DICAS = {
       '"Global" é a conversa da turma; "Batalha" é o diário do seu jogo.',
       'Toque no nome de alguém para ver o perfil e propor uma troca.',
       'Para mostrar um Pokémon seu, abra o card dele e toque em "Mostrar no chat". Toque no nome do Pokémon para ver.',
-      'Shiny, vendas do mercado, elos novos da Arena e capturas de raide são avisados ali. Mensagens somem depois de 7 dias.',
+      'O ★ Sistema avisa ali shiny, lendários de raide, elos novos da Arena e vendas do Mercado. Toque no nome do Pokémon para ver o IV. Mensagens somem depois de 7 dias.',
       '"Raides" mostra os ovos de agora e os resultados das que você entrou. O botão Chat fica laranja quando há ovo novo para confirmar ou uma luta sua para assistir.',
     ]],
   ],
@@ -6318,7 +6354,8 @@ const DICAS = {
       'A luta é automática e acontece mesmo com o jogo fechado. Dá para assistir na hora ou depois.',
       'Cada um tem o seu time, e a vida do chefe é uma só. Ele só bate em área, forte e de tempos em tempos.',
       'Quem ficar sem Pokémon ainda captura se o grupo derrubar o chefe.',
-      'Tipo manda: vantagem dá 3x de dano, resistência quase anula o golpe. Nível 1 e 2 dá para fazer sozinho.',
+      'Tipo manda: vantagem dá 3x de dano, resistência quase anula o golpe.',
+      'O nível 1 já é um desafio: com um time nível 30 a 50 dá para ir sozinho; quem está começando precisa de uns 4 ou 5 amigos. Do 3 em diante, vá em grupo.',
       'O 5 (lendários, só saem aqui) pede 3 ou 4 pessoas com 6 Pokémon nível 100 de tipo forte contra o chefe. Quem leva um fraquinho derruba o grupo.',
     ]],
     ['Premier Balls', [
