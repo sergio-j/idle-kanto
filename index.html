@@ -2,9 +2,13 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="versao" content="20261201002844">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Idle Kanto">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; }
@@ -27,7 +31,7 @@ section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 }
 #xp { height: 6px; background: #505860; border-radius: 4px; margin-top: 4px; overflow: hidden; }
 #xp i { display: block; height: 100%; width: 0; background: #48a8f0; }
-#registro { height: 180px; overflow-y: auto; line-height: 1.4; font-size: 15px; }
+#parceiro { cursor: pointer; }
 
 select, button, textarea { font: inherit; color: inherit; }
 button {
@@ -129,7 +133,6 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
   body { padding: 4px; font-size: 14px; }
   header { gap: 8px; margin-bottom: 4px; padding: 5px 8px; }
   main { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  #registro { height: 110px; font-size: 14px; }
   #time button { height: 54px; }
   #time img { width: 38px; height: 38px; }
   #aba { height: auto; min-height: 260px; overflow: visible; }
@@ -137,10 +140,14 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 }
 
 /* chat da turma */
-#chat-lista { height: 320px; overflow-y: auto; border: 3px solid #404850; border-radius: 6px; padding: 6px; background: #fff; }
+#chat-lista, #batalha-lista { height: 320px; overflow-y: auto; border: 3px solid #404850; border-radius: 6px; padding: 6px; background: #fff; }
+#batalha-lista { line-height: 1.4; }
 .fala { margin-bottom: 5px; overflow-wrap: anywhere; }
 .fala small { color: #808080; }
 .fala.minha b { color: #2858a8; }
+.fala b.quem { cursor: pointer; text-decoration: underline; }
+#ficha .carta { border: 3px solid #404850; border-radius: 6px; }
+#ficha .carta img { width: 64px; height: 64px; }
 .fala.venda { background: #f8e8a0; border-radius: 4px; padding: 2px 4px; }
 .envio { display: flex; gap: 6px; margin-top: 6px; }
 .envio input[type=text] { flex: 1; min-width: 0; }
@@ -151,7 +158,18 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 #festa .faixa { pointer-events: auto; cursor: pointer; max-width: 560px; padding: 10px 14px; text-align: center; font-weight: 700; background: #f8e060; border: 3px solid #7040a0; border-radius: 8px; box-shadow: 0 4px 0 #0005; animation: festa .4s ease-out; }
 @keyframes festa { from { transform: translateY(-30px); opacity: 0; } }
 
-/* ranking de shiny */
+/* arena */
+.liga { border: 5px solid #404850; border-radius: 8px; padding: 8px; margin-bottom: 8px; text-align: center; }
+.liga h3, .liga p { margin: 4px 0; }
+button.lutar { width: 100%; padding: 12px; }
+#arena .caixa { width: min(760px, 100%); }
+#arena canvas { width: 100%; aspect-ratio: 3 / 2; display: block; image-rendering: pixelated; border-radius: 6px; }
+
+/* aviso de versão nova: por cima até da tela de entrada */
+#versao { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 40; max-width: 560px; margin: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #f8e8a0; }
+#versao span { flex: 1; min-width: 180px; font-weight: 700; }
+
+/* ranking */
 .posto { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; border: 3px solid #404850; border-radius: 6px; }
 .posto span { margin-right: auto; overflow-wrap: anywhere; }
 .posto b:first-child { min-width: 28px; }
@@ -181,7 +199,6 @@ input, select, textarea { font-size: 16px !important; }
       <div id="parceiro"></div>
       <div id="xp"><i></i></div>
     </div>
-    <div id="registro" class="caixa"></div>
   </section>
 
   <section id="lado">
@@ -194,6 +211,7 @@ input, select, textarea { font-size: 16px !important; }
       <button type="button" data-aba="loja">Loja</button>
       <button type="button" data-aba="mercado">Mercado</button>
       <button type="button" data-aba="chat">Chat</button>
+      <button type="button" data-aba="arena">Arena</button>
       <button type="button" data-aba="ranking">Ranking</button>
       <button type="button" data-aba="save">Save</button>
     </nav>
@@ -209,6 +227,7 @@ input, select, textarea { font-size: 16px !important; }
 </div>
 <div id="ficha" class="modal hidden"><div class="caixa"></div></div>
 <div id="aviso" class="modal hidden"><div class="caixa"></div></div>
+<div id="arena" class="modal hidden"><div class="caixa"><canvas width="720" height="480"></canvas><p></p><div class="linha"></div></div></div>
 
 <script>
 try { localStorage.setItem('teste', '1'); localStorage.removeItem('teste'); } catch {
@@ -422,6 +441,8 @@ const BOLAS = {
   great: { nome: 'Great Ball', mult: 1.5, preco: 25, img: 'great-ball', cor: '#4898ff' },
   ultra: { nome: 'Ultra Ball', mult: 2.2, preco: 60, img: 'ultra-ball', cor: '#ffd020' },
   master: { nome: 'Master Ball', mult: Infinity, preco: null, img: 'master-ball', cor: '#c060f0' },
+  // só é gasta em shiny: contra eles vale 5 vezes uma Poké Ball
+  shiny: { nome: 'Shiny Ball', mult: 1, multShiny: 5, preco: 100000, img: 'luxury-ball', cor: '#ffe040' },
 };
 
 // poções da loja; cura em HP (Infinity = enche tudo)
@@ -614,7 +635,10 @@ const xpParaSubir = (nivel) => Math.round(20 + 4 * nivel * nivel + 0.08 * nivel 
 function estadoNovo() {
   return {
     dinheiro: 500,
-    bolas: { poke: 30, great: 0, ultra: 0, master: 0 },
+    bolas: { poke: 30, great: 0, ultra: 0, master: 0, shiny: 0 },
+    usarShinyBall: true, // gasta a Shiny Ball sozinho quando cair um shiny
+    shinyDex: {}, // espécies que você já teve em shiny
+    liga: { pontos: 0, vitorias: 0, derrotas: 0, ultima: 0 }, // arena
     caixa: [], // { uid, id, nivel, xp, a, d, s, shiny }
     proximo: 1,
     ativo: null, // uid
@@ -680,6 +704,7 @@ function guardar(p) {
   estado.caixa.push(p);
   estado.capturados[p.id] = true;
   estado.vistos[p.id] = true;
+  if (p.shiny) estado.shinyDex[p.id] = true;
   if (!estado.ganhouMaster && total() >= 100) {
     estado.ganhouMaster = true;
     estado.bolas.master++;
@@ -874,6 +899,7 @@ function evoluir(uid, nova) {
   escrever(`Seu ${ESPECIES[p.id].nome} evoluiu para ${ESPECIES[nova].nome}!`);
   p.id = nova; // nível e IVs continuam os mesmos
   estado.capturados[nova] = estado.vistos[nova] = true;
+  if (p.shiny) estado.shinyDex[nova] = true;
   if (mundo) delete mundo.vidas[uid];
   sujo = true;
   return true;
@@ -1427,7 +1453,10 @@ function ganharXp(p, xp) {
   }
 }
 
-function escolherBola(rara) {
+function escolherBola(rara, shiny) {
+  // a Shiny Ball só sai da mochila para shiny (e a Master escolhida na mão vem antes, porque não falha)
+  const comMaster = estado.bolaRara === 'master' && estado.bolas.master > 0;
+  if (shiny && estado.usarShinyBall && estado.bolas.shiny > 0 && !comMaster) return 'shiny';
   const preferida = rara ? estado.bolaRara : estado.bolaComum;
   const { preco } = BOLAS[preferida];
   if (estado.autoComprar && preco && estado.bolas[preferida] === 0) {
@@ -1474,7 +1503,7 @@ const ENTRE_ARREMESSOS = 0.12;
 
 function arremessar(s) {
   const cheia = estado.caixa.length + mundo.capturas.length >= CAIXA_MAX;
-  const bola = cheia ? null : escolherBola(!estado.capturados[s.id] || s.shiny);
+  const bola = cheia ? null : escolherBola(!estado.capturados[s.id] || s.shiny, s.shiny);
   if (!bola) {
     escrever(cheia ? 'Caixa cheia. Venda alguns Pokémon.' : 'Sem bolas para capturar.');
     s.some = 0.3;
@@ -1487,12 +1516,12 @@ function arremessar(s) {
 
 // dos difíceis (taxa até 45) fica a taxa do jogo; o que passa disso conta bem menos, e só a Master garante
 function chanceDeCaptura(id, tipo, shiny = false) {
-  const { mult } = BOLAS[tipo];
+  const { mult, multShiny = 1 } = BOLAS[tipo];
   if (mult === Infinity) return 1;
   const { taxa } = ESPECIES[id];
   const ajustada = Math.min(taxa, 45) + Math.max(0, taxa - 45) * 0.4;
   const chance = Math.min(0.9, (ajustada / 255) * 0.6 * mult + 0.02);
-  return shiny ? Math.min(0.95, chance * SHINY_CAPTURA) : chance;
+  return shiny ? Math.min(0.95, chance * SHINY_CAPTURA * multShiny) : chance;
 }
 
 function resolverCaptura({ s, bola: tipo }) {
@@ -1682,6 +1711,10 @@ function atualizarSave(salvo) {
   novo.limiteBom = Math.min(novo.limiteBom, 89);
   if (!salvo.codex) novo.codex = codexDaCaixa(novo.caixa); // save antigo: conta quem está guardado
   if (salvo.shinyPegos === undefined) novo.shinyPegos = novo.caixa.filter((p) => p.shiny).length;
+  novo.bolas = { ...estadoNovo().bolas, ...novo.bolas }; // bolas que não existiam no save
+  // save de antes da Pokédex shiny: vale quem ainda está guardado
+  if (!salvo.shinyDex) novo.shinyDex = Object.fromEntries(novo.caixa.filter((p) => p.shiny).map((p) => [p.id, true]));
+  novo.liga = { ...estadoNovo().liga, ...novo.liga };
   // save de antes das áreas por nível: vale o maior nível que você já tem
   if (!salvo.nivelRecorde) novo.nivelRecorde = Math.max(1, ...novo.caixa.map((p) => p.nivel));
   // save de antes dos doces: cada Pokémon guardado vale os 3 da captura
@@ -1719,7 +1752,7 @@ const CASA = 48;
 const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites';
 const TREINADOR = 'https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/red_normal.png';
 const tela = document.querySelector('#mapa');
-const ctx = tela.getContext('2d');
+let ctx = tela.getContext('2d'); // a arena troca por um instante para desenhar na tela dela
 const camera = { x: 0, y: 0 };
 const imagens = {};
 
@@ -2025,9 +2058,10 @@ function desenharCaptura(de, ate, tipo, t) {
 // no canto do mapa: qual bola está sendo usada e quantas restam
 function desenharBolaEmUso() {
   const linha = (tipo, prefixo) => `${prefixo}${BOLAS[tipo].nome} ×${estado.bolas[tipo]}`;
-  if (estado.capturar === 'nada') return placaDeBola(8, 8, estado.bolaRara, linha(estado.bolaRara, 'Só shiny: '));
-  placaDeBola(8, 8, estado.bolaComum, linha(estado.bolaComum, ''));
-  if (estado.bolaRara !== estado.bolaComum) placaDeBola(8, 46, estado.bolaRara, linha(estado.bolaRara, 'Novos/shiny: '));
+  const placas = estado.capturar === 'nada' ? [[estado.bolaRara, 'Só shiny: ']] : [[estado.bolaComum, '']];
+  if (estado.capturar !== 'nada' && estado.bolaRara !== estado.bolaComum) placas.push([estado.bolaRara, 'Novos/shiny: ']);
+  if (estado.usarShinyBall && estado.bolas.shiny > 0) placas.push(['shiny', 'Shiny: ']);
+  placas.forEach(([tipo, prefixo], i) => placaDeBola(8, 8 + i * 38, tipo, linha(tipo, prefixo)));
 }
 
 function desenhar() {
@@ -2414,7 +2448,6 @@ function desenharGolpes(px, py) {
 const filtro = { estrelas: new Set(), especie: 0, tipo: '', ivAbaixo: '', shiny: false };
 const marcados = new Set();
 let selecionando = false;
-let noTimeTocado = null; // uid do time com os botões abertos
 let trocandoLugar = null; // posição do time esperando um guardado
 let ordem = 'recentes';
 let manterRepetidos = 1;
@@ -2578,7 +2611,6 @@ function rolarAte(seletor) {
 // passa a mostrar os guardados para tocar em quem vai ocupar o lugar
 function escolherPara(lugar) {
   trocandoLugar = lugar;
-  noTimeTocado = null;
   selecionando = false;
   marcados.clear();
   mudou();
@@ -2608,34 +2640,11 @@ function secaoTime() {
     const marca = p.uid === estado.ativo ? '<br><b>EM CAMPO</b>' : desmaiado(p.uid) ? '<br><b class="fraco">DESMAIADO</b>' : '';
     grade.append(carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel} · IV ${ivPct(p)}%${marca}`, {
       shiny: p.shiny,
-      classe: `${p.uid === estado.ativo ? 'ativo' : ''} ${noTimeTocado === p.uid || trocandoLugar === i ? 'escolhida' : ''}`,
-      aoClicar: () => {
-        noTimeTocado = noTimeTocado === p.uid ? null : p.uid;
-        trocandoLugar = null;
-        mudou();
-      },
+      classe: `${p.uid === estado.ativo ? 'ativo' : ''} ${trocandoLugar === i ? 'escolhida' : ''}`,
+      aoClicar: () => abrirFicha(p.uid),
     }));
   }
-  secao.append(grade);
-
-  const p = noTime(noTimeTocado) ? doUid(noTimeTocado) : null;
-  if (!p) {
-    secao.append(el('p', null, 'Toque em um Pokémon do time para usar, trocar, mover ou tirar.'));
-    return secao;
-  }
-  const lugar = estado.time.indexOf(p.uid);
-  const acoes = el('div', 'linha');
-  const usarAgora = botao('Usar agora', () => { usar(p.uid); noTimeTocado = null; mudou(); });
-  usarAgora.disabled = p.uid === estado.ativo || desmaiado(p.uid);
-  const tirar = botao('Tirar do time', () => { tirarDoTime(p.uid); noTimeTocado = null; mudou(); });
-  tirar.disabled = estado.time.length <= 1;
-  const antes = botao('◀ Mover', () => { moverNoTime(p.uid, -1); mudou(); });
-  antes.disabled = lugar === 0;
-  const depois = botao('Mover ▶', () => { moverNoTime(p.uid, 1); mudou(); });
-  depois.disabled = lugar === estado.time.length - 1;
-  acoes.append(usarAgora, botao('Trocar', () => escolherPara(lugar)), tirar,
-    botao('Ver ficha', () => abrirFicha(p.uid)), antes, depois);
-  secao.append(el('p', null, `<b>${ESPECIES[p.id].nome}</b>, ${lugar + 1}º do time`), acoes);
+  secao.append(grade, el('p', null, 'Toque em um Pokémon para abrir a ficha dele.'));
   return secao;
 }
 
@@ -2696,7 +2705,8 @@ function abaCaixa(aba) {
         vende,
       );
     }
-    aba.append(acoes, el('p', null, selecionando ? 'Toque para marcar ou desmarcar.' : 'Toque em um Pokémon para ver os IVs.'));
+    aba.append(acoes);
+    if (selecionando) aba.append(el('p', null, 'Toque para marcar ou desmarcar.'));
   }
 
   const grade = el('div', 'grade');
@@ -2729,6 +2739,36 @@ function vantagens(especie) {
   return `<span class="forte">Bate 2x em: ${nomes(forte)}</span><br><span class="fraco">Apanha forte de: ${nomes(apanha)}</span>`;
 }
 
+const fecharFicha = () => $('#ficha').classList.add('hidden');
+// tocar fora do cartão também fecha
+document.querySelector('#ficha').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget) fecharFicha(); });
+
+// quanto falta para a próxima evolução
+function faltamDoces(p) {
+  if (!evolucoesDe(p.id).length) return '';
+  const falta = custoEvolucao(p.id) - docesDe(p.id);
+  return `<br>Evoluir custa ${custoEvolucao(p.id)}: ${falta > 0 ? `faltam <b>${falta}</b>` : '<b class="forte">já dá para evoluir</b>'}`;
+}
+
+// só para quem está no time: dar o lugar a outro ou mudar a ordem
+function acoesDoLugar(uid) {
+  const lugar = estado.time.indexOf(uid);
+  const mover = (texto, passos, parado) => {
+    const b = botao(texto, () => { moverNoTime(uid, passos); mudou(); abrirFicha(uid); });
+    b.disabled = parado;
+    return b;
+  };
+  return [
+    botao('Trocar', () => {
+      fecharFicha();
+      if (abaAtual !== 'caixa') document.querySelector('[data-aba=caixa]').click();
+      escolherPara(lugar);
+    }),
+    mover('◀ Mover', -1, lugar === 0),
+    mover('Mover ▶', 1, lugar === estado.time.length - 1),
+  ];
+}
+
 function abrirFicha(uid) {
   const p = doUid(uid);
   if (!p) return;
@@ -2743,10 +2783,9 @@ function abrirFicha(uid) {
     <p>${vantagens(e)}</p>
     <p>💥 Ataque em área: <b>${temArea(p.id) ? 'liberado' : 'só na última evolução'}</b></p>
     <p><b>IV ${ivPct(p)}% ${estrelinhas(p)}</b></p>
-    <p>🍬 Doces de ${ESPECIES[familia(p.id)].nome}: <b>${docesDe(p.id)}</b></p>
+    <p>🍬 Doces de ${ESPECIES[familia(p.id)].nome}: <b>${docesDe(p.id)}</b>${faltamDoces(p)}</p>
     ${linha('Ataque', p.a)}${linha('Defesa', p.d)}${linha('HP', p.s)}`;
-  const fechar = () => $('#ficha').classList.add('hidden');
-  const depois = () => { fechar(); mudou(); };
+  const depois = () => { fecharFicha(); mudou(); };
 
   const acoes = el('div', 'linha');
   const lutar = botao('Usar agora', () => { usar(uid); depois(); });
@@ -2754,12 +2793,14 @@ function abrirFicha(uid) {
   lutar.classList.toggle('hidden', !noTime(uid)); // quem está guardado entra pelo time
   const time = noTime(uid)
     ? botao('Tirar do time', () => { tirarDoTime(uid); depois(); })
-    : botao('Pôr no time', () => { fechar(); mandarParaOTime(uid); });
+    : botao('Pôr no time', () => { fecharFicha(); mandarParaOTime(uid); });
   time.disabled = noTime(uid) && estado.time.length <= 1;
-  const venda = botao(`Vender ${dinheiro(preco(p))}`, () => { fechar(); venderComAviso([p]); });
-  const anuncio = botao('Anunciar', () => { fechar(); abrirAnuncio(uid); });
+  const venda = botao(`Vender ${dinheiro(preco(p))}`, () => { fecharFicha(); venderComAviso([p]); });
+  const anuncio = botao('Anunciar', () => { fecharFicha(); abrirAnuncio(uid); });
   venda.disabled = anuncio.disabled = !podeVender(p);
-  acoes.append(lutar, time, venda, anuncio, botao('Fechar', fechar));
+  acoes.append(lutar, time, venda, anuncio);
+  if (noTime(uid)) acoes.append(...acoesDoLugar(uid));
+  acoes.append(botao('Fechar', fecharFicha));
   const evolucoes = el('div', 'linha');
   for (const nova of evolucoesDe(p.id)) {
     const custo = custoEvolucao(p.id);
@@ -2769,12 +2810,13 @@ function abrirFicha(uid) {
         mudou();
         abrirFicha(uid);
       });
-      fechar();
+      fecharFicha();
     }, 'evoluir');
     b.disabled = docesDe(p.id) < custo;
     evolucoes.append(b);
   }
   ficha.append(evolucoes, acoes);
+  if (noTime(uid)) ficha.append(el('p', null, 'Quem está no time não pode ser vendido nem anunciado.'));
   $('#ficha').classList.remove('hidden');
 }
 </script>
@@ -3386,7 +3428,7 @@ async function lerChat() {
 }
 
 function desenharMensagens() {
-  document.querySelector('[data-aba=chat]').classList.toggle('premio', abaAtual !== 'chat' && temMensagemNova());
+  document.querySelector('[data-aba=chat]').classList.toggle('premio', !(abaAtual === 'chat' && canalDoChat === 'global') && temMensagemNova());
   const lista = document.querySelector('#chat-lista');
   if (!lista) return;
   const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
@@ -3394,8 +3436,10 @@ function desenharMensagens() {
     // venda e shiny são avisos do jogo: sem dois-pontos e com destaque
     const [classe, marca] = { venda: ['venda', '🛒 '], shiny: ['brilhante', '✨ '] }[m.tipo] ?? ['', ''];
     const linha = el('div', `fala ${classe} ${m.autor === aparelho.id ? 'minha' : ''}`);
-    const quem = el('b');
+    const quem = el('b', 'quem');
     quem.textContent = `${marca}${m.nome.slice(0, 20)}`;
+    quem.title = 'Ver o perfil';
+    quem.onclick = () => abrirPerfil(m.autor, m.nome.slice(0, 20));
     const hora = el('small');
     hora.textContent = new Date(m.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     linha.append(quem, classe ? ' ' : ': ', document.createTextNode(m.texto.slice(0, 200)), ' ', hora);
@@ -3405,7 +3449,7 @@ function desenharMensagens() {
   if (noFim) lista.scrollTop = lista.scrollHeight;
   const aviso = document.querySelector('#chat-erro');
   if (aviso) aviso.textContent = erroDoChat;
-  if (abaAtual === 'chat') marcarComoLido();
+  if (abaAtual === 'chat') marcarComoLido(); // só chega aqui com o Global na tela
 }
 
 async function enviarMensagem() {
@@ -3465,7 +3509,23 @@ function anunciarVendaNoChat(turma, anuncio) {
     .catch(() => {});
 }
 
+let canalDoChat = 'global'; // ou 'batalha'
+
 function abaChat(aba) {
+  const canais = el('div', 'linha');
+  for (const [chave, texto] of [['global', 'Global'], ['batalha', 'Batalha']]) {
+    canais.append(botao(texto, () => { canalDoChat = chave; mudou(); }, canalDoChat === chave ? 'on' : ''));
+  }
+  aba.append(canais);
+  if (canalDoChat === 'batalha') {
+    const caixa = el('div');
+    caixa.id = 'batalha-lista';
+    caixa.append(...registro.map(linhaDoRegistro));
+    if (!registro.length) caixa.textContent = 'Nada aconteceu ainda.';
+    aba.append(caixa);
+    caixa.scrollTop = caixa.scrollHeight;
+    return;
+  }
   if (turmaDasMensagens !== turmaAtual()) mensagens = [];
   const lista = el('div');
   lista.id = 'chat-lista';
@@ -3493,11 +3553,17 @@ setInterval(() => {
 }, 2000);
 
 // ---------- ranking ----------
+// (o campo shiny continua sendo enviado porque as regras do banco ainda o exigem)
 
 const CATEGORIAS = {
   nivel: { botao: 'Nível', valor: (r) => r.nivel, texto: (v) => `⭐ ${v}`, meu: () => `Sua conta está no nível <b>${estado.conta.nivel}</b>.` },
   dex: { botao: 'Pokédex', valor: (r) => r.dex, texto: (v) => `${v}/151`, meu: () => `Você tem <b>${total()}</b> de 151 espécies.` },
-  shiny: { botao: 'Shiny', valor: (r) => r.shiny, texto: (v) => `✨ ${v}`, meu: () => `Você já capturou <b>${estado.shinyPegos}</b> shiny.` },
+  liga: {
+    botao: 'Liga',
+    valor: (r) => r.liga,
+    texto: (v) => `${eloDe(v).texto} · ${v} pts`,
+    meu: () => `Você está em <b>${eloDe(estado.liga.pontos).texto}</b> com ${estado.liga.pontos} pontos.`,
+  },
 };
 
 let categoria = 'nivel';
@@ -3520,13 +3586,13 @@ async function publicarNoRanking() {
 }
 
 // com login cada conta é uma linha; sem login, o mesmo nome em dois aparelhos aparece uma vez só
-function montarRanking(dados) {
+function montarRanking(dados, pontosDeLiga) {
   const linhas = new Map();
   const inteiroOu = (v, padrao) => (Number.isInteger(v) && v >= 0 ? v : padrao);
   for (const [id, r] of Object.entries(dados)) {
     if (!r || typeof r.nome !== 'string') continue;
     const linha = {
-      nome: r.nome.slice(0, 20), shiny: inteiroOu(r.shiny, 0), dex: inteiroOu(r.dex, 0), nivel: inteiroOu(r.nivel, 1), eu: id === aparelho.id,
+      nome: r.nome.slice(0, 20), dex: inteiroOu(r.dex, 0), nivel: inteiroOu(r.nivel, 1), liga: pontosDeLiga.get(id) ?? 0, eu: id === aparelho.id,
     };
     const chave = COM_LOGIN ? id : r.nome.trim().toLowerCase();
     const atual = linhas.get(chave);
@@ -3545,7 +3611,11 @@ async function lerRanking() {
     await publicarNoRanking();
     const resposta = await fetch(await comToken(urlDoRanking(turmaAtual())), { cache: 'no-store' });
     if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
-    ranking = montarRanking((await resposta.json()) ?? {});
+    const dados = (await resposta.json()) ?? {};
+    // os pontos de liga ficam junto do time, na arena
+    await publicarNaArena().catch(() => {});
+    const arena = await lerArena().catch(() => []);
+    ranking = montarRanking(dados, new Map(arena.map((r) => [r.id, r.pontos])));
     erroDoRanking = '';
   } catch (erro) {
     erroDoRanking = erro.message === 'recusado'
@@ -3597,6 +3667,440 @@ setInterval(() => {
 
 </script>
 <script>
+// Arena: o seu time contra o time de outro jogador do servidor, 100% automático.
+// Aqui nível e IV pesam bem mais que a espécie. Perder não custa nada; ganhar dá pontos de liga.
+// O time dos outros vem da rede: é conferido antes de usar e o nome entra na tela só como texto.
+const ELOS = [
+  ['Bronze', '#d89060'], ['Prata', '#c8d0dc'], ['Ouro', '#f8c830'],
+  ['Platina', '#60d8c8'], ['Diamante', '#80b0f8'], ['Desafiante', '#f070b0'],
+];
+const DIVISOES = 5; // dentro de cada elo: da 5 até a 1
+const PONTOS_POR_DIVISAO = 100;
+const ESPERA_DA_ARENA = 60000; // entre uma batalha e outra
+const DEGRAUS = ELOS.length * DIVISOES;
+
+function eloDe(pontos) {
+  const degrau = Math.min(DEGRAUS - 1, Math.floor(pontos / PONTOS_POR_DIVISAO));
+  const [nome, cor] = ELOS[Math.floor(degrau / DIVISOES)];
+  const divisao = DIVISOES - (degrau % DIVISOES);
+  return { nome, cor, divisao, texto: `${nome} ${divisao}`, noDegrau: pontos - degrau * PONTOS_POR_DIVISAO, topo: degrau === DEGRAUS - 1 };
+}
+
+// vencer quem está acima vale mais
+const premioDaVitoria = (meus, deles) => Math.max(10, Math.min(35, 25 + Math.round((deles - meus) / 40)));
+
+// ---------- força na arena ----------
+
+// a raiz encurta a distância entre espécies; nível e IV multiplicam por cima
+const encurtar = (v) => Math.sqrt(v * 150);
+
+function atributosPvP(p) {
+  const e = ESPECIES[p.id];
+  const m = ((p.nivel + 10) / 60) * bonusDe(p);
+  const pelo = (iv) => 1 + iv / 30; // IV 15 = +50% naquele atributo
+  return {
+    atk: encurtar(e.goAtk) * m * pelo(p.a),
+    def: encurtar(e.goDef) * m * pelo(p.d),
+    hp: Math.round(encurtar(e.goSta) * m * pelo(p.s) * 1.8),
+  };
+}
+
+const forcaDoTime = (time) => Math.round(time.reduce((soma, p) => {
+  const a = atributosPvP(p);
+  return soma + Math.cbrt(a.atk * a.def * a.hp);
+}, 0));
+
+// a vantagem de tipo também vale menos aqui (2x vira 1,4x)
+const danoPvP = (de, para) => Math.max(1, Math.round(0.5 * de.atk * (de.atk / (de.atk + para.def))
+  * Math.sqrt(efeito(de.p.id, para.p.id)) * (0.9 + Math.random() * 0.2)));
+
+// ---------- a luta ----------
+
+const ALCANCE_PVP = 170; // em pixels da arena
+const INTERVALO_PVP = 1.1;
+const LIMITE_PVP = 90; // segundos
+const COMECO_PVP = 1.2; // tempo para ver os dois times antes
+
+function criarLuta(meu, deles) {
+  const unidades = [meu, deles].flatMap((time, lado) => time.map((p, i) => {
+    const atributo = atributosPvP(p);
+    return {
+      p, lado, ...atributo, vida: atributo.hp,
+      x: lado ? 580 - (i % 2) * 60 : 140 + (i % 2) * 60,
+      y: 150 + i * 52,
+      golpe: Math.random(),
+    };
+  }));
+  return { unidades, t: 0, tiros: [], textos: [], fim: null };
+}
+
+const vivosDo = (luta, lado) => luta.unidades.filter((u) => u.lado === lado && u.vida > 0);
+
+function passoDaLuta(luta, dt) {
+  luta.t += dt;
+  for (const x of luta.tiros) x.t += dt;
+  for (const x of luta.textos) x.t += dt;
+  luta.tiros = luta.tiros.filter((x) => x.t < 0.45);
+  luta.textos = luta.textos.filter((x) => x.t < 0.9);
+  if (luta.fim || luta.t < COMECO_PVP) return;
+
+  // ordem sorteada a cada passo, para nenhum lado bater sempre primeiro
+  for (const u of [...luta.unidades].sort(() => Math.random() - 0.5)) {
+    if (u.vida <= 0) continue;
+    const alvo = vivosDo(luta, 1 - u.lado).sort((a, b) => entre(u, a) - entre(u, b))[0];
+    if (!alvo) break;
+    u.virado = alvo.x > u.x;
+    u.andando = entre(u, alvo) > ALCANCE_PVP;
+    if (u.andando) aproximar(u, alvo, 110, dt, ALCANCE_PVP);
+    else if ((u.golpe -= dt) <= 0) {
+      u.golpe = INTERVALO_PVP;
+      const valor = danoPvP(u, alvo);
+      alvo.vida = Math.max(0, alvo.vida - valor);
+      const tipo = tipoDoGolpe(u.p.id);
+      luta.tiros.push({ de: { x: u.x, y: u.y }, ate: { x: alvo.x, y: alvo.y }, tipo, t: 0 });
+      luta.textos.push({ x: alvo.x, y: alvo.y, texto: `${valor}`, cor: u.lado ? '#ff7060' : '#ffffff', t: 0 });
+    }
+  }
+  // ninguém em cima de ninguém
+  for (const a of luta.unidades) {
+    for (const b of luta.unidades) {
+      if (a === b || a.vida <= 0 || b.vida <= 0) continue;
+      const d = entre(a, b);
+      if (d >= 52) continue;
+      const empurra = (52 - d) / 2;
+      const ax = d ? (a.x - b.x) / d : 1;
+      const ay = d ? (a.y - b.y) / d : 0;
+      a.x = Math.max(90, Math.min(630, a.x + ax * empurra));
+      a.y = Math.max(140, Math.min(420, a.y + ay * empurra));
+    }
+  }
+
+  const [meus, deles] = [vivosDo(luta, 0), vivosDo(luta, 1)];
+  if (!meus.length || !deles.length) luta.fim = { venceu: !deles.length };
+  else if (luta.t >= LIMITE_PVP) {
+    // acabou o tempo: ganha quem sobrou com mais vida
+    const resto = (lado) => vivosDo(luta, lado).reduce((s, u) => s + u.vida / u.hp, 0);
+    luta.fim = { venceu: resto(0) > resto(1) };
+  }
+}
+
+// ---------- o banco ----------
+
+const urlDaArena = (id = '') => `${BANCO}/salas/${SALA_GERAL}/arena${id ? `/${id}` : ''}.json`;
+const timeDaArena = () => estado.time.map(doUid).filter(Boolean)
+  .map(({ id, nivel, a, d, s, shiny }) => ({ id, nivel, a, d, s, shiny: !!shiny }));
+
+// não confia no que vem da rede (e as mesmas regras de IV valem para os outros)
+function lerTime(lista) {
+  return Object.values(lista ?? {})
+    .filter((p) => p && inteiro(p.id, 1, 151) && inteiro(p.nivel, 1, NIVEL_MAX)
+      && inteiro(p.a, 0, 15) && inteiro(p.d, 0, 15) && inteiro(p.s, 0, 15))
+    .slice(0, TIME_MAX)
+    .map(({ id, nivel, a, d, s, shiny }) => ajustarIV({ id, nivel, a, d, s, shiny: !!shiny }));
+}
+
+let naArena = ''; // o que já está no banco, para só escrever quando mudar
+
+async function publicarNaArena() {
+  if (!ativo() || jogoPausado || (COM_LOGIN && !usuario)) return;
+  const meu = { nome: meuNome(), pontos: estado.liga.pontos, time: timeDaArena() };
+  const marca = JSON.stringify(meu);
+  if (marca === naArena) return;
+  const resposta = await fetch(await comToken(urlDaArena(aparelho.id)), { method: 'PUT', body: marca });
+  if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+  naArena = marca;
+}
+
+async function lerArena() {
+  const resposta = await fetch(await comToken(urlDaArena()), { cache: 'no-store' });
+  if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+  return Object.entries((await resposta.json()) ?? {})
+    .filter(([, r]) => r && typeof r.nome === 'string')
+    .map(([id, r]) => ({ id, nome: r.nome.slice(0, 20), pontos: inteiro(r.pontos, 0, 1000000) ? r.pontos : 0, time: lerTime(r.time) }));
+}
+
+setInterval(() => publicarNaArena().catch(() => {}), 15000);
+
+// ---------- batalha na tela ----------
+
+let procurando = false;
+let erroDaArena = '';
+let emCurso = null; // { luta, rival, ganho, antes, encerrada }
+
+const esperaQueFalta = () => Math.max(0, Math.ceil((estado.liga.ultima + ESPERA_DA_ARENA - Date.now()) / 1000));
+
+async function procurarBatalha() {
+  if (procurando || emCurso || esperaQueFalta()) return;
+  procurando = true;
+  erroDaArena = '';
+  atualizarBotaoDaArena();
+  try {
+    await publicarNaArena();
+    const rivais = (await lerArena()).filter((r) => r.id !== aparelho.id && r.time.length);
+    if (!rivais.length) erroDaArena = 'Ainda não há outro time na arena. Peça para os amigos entrarem no jogo.';
+    else abrirLuta(rivais[sorteio(0, rivais.length - 1)]);
+  } catch (erro) {
+    erroDaArena = erro.message === 'recusado'
+      ? 'O banco recusou a arena. Falta publicar as regras novas no Firebase.'
+      : 'Sem conexão com a arena. Confira a internet.';
+  }
+  procurando = false;
+  if (abaAtual === 'arena') mudou();
+}
+
+function abrirLuta(rival) {
+  estado.liga.ultima = Date.now();
+  emCurso = { luta: criarLuta(timeDaArena(), rival.time), rival, meus: estado.liga.pontos, antes: performance.now(), encerrada: false };
+  $('#arena .linha').replaceChildren(botao('Pular', () => {
+    while (!emCurso.luta.fim) passoDaLuta(emCurso.luta, 0.1);
+    passoDaLuta(emCurso.luta, 1); // limpa os golpes que sobraram
+    encerrarLuta();
+    desenharArena();
+  }));
+  $('#arena p').textContent = '';
+  $('#arena').classList.remove('hidden');
+  requestAnimationFrame(animarLuta);
+}
+
+function animarLuta(agora) {
+  if (!emCurso) return;
+  const dt = Math.max(0, Math.min(0.1, (agora - emCurso.antes) / 1000));
+  emCurso.antes = agora;
+  passoDaLuta(emCurso.luta, dt);
+  desenharArena();
+  if (emCurso.luta.fim) encerrarLuta();
+  requestAnimationFrame(animarLuta);
+}
+
+// dá o resultado uma vez só
+function encerrarLuta() {
+  if (emCurso.encerrada) return;
+  emCurso.encerrada = true;
+  const { luta, rival } = emCurso;
+  const liga = estado.liga;
+  const eloAntes = eloDe(liga.pontos).texto;
+  let frase;
+  if (luta.fim.venceu) {
+    emCurso.ganho = premioDaVitoria(liga.pontos, rival.pontos);
+    liga.pontos += emCurso.ganho;
+    liga.vitorias++;
+    frase = `⚔ Arena: você venceu ${rival.nome} e ganhou ${emCurso.ganho} pontos de liga.`;
+    if (eloDe(liga.pontos).texto !== eloAntes) frase += ` Subiu para ${eloDe(liga.pontos).texto}!`;
+  } else {
+    liga.derrotas++;
+    frase = `⚔ Arena: você perdeu para ${rival.nome}. Nada é descontado.`;
+  }
+  avisar(frase);
+  const curta = frase.replace('⚔ Arena: ', '');
+  $('#arena p').textContent = curta[0].toUpperCase() + curta.slice(1);
+  $('#arena .linha').replaceChildren(botao('Fechar', () => {
+    emCurso = null;
+    $('#arena').classList.add('hidden');
+    mudou();
+  }, 'comprar'));
+  mudou();
+  publicarNaArena().catch(() => {});
+}
+
+// o chão da arena, como a do desenho: campo com as linhas e a Poké Bola no meio
+function desenharCampo() {
+  bloco('#303850', 0, 0, 720, 480);
+  const cores = ['#e86058', '#f8d060', '#68a8f0', '#80d078', '#f0f0f0', '#c080e0'];
+  for (let i = 0; i < 320; i++) { // torcida
+    const y = i < 250 ? 6 + ((i * 17) % 62) : 462 + ((i * 7) % 14);
+    bloco(cores[(i * 5) % cores.length], (i * 53) % 716, y, 7, 7);
+  }
+  bloco('#606880', 0, 72, 720, 6);
+  bloco('#c89860', 0, 78, 720, 378);
+  bloco('#58a058', 48, 100, 624, 336);
+  for (let i = 0; i < 624; i += 104) bloco('#60ac60', 48 + i, 100, 52, 336);
+
+  ctx.strokeStyle = '#f8f8f0';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(48, 100, 624, 336);
+  ctx.strokeRect(20, 228, 28, 80); // lugares dos treinadores
+  ctx.strokeRect(672, 228, 28, 80);
+  ctx.globalAlpha = 0.45;
+  for (const [cor, de, ate] of [['#e83830', Math.PI, Math.PI * 2], ['#f8f8f8', 0, Math.PI]]) {
+    ctx.fillStyle = cor;
+    ctx.beginPath();
+    ctx.arc(360, 268, 84, de, ate);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.moveTo(360, 100);
+  ctx.lineTo(360, 184);
+  ctx.moveTo(360, 352);
+  ctx.lineTo(360, 436);
+  ctx.moveTo(276, 268);
+  ctx.lineTo(444, 268);
+  ctx.stroke();
+  for (const raio of [84, 24]) {
+    circulo(360, 268, raio);
+    ctx.stroke();
+  }
+  disco(360, 268, 13, '#f8f8f0');
+  ctx.globalAlpha = 1;
+}
+
+function placaDoTime(x, nome, pontos, vivos, aDireita) {
+  const elo = eloDe(pontos);
+  bloco(elo.cor, x, 8, 270, 60);
+  bloco('#202838', x + 4, 12, 262, 52);
+  ctx.textAlign = aDireita ? 'right' : 'left';
+  const tx = aDireita ? x + 256 : x + 14;
+  ctx.font = "24px 'DotGothic16', monospace";
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(nome, tx, 36, 244);
+  ctx.font = "18px 'DotGothic16', monospace";
+  ctx.fillStyle = elo.cor;
+  ctx.fillText(`${elo.texto} · ${vivos} de pé`, tx, 58);
+  ctx.textAlign = 'left';
+}
+
+function desenharArena() {
+  const doMapa = ctx;
+  ctx = $('#arena canvas').getContext('2d'); // os mesmos desenhos do mapa, em outra tela
+  const { luta, rival, meus, ganho } = emCurso;
+  ctx.imageSmoothingEnabled = false;
+  desenharCampo();
+  desenharTreinador(0, 220, { dir: 'direita', andando: false, andado: 0 });
+  desenharTreinador(672, 220, { dir: 'esquerda', andando: false, andado: 0 });
+
+  // quem caiu fica no chão, por baixo dos outros
+  for (const u of [...luta.unidades].sort((a, b) => (a.vida > 0) - (b.vida > 0) || a.y - b.y)) {
+    desenharPokemon(u.p.id, u.x - CASA / 2, u.y - CASA / 2, {
+      virado: u.virado ?? !u.lado, caido: u.vida <= 0, shiny: u.p.shiny, pulo: pulinho(u.andando && !luta.fim),
+    });
+    if (u.vida > 0) barra(u.x - CASA / 2, u.y - 44, u.vida / u.hp);
+  }
+  for (const g of luta.tiros) {
+    ctx.save();
+    desenharTiro(g.de, g.ate, g.tipo, g.t);
+    ctx.restore();
+  }
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 18px monospace';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#303030';
+  for (const x of luta.textos) {
+    ctx.strokeText(x.texto, x.x, x.y - 30 - x.t * 30);
+    ctx.fillStyle = x.cor;
+    ctx.fillText(x.texto, x.x, x.y - 30 - x.t * 30);
+  }
+  ctx.textAlign = 'left';
+
+  placaDoTime(8, meuNome(), meus, vivosDo(luta, 0).length, false);
+  placaDoTime(442, rival.nome, rival.pontos, vivosDo(luta, 1).length, true);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f8e060';
+  ctx.font = "34px 'DotGothic16', monospace";
+  ctx.fillText('VS', 360, 50);
+  if (luta.fim) {
+    bloco('#000000b0', 0, 220, 720, 96);
+    ctx.fillStyle = luta.fim.venceu ? '#f8e060' : '#ff8070';
+    ctx.font = "52px 'DotGothic16', monospace";
+    ctx.fillText(luta.fim.venceu ? 'VITÓRIA!' : 'DERROTA', 360, 270);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = "22px 'DotGothic16', monospace";
+    ctx.fillText(luta.fim.venceu ? `+${ganho ?? 0} pontos de liga` : 'Nada é descontado', 360, 302);
+  }
+  ctx.textAlign = 'left';
+  ctx = doMapa;
+}
+
+// ---------- perfil de um jogador ----------
+
+// nível da conta e Pokédex, que ficam no ranking da sala; sem eles o perfil abre assim mesmo
+async function lerNoRanking(id) {
+  const resposta = await fetch(await comToken(urlDoRanking(turmaAtual(), encodeURIComponent(id))), { cache: 'no-store' });
+  const r = resposta.ok ? await resposta.json() : null;
+  return r && inteiro(r.nivel, 1, 100000) && inteiro(r.dex, 0, 151) ? r : null;
+}
+
+// usa a mesma janela da ficha: tocar fora também fecha
+async function abrirPerfil(id, nome) {
+  const titulo = el('h3');
+  titulo.textContent = nome;
+  const corpo = el('div', null, '<p>Carregando…</p>');
+  $('#ficha .caixa').replaceChildren(titulo, corpo, botao('Fechar', fecharFicha));
+  $('#ficha').classList.remove('hidden');
+  let jogador;
+  let conta;
+  try {
+    if (id === aparelho.id) await publicarNaArena();
+    jogador = (await lerArena()).find((r) => r.id === id);
+    conta = await lerNoRanking(id).catch(() => null);
+  } catch {
+    corpo.innerHTML = '<p class="alerta">Não consegui abrir o perfil. Tente de novo.</p>';
+    return;
+  }
+  if (!corpo.isConnected) return; // abriu outra coisa enquanto carregava
+  if (!jogador?.time.length) {
+    corpo.innerHTML = '<p>Esse jogador ainda não tem time salvo. Ele aparece depois de entrar no jogo atualizado.</p>';
+    return;
+  }
+  titulo.textContent = jogador.nome;
+  const elo = eloDe(jogador.pontos);
+  const resumo = el('p', null, `<span class="tipo" style="background:${elo.cor}">${elo.texto}</span> ${numero(jogador.pontos)} pontos`
+    + (conta ? `<br>⭐ Conta nível ${conta.nivel} · Pokédex ${conta.dex}/151` : ''));
+  const grade = el('div', 'grade-time');
+  for (const p of jogador.time) {
+    grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel}<br>IV ${ivPct(p)}%</span>`));
+  }
+  corpo.replaceChildren(resumo, el('h4', null, `Time · força ${numero(forcaDoTime(jogador.time))}`), grade);
+}
+
+// ---------- aba ----------
+
+function atualizarBotaoDaArena() {
+  const bt = document.querySelector('#arena-lutar');
+  if (!bt) return;
+  const falta = esperaQueFalta();
+  bt.disabled = procurando || !!falta;
+  bt.textContent = procurando ? 'Procurando adversário…' : falta ? `Próxima batalha em ${falta}s` : '⚔ Batalhar';
+}
+
+setInterval(atualizarBotaoDaArena, 500);
+
+let explicacaoAberta = false;
+
+function abaArena(aba) {
+  const { pontos, vitorias, derrotas } = estado.liga;
+  const elo = eloDe(pontos);
+  const faltam = PONTOS_POR_DIVISAO - elo.noDegrau;
+  const cartao = el('div', 'liga', `
+    <h3>${elo.texto}</h3>
+    <div class="codex-barra"><i style="width:${Math.min(100, elo.noDegrau)}%;background:${elo.cor}"></i></div>
+    <p>${elo.topo ? `Topo da liga · ${numero(pontos)} pontos no total` : `${elo.noDegrau} / ${PONTOS_POR_DIVISAO} · faltam ${faltam} para subir`}</p>
+    <p>Vitórias: <b>${vitorias}</b> · Derrotas: <b>${derrotas}</b></p>`);
+  cartao.style.borderColor = elo.cor;
+
+  const lutar = botao('⚔ Batalhar', procurarBatalha, 'comprar lutar');
+  lutar.id = 'arena-lutar';
+  const erro = el('p', 'alerta');
+  erro.textContent = erroDaArena;
+
+  const time = estado.time.map(doUid).filter(Boolean);
+  const grade = el('div', 'grade-time');
+  for (const p of time) {
+    grade.append(carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel} · IV ${ivPct(p)}%`,
+      { shiny: p.shiny, aoClicar: () => abrirFicha(p.uid) }));
+  }
+
+  const ligas = painel('Como funciona', explicacaoAberta, (v) => { explicacaoAberta = v; });
+  ligas.append(
+    el('p', null, 'O adversário é sorteado entre todos os jogadores e a luta é automática, os 6 contra os 6. Nível e IV são o que mais pesa.'),
+    el('p', null, `Quem vence ganha de 10 a 35 pontos (mais contra quem está acima). Perder não custa nada. Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`),
+    el('p', null, ELOS.map(([nome, cor], i) => `<span class="tipo" style="background:${cor}">${nome}</span> ${numero(i * DIVISOES * PONTOS_POR_DIVISAO)} pts`).join('<br>')),
+  );
+
+  aba.append(cartao, lutar, erro, el('h4', null, `Seu time · força ${numero(forcaDoTime(time))}`), grade, ligas);
+  atualizarBotaoDaArena();
+}
+</script>
+<script>
 // Telas, botões e o relógio do jogo.
 const LIMITE_OFFLINE_S = 8 * 3600;
 const PASSO_S = 0.2;
@@ -3607,13 +4111,23 @@ const retrato = (id, shiny) =>
 let abaAtual = 'hunt';
 let ultimaAba = 0;
 
+// o relatório das batalhas fica guardado aqui e aparece na aba Chat, em "Batalha"
+const REGISTRO_MAX = 100;
+const registro = [];
+
+const linhaDoRegistro = (texto) => Object.assign(document.createElement('div'), { textContent: texto });
+
 avisar = (texto) => {
-  const linha = document.createElement('div');
-  linha.textContent = texto;
-  const caixa = $('#registro');
-  caixa.append(linha);
-  while (caixa.children.length > 40) caixa.firstChild.remove();
-  caixa.scrollTop = caixa.scrollHeight;
+  registro.push(texto);
+  if (registro.length > REGISTRO_MAX) registro.shift();
+  const caixa = document.querySelector('#batalha-lista');
+  if (!caixa) return;
+  if (registro.length === 1) caixa.textContent = '';
+  // quem rolou para ler o que passou não é puxado de volta
+  const noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 40;
+  caixa.append(linhaDoRegistro(texto));
+  while (caixa.children.length > REGISTRO_MAX) caixa.firstChild.remove();
+  if (noFim) caixa.scrollTop = caixa.scrollHeight;
 };
 
 function el(tag, classe, html) {
@@ -3675,6 +4189,7 @@ function desenharTime() {
         document.querySelector('[data-aba=caixa]').click();
         return escolherPara(estado.time.length);
       }
+      if (uid === estado.ativo) return abrirFicha(uid);
       if (usar(uid)) mudou();
     }));
   }
@@ -3742,7 +4257,8 @@ function definirVendaAbaixo(valor) {
 function secaoDeCaptura() {
   const secao = el('div', null, '<h4>Captura</h4>');
   const controles = el('div', 'controles');
-  const bolas = Object.entries(BOLAS).map(([k, b]) => [k, `${b.nome} (${estado.bolas[k]})`]);
+  // a Shiny Ball não entra nas listas: ela tem a própria opção e só é gasta em shiny
+  const bolas = Object.entries(BOLAS).filter(([k]) => k !== 'shiny').map(([k, b]) => [k, `${b.nome} (${estado.bolas[k]})`]);
   controles.append(
     opcao('Capturar', estado.capturar,
       [['tudo', 'todos que caírem'], ['novos', 'só novos e shiny'], ['nada', 'só shiny']],
@@ -3750,7 +4266,8 @@ function secaoDeCaptura() {
     opcao('Bola para repetidos', estado.bolaComum, bolas, (v) => { estado.bolaComum = v; }),
     opcao('Bola para novos e shiny', estado.bolaRara, bolas, (v) => { estado.bolaRara = v; }),
   );
-  secao.append(controles, marca('Comprar bolas quando acabar', 'autoComprar'));
+  secao.append(controles, marca(`Usar Shiny Ball nos shiny, quando tiver (${estado.bolas.shiny})`, 'usarShinyBall'),
+    marca('Comprar bolas quando acabar', 'autoComprar'));
   return secao;
 }
 
@@ -3868,15 +4385,32 @@ function abaHunt(aba) {
   filtrar();
 }
 
+let dexShiny = false;
+let soFaltam = false;
+
 function abaDex(aba) {
+  const shinys = Object.keys(estado.shinyDex).length;
+  const abas = el('div', 'linha');
+  abas.append(
+    botao(`Normal ${total()}/151`, () => { dexShiny = false; mudou(); }, dexShiny ? '' : 'on'),
+    botao(`✨ Shiny ${shinys}/151`, () => { dexShiny = true; mudou(); }, dexShiny ? 'on' : ''),
+  );
+  const filtro = el('label', 'marca', '<input type="checkbox"> Mostrar só os que faltam');
+  filtro.querySelector('input').checked = soFaltam;
+  filtro.querySelector('input').onchange = (ev) => { soFaltam = ev.target.checked; mudou(); };
+  const tenho = dexShiny ? estado.shinyDex : estado.capturados;
   const grade = el('div', 'grade');
-  for (const e of ESPECIES.slice(1)) {
-    const visto = estado.vistos[e.id];
-    grade.append(carta(e.id, `${String(e.id).padStart(3, '0')}<br>${visto ? e.nome : '???'}`, {
-      classe: estado.capturados[e.id] ? '' : 'oculto',
-    }));
+  for (const e of ESPECIES.slice(1).filter((x) => !soFaltam || !tenho[x.id])) {
+    // na aba shiny o nome aparece sempre, para saber qual falta
+    const nome = dexShiny || estado.vistos[e.id] ? e.nome : '???';
+    const c = carta(e.id, `${String(e.id).padStart(3, '0')}<br>${nome}`, {
+      shiny: dexShiny && !!tenho[e.id],
+      classe: tenho[e.id] ? '' : 'oculto',
+    });
+    c.querySelector('img').loading = 'lazy';
+    grade.append(c);
   }
-  aba.append(grade);
+  aba.append(abas, filtro, grade);
 }
 
 const numero = (v) => v.toLocaleString('pt-BR');
@@ -3955,7 +4489,10 @@ function itemDaLoja(img, nome, detalhe, preco, estoque, k) {
 function abaLoja(aba) {
   aba.append(el('h4', null, 'Bolas'));
   for (const [k, b] of Object.entries(BOLAS)) {
-    aba.append(itemDaLoja(b.img, b.nome, b.preco ? `₽${b.preco}` : 'prêmio do Codex e de 100 espécies', b.preco, estado.bolas, k));
+    const detalhe = !b.preco ? 'prêmio do Codex e de 100 espécies'
+      : b.multShiny ? `${dinheiro(b.preco)} · só para shiny: ${b.multShiny}x a chance de uma Poké Ball`
+        : dinheiro(b.preco);
+    aba.append(itemDaLoja(b.img, b.nome, detalhe, b.preco, estado.bolas, k));
   }
   aba.append(el('h4', null, 'Poções'));
   for (const [k, p] of Object.entries(POCOES)) {
@@ -3992,7 +4529,7 @@ function abaSave(aba) {
   aba.append(linha);
 }
 
-const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, codex: abaCodex, loja: abaLoja, mercado: abaMercado, chat: abaChat, ranking: abaRanking, save: abaSave };
+const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, codex: abaCodex, loja: abaLoja, mercado: abaMercado, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave };
 
 function desenharAba() {
   const aba = $('#aba');
@@ -4082,6 +4619,7 @@ function pedirApelido() {
 }
 
 $('#apelido').onclick = pedirApelido;
+$('#parceiro').onclick = () => abrirFicha(estado.ativo);
 
 function reiniciar(novo) {
   estado = novo;
@@ -4095,7 +4633,6 @@ for (const bt of document.querySelectorAll('nav button')) {
     document.querySelector('nav .on').classList.remove('on');
     bt.classList.add('on');
     abaAtual = bt.dataset.aba;
-    noTimeTocado = null;
     trocandoLugar = null;
     $('#aba').scrollTop = 0;
     desenharAba();
@@ -4138,6 +4675,50 @@ function iniciarJogo(salvo) {
   window.addEventListener('pagehide', guardar5s);
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardar5s(); });
 }
+
+// ---------- aviso de versão nova ----------
+// o site publicado leva a data da versão (posta pelo gerar-arquivo.ps1) e um versao.txt ao lado
+const MINHA_VERSAO = Number(document.querySelector('meta[name=versao]')?.content) || 0;
+let avisoAdiadoAte = 0;
+
+async function conferirVersao() {
+  if (!MINHA_VERSAO || Date.now() < avisoAdiadoAte) return;
+  try {
+    const resposta = await fetch(`versao.txt?t=${Date.now()}`, { cache: 'no-store' });
+    const nova = resposta.ok ? Number((await resposta.text()).trim()) : 0;
+    // só avisa se a do site for mais nova que a que está aberta
+    if (nova > MINHA_VERSAO) avisarVersaoNova(nova);
+  } catch {
+    // sem internet: confere de novo depois
+  }
+}
+
+function avisarVersaoNova(nova) {
+  if (document.querySelector('#versao')) return;
+  const faixa = el('div', 'caixa', '<span>🔄 Nova versão do jogo disponível!</span>');
+  faixa.id = 'versao';
+  faixa.append(
+    botao('Atualizar', async () => {
+      faixa.firstChild.textContent = 'Salvando…';
+      if (jogoIniciado && !jogoPausado) {
+        salvar();
+        if (COM_LOGIN) await enviarSave();
+      }
+      // o endereço com a versão evita que o navegador abra a cópia antiga que guardou
+      location.replace(`${location.pathname}?v=${nova}`);
+    }, 'comprar'),
+    botao('Depois', () => {
+      avisoAdiadoAte = Date.now() + 30 * 60000; // lembra de novo em meia hora
+      faixa.remove();
+    }),
+  );
+  document.body.append(faixa);
+}
+
+setInterval(conferirVersao, 3 * 60000);
+// quem deixa o jogo aberto no celular fica sabendo assim que volta para ele
+document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirVersao(); });
+conferirVersao();
 
 if (COM_LOGIN) {
   // com o save na conta, copiar e colar o progresso deixa de existir
