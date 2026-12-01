@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201192446">
+<meta name="versao" content="20261201200345">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -166,14 +166,18 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 #batalha-lista b.bicho, .fala b.bicho { display: inline-block; padding: 0 5px; cursor: pointer; color: #7040a0; text-decoration: underline; background: #f0e8ff; border-radius: 4px; }
 
 /* o Sistema no chat: plaquinha escura com a borda colorida girando */
-@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .fala b.sistema, .fala.minha b.sistema {
-  display: inline-block; padding: 0 6px; border-radius: 6px; font-weight: 700; letter-spacing: .5px; line-height: 1.25;
-  color: #fff; border: 2px solid transparent; text-decoration: none; cursor: default;
-  background: linear-gradient(#2b2140, #2b2140) padding-box, conic-gradient(from var(--ang), #ffe080, #ff70c0, #70b0ff, #70ffa0, #ffe080) border-box;
-  animation: gira-sistema 2.4s linear infinite;
+  position: relative; display: inline-block; padding: 0 8px; border-radius: 6px; font-weight: 700; letter-spacing: .5px; line-height: 1.25;
+  color: #fff; text-decoration: none; cursor: default; overflow: hidden; isolation: isolate;
 }
-@keyframes gira-sistema { to { --ang: 360deg; } }
+/* a borda colorida é um quadrado que gira atrás da placa; a placa escura cobre o meio */
+.fala b.sistema::before {
+  content: ''; position: absolute; left: calc(50% - 100px); top: calc(50% - 100px); width: 200px; height: 200px; z-index: -2;
+  background: conic-gradient(#ffe080, #ff70c0, #70b0ff, #70ffa0, #ffe080); animation: gira-sistema 2.4s linear infinite;
+}
+.fala b.sistema::after { content: ''; position: absolute; inset: 2px; border-radius: 4px; background: #2b2140; z-index: -1; }
+.fala b.sistema.parado::before { animation: none; }
+@keyframes gira-sistema { to { transform: rotate(360deg); } }
 
 /* comemoração de shiny */
 #festa { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
@@ -3853,7 +3857,16 @@ function desenharMensagens() {
   marcarBotaoDoChat();
   const lista = document.querySelector('#chat-lista');
   if (!lista) return;
+  // a leitura vem de 4 em 4 segundos: sem mensagem nova, não mexe na lista (refazer tudo trava e reinicia as animações)
+  const assinatura = mensagens.map((m) => m.id).join();
+  if (lista.dataset.assinatura === assinatura && lista.children.length) {
+    if (abaAtual === 'chat') marcarComoLido();
+    return;
+  }
+  lista.dataset.assinatura = assinatura;
   const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
+  // a borda só gira nas últimas do Sistema: as mais antigas ficam paradas, que é bem mais leve
+  const girando = new Set(mensagens.filter((m) => AVISOS_DO_SISTEMA[m.tipo]).slice(-6).map((m) => m.id));
   lista.replaceChildren(...mensagens.map((m) => {
     const quem = el('b', 'quem');
     quem.textContent = m.nome.slice(0, 20);
@@ -3865,7 +3878,7 @@ function desenharMensagens() {
     const classe = AVISOS_DO_SISTEMA[m.tipo];
     if (classe) {
       const linha = el('div', `fala ${classe}`);
-      linha.append(el('b', 'sistema', '★ Sistema'), ' ', quem, seloAdm(m.autor), ' ', ...falaDe(m), ' ', hora);
+      linha.append(el('b', `sistema${girando.has(m.id) ? '' : ' parado'}`, '★ Sistema'), ' ', quem, seloAdm(m.autor), ' ', ...falaDe(m), ' ', hora);
       return linha;
     }
     const linha = el('div', `fala ${m.autor === aparelho.id ? 'minha' : ''}`);
