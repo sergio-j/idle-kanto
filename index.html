@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201114507">
+<meta name="versao" content="20261201121111">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -49,7 +49,7 @@ button {
 }
 button:disabled { opacity: .45; cursor: default; }
 @media (hover: hover) { button:hover:not(:disabled) { background: #f8e8a0; } }
-nav { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 nav button { padding: 8px 0; font-size: 13px; min-width: 0; }
 button.on, nav button.on { background: #f8d860; }
 #time { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
@@ -112,7 +112,7 @@ textarea { width: 100%; height: 170px; }
 #aviso input[type=text] { margin-bottom: 4px; text-align: center; }
 
 /* codex */
-nav button.premio { background: #f8a040; font-weight: 700; }
+nav button.premio, .linha button.premio { background: #f8a040; font-weight: 700; }
 .codex { border: 3px solid #404850; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
 .codex.pronto { background: #f8e8a0; }
 .codex p { margin: 5px 0; }
@@ -198,13 +198,25 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 #evento img { width: 28px; height: 28px; image-rendering: pixelated; }
 #evento .tempo { padding: 2px 8px; background: #7040a0; color: #fff; border-radius: 20px; }
 
-/* raides */
-#raide-cartoes .controles { text-align: left; }
-.raide-ovo { display: block; width: 150px; height: 145px; margin: 0 auto; }
-.raide-chefe { width: 96px; height: 96px; image-rendering: pixelated; }
-.raide-conta { font-size: 26px; }
+/* raides: os cards no Chat */
+.cartao-raide { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 10px; align-items: center; margin-bottom: 8px; }
+.cartao-raide.pronto { background: #f8e8a0; }
+.cartao-raide > canvas, .cartao-raide > img { width: 52px; height: 68px; object-fit: contain; image-rendering: pixelated; }
+.cartao-raide .info { line-height: 1.45; overflow-wrap: anywhere; }
+.cartao-raide .info b { display: block; }
+.cartao-raide .equipe, .cartao-raide .botoes, .cartao-raide details { grid-column: 1 / -1; }
+.cartao-raide .equipe { display: flex; justify-content: space-between; }
+.cartao-raide .equipe img { width: 44px; height: 34px; object-fit: contain; image-rendering: pixelated; }
+.cartao-raide .botoes { display: flex; gap: 6px; }
+.cartao-raide .botoes button { flex: 1; min-width: 0; padding: 6px 4px; }
+.cartao-raide details { margin: 0; }
+.estrela { color: #c08800; }
 .posto.eu { font-weight: 700; }
-#raide-chat { height: 220px; overflow-y: auto; border: 3px solid #404850; border-radius: 6px; padding: 6px; background: #fff; }
+.grade-raide { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.grade-raide button { display: flex; flex-direction: column; align-items: center; padding: 2px; font-size: 12px; }
+.grade-raide button.on { background: #c8f0b0; }
+#ficha .grade-raide img { width: 48px; height: 38px; object-fit: contain; }
+#ficha h4.divisa { margin-top: 14px; padding-top: 10px; border-top: 2px solid #78a8c8; }
 #raide .caixa { width: min(420px, 100%); padding: 6px; }
 #raide canvas { width: 100%; aspect-ratio: 720 / 780; display: block; image-rendering: pixelated; border-radius: 6px; }
 #raide .linha { margin: 4px 0 0; }
@@ -288,7 +300,6 @@ input, select, textarea { font-size: 16px !important; }
       <button type="button" data-aba="mercado">Mercado</button>
       <button type="button" data-aba="chat">Chat</button>
       <button type="button" data-aba="arena">Arena</button>
-      <button type="button" data-aba="raide">Raides</button>
       <button type="button" data-aba="ranking">Ranking</button>
       <button type="button" data-aba="save">Save</button>
     </nav>
@@ -716,6 +727,7 @@ function estadoNovo() {
     shinyDex: {}, // espécies que você já teve em shiny
     liga: { pontos: 0, vitorias: 0, derrotas: 0, ultima: 0 }, // arena
     raides: {}, // por raide: quantas Premier Balls já usou e se capturou
+    timeDaRaide: [], // uids escolhidos só para raides; vazio = o time da caçada
     caixa: [], // { uid, id, nivel, xp, a, d, s, shiny }
     proximo: 1,
     ativo: null, // uid
@@ -3686,8 +3698,16 @@ function falaDe(m) {
   return [document.createTextNode(frase.endsWith(nome) ? frase.slice(0, -nome.length) : `${frase} `), bicho];
 }
 
+// laranja com mensagem nova no Global ou com algo a fazer numa raide
+function marcarBotaoDoChat() {
+  const lendo = abaAtual === 'chat' && canalDoChat === 'global';
+  const raide = !vendoRaides() && raidePedeAtencao();
+  document.querySelector('[data-aba=chat]').classList.toggle('premio', (!lendo && temMensagemNova()) || raide);
+  document.querySelector('#canal-raide')?.classList.toggle('premio', raide);
+}
+
 function desenharMensagens() {
-  document.querySelector('[data-aba=chat]').classList.toggle('premio', !(abaAtual === 'chat' && canalDoChat === 'global') && temMensagemNova());
+  marcarBotaoDoChat();
   const lista = document.querySelector('#chat-lista');
   if (!lista) return;
   const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
@@ -3786,14 +3806,18 @@ function anunciarVendaNoChat(turma, anuncio) {
     .catch(() => {});
 }
 
-let canalDoChat = 'global'; // ou 'batalha'
+let canalDoChat = 'global'; // ou 'batalha' ou 'raide'
 
 function abaChat(aba) {
   const canais = el('div', 'linha');
-  for (const [chave, texto] of [['global', 'Global'], ['batalha', 'Batalha']]) {
-    canais.append(botao(texto, () => { canalDoChat = chave; mudou(); }, canalDoChat === chave ? 'on' : ''));
+  for (const [chave, texto] of [['global', 'Global'], ['batalha', 'Batalha'], ['raide', 'Raides']]) {
+    const b = botao(texto, () => { canalDoChat = chave; mudou(); }, canalDoChat === chave ? 'on' : '');
+    b.id = `canal-${chave}`;
+    canais.append(b);
   }
   aba.append(canais);
+  marcarBotaoDoChat();
+  if (canalDoChat === 'raide') return canalDeRaides(aba);
   if (canalDoChat === 'batalha') {
     const caixa = el('div');
     caixa.id = 'batalha-lista';
@@ -4920,13 +4944,13 @@ const OVO_L = 40;
 const OVO_A = 52;
 const OVO_PX = 4; // mesmo tamanho de ponto do chefe
 
-// uma cor para cada nível de raide: casca, manchas, halo e faíscas
+// uma cor para cada nível de raide: casca e manchas
 const OVOS = {
-  1: { casca: ['#0b4a1e', '#12802e', '#22b840', '#58e45c'], mancha: ['#8a8208', '#c4bc14', '#f4ea30', '#fff990'], halo: '#40e060', faiscas: ['#b8ff80', '#ffe860', '#80ffc0'] },
-  2: { casca: ['#08246a', '#1044b4', '#1c74f0', '#4ca6ff'], mancha: ['#04789c', '#08b4d4', '#18e8f8', '#a0fcff'], halo: '#30a0ff', faiscas: ['#7cf4ff', '#ffffff', '#90c0ff'] },
-  3: { casca: ['#8a4e00', '#c88000', '#f8b408', '#ffdc40'], mancha: ['#8c2400', '#d04000', '#ff6410', '#ff9c54'], halo: '#ffc010', faiscas: ['#ffe860', '#ffffff', '#ffa040'] },
-  4: { casca: ['#54040e', '#98081a', '#e0142a', '#ff4c4c'], mancha: ['#8a5600', '#c88c00', '#ffc418', '#ffe468'], halo: '#ff3838', faiscas: ['#ffe860', '#ff9060', '#ffffff'] },
-  5: { casca: ['#2c0866', '#4a12b0', '#6d22e8', '#9448ff'], mancha: ['#8c0660', '#d0108a', '#ff2ca8', '#ff6cc8'], halo: '#c040ff', faiscas: ['#7cf4ff', '#ffe860', '#ff8ad8'] },
+  1: { casca: ['#0b4a1e', '#12802e', '#22b840', '#58e45c'], mancha: ['#8a8208', '#c4bc14', '#f4ea30', '#fff990'] },
+  2: { casca: ['#08246a', '#1044b4', '#1c74f0', '#4ca6ff'], mancha: ['#04789c', '#08b4d4', '#18e8f8', '#a0fcff'] },
+  3: { casca: ['#8a4e00', '#c88000', '#f8b408', '#ffdc40'], mancha: ['#8c2400', '#d04000', '#ff6410', '#ff9c54'] },
+  4: { casca: ['#54040e', '#98081a', '#e0142a', '#ff4c4c'], mancha: ['#8a5600', '#c88c00', '#ffc418', '#ffe468'] },
+  5: { casca: ['#2c0866', '#4a12b0', '#6d22e8', '#9448ff'], mancha: ['#8c0660', '#d0108a', '#ff2ca8', '#ff6cc8'] },
 };
 const ovosProntos = {};
 
@@ -4963,44 +4987,17 @@ function pintarOvoParado(nivel) {
   return folha;
 }
 
-// estrelinha de quatro pontas, que acende e apaga
-function faiscaDoOvo(c, x, y, fase, cor) {
-  const f = fase % 1;
-  if (f > 0.62) return;
-  const braco = f < 0.15 || f > 0.47 ? 1 : f < 0.25 || f > 0.37 ? 2 : 3;
-  const p = OVO_PX;
-  c.fillStyle = cor;
-  c.fillRect(x - p / 2, y - braco * p, p, braco * 2 * p);
-  c.fillRect(x - braco * p, y - p / 2, braco * 2 * p, p);
-  c.fillStyle = '#ffffff';
-  c.fillRect(x - p / 2, y - p / 2, p, p);
-}
+const ovoDoNivel = (nivel) => (ovosProntos[nivel] ??= pintarOvoParado(nivel));
 
-// (x, y) é o ponto do chão onde o ovo se apoia; t em segundos
-function desenharOvo(c, x, y, t, nivel) {
-  const ovo = (ovosProntos[nivel] ??= pintarOvoParado(nivel));
+// parado, grande, no meio da arena; (x, y) é o ponto do chão onde ele se apoia
+function desenharOvo(c, x, y, nivel) {
   c.save();
   c.imageSmoothingEnabled = false;
-  const pulso = 0.5 + 0.5 * Math.sin(t * 4);
-  for (const [rx, ry, alfa] of [[128, 36, 0.16], [100, 28, 0.24], [76, 20, 0.34]]) {
-    c.globalAlpha = alfa * (0.6 + 0.4 * pulso);
-    c.fillStyle = OVOS[nivel].halo;
-    c.beginPath();
-    c.ellipse(x, y, rx, ry, 0, 0, 7);
-    c.fill();
-  }
-  c.globalAlpha = 1;
-  // balança entortando linha por linha, para os pontos continuarem quadrados
-  const lado = Math.sin(t * 9) * (0.4 + 0.6 * Math.abs(Math.sin(t * 2.1)));
-  const topo = y - OVO_A * OVO_PX + 6;
-  for (let linha = 0; linha < OVO_A; linha++) {
-    const desvio = Math.round(lado * (1 - linha / OVO_A) * 7) * OVO_PX;
-    c.drawImage(ovo, 0, linha, OVO_L, 1, x - (OVO_L * OVO_PX) / 2 + desvio, topo + linha * OVO_PX, OVO_L * OVO_PX, OVO_PX);
-  }
-  const [c1, c2, c3] = OVOS[nivel].faiscas;
-  const brilhos = [[-112, -180, 0, c1], [108, -200, 0.35, c2], [-96, -60, 0.6, c3],
-    [116, -80, 0.8, c1], [-40, -246, 0.5, c2], [66, -236, 0.15, c3]];
-  for (const [dx, dy, atraso, cor] of brilhos) faiscaDoOvo(c, x + dx, y + dy, t * 0.9 + atraso, cor);
+  c.fillStyle = '#00000045';
+  c.beginPath();
+  c.ellipse(x, y, 90, 24, 0, 0, 7);
+  c.fill();
+  c.drawImage(ovoDoNivel(nivel), x - (OVO_L * OVO_PX) / 2, y - OVO_A * OVO_PX + 6, OVO_L * OVO_PX, OVO_A * OVO_PX);
   c.restore();
 }
 
@@ -5122,7 +5119,8 @@ function jogarPremier() {
     if (p) {
       avisar(`⚔ Capturou ${nomeDoChefe(raide)} (IV ${ivPct(p)}%) na raide.`);
       if (p.shiny) aoCapturarShiny(p);
-      publicarNoChat(SALA_DA_RAIDE, 'elo', `capturou o ${nomeDoChefe(raide)} da raide nível ${raide.nivel}!`).then(lerChatDaRaide).catch(() => {});
+      else publicarNoChat(turmaAtual(), 'elo', `capturou o ${nomeDoChefe(raide)} da raide nível ${raide.nivel}!`).catch(() => {});
+      ultimaLeitura = 0; // o chat relê logo
     }
     sujo = true;
     botoesDaCena();
@@ -5299,7 +5297,7 @@ function cenaDaLuta() {
   const t = (Date.now() - cena.inicio) / 1000;
   cenarioDaRaide();
   if (t < RAIDE_OVO_S && r.jogadores.length) {
-    gentesDaRaide({ comPokemon: false, centro: () => desenharOvo(ctx, RAIDE_CENTRO.x, RAIDE_CENTRO.y + 104, t, raide.nivel) });
+    gentesDaRaide({ comPokemon: false, centro: () => desenharOvo(ctx, RAIDE_CENTRO.x, RAIDE_CENTRO.y + 104, raide.nivel) });
     faixaNaArena([[`Raide nível ${raide.nivel}`], ['O ovo está abrindo…', '#d0d0d0', 26]], 60);
     return rodapeDaCena(`${r.jogadores.length}/${RAIDE_VAGAS} participando`);
   }
@@ -5400,26 +5398,23 @@ function quadroDaRaide() {
 }
 </script>
 <script>
-// A aba Raides: o que está no banco, confirmar presença, resultados e o chat da raide.
+// As raides dentro do Chat: o que está no banco, o card de cada uma, confirmar presença e o time.
 // Quem lança é o dono do jogo (as regras do banco só deixam essa conta criar em /raides).
 const RAIDE_PRAZO = 48 * 3600 * 1000; // depois disso a raide some, e as bolas junto
 const RAIDE_ESPERAS = [[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']];
-const SALA_DA_RAIDE = `${SALA_GERAL}-raide`; // o chat da raide é separado do da turma
 
 let raides = []; // mais nova primeiro
 let erroDasRaides = '';
-let lendoRaides = false;
+let leituraDasRaides = null; // a que está em andamento
 let ultimaLeituraDasRaides = 0;
 let marcaDasRaides = '';
 const resultadosProntos = new Map();
 const escolhaDaRaide = { nivel: 1, espera: 30 };
-let rascunhoDaRaide = '';
-let falasDaRaide = [];
 const danosAbertos = new Set(); // o placar fica fechado, para não encher a tela
-let ultimaLeituraDoChatDaRaide = 0;
 
 const urlDasRaides = (caminho = '') => `${BANCO}/raides${caminho}.json`;
 const estrelasDaRaide = (n) => '★'.repeat(n);
+const vendoRaides = () => abaAtual === 'chat' && canalDoChat === 'raide';
 
 // A luta só é calculada com uma leitura feita depois da hora marcada: antes disso alguém ainda podia
 // entrar, e o seu aparelho daria um resultado diferente do dos outros.
@@ -5446,12 +5441,90 @@ function bolasQueFaltam(raide) {
   return feito?.pegou ? 0 : Math.max(0, total - (feito?.usadas ?? 0));
 }
 
+// ---------- o time da raide: separado do da caçada ----------
+
+// sem um time escolhido para a raide (ou se todos saíram da caixa), vale o da caçada
+function idsDoTimeDaRaide() {
+  const escolhidos = estado.timeDaRaide.filter((uid) => doUid(uid));
+  return (escolhidos.length ? escolhidos : estado.time.filter((uid) => doUid(uid))).slice(0, TIME_MAX);
+}
+
+const timeParaRaide = () => idsDoTimeDaRaide().map(doUid)
+  .map(({ id, nivel, a, d, s, shiny }) => ({ id, nivel, a, d, s, shiny: !!shiny }));
+
+const figurinha = (p) => (p.shiny ? iconeShiny(p.id) : icone(p.id)).src;
+
+function editarTimeDaRaide() {
+  const escolhidos = idsDoTimeDaRaide();
+  const conta = el('p');
+  const busca = el('input');
+  busca.type = 'search';
+  busca.placeholder = 'Procurar pelo nome';
+  const grade = el('div', 'escolhas grade-raide');
+  const botoes = new Map();
+
+  // só troca as marcas: recriar a lista a cada toque faria a rolagem pular
+  const marcar = () => {
+    conta.textContent = `${escolhidos.length}/${TIME_MAX} · lutam na ordem em que você tocar. O time da caçada não muda.`;
+    for (const [uid, { no, nivel }] of botoes) {
+      const lugar = escolhidos.indexOf(uid);
+      no.classList.toggle('on', lugar >= 0);
+      no.querySelector('span').textContent = `${lugar >= 0 ? `${lugar + 1}º · ` : ''}Nv ${nivel}`;
+    }
+  };
+
+  // os já escolhidos primeiro, depois os mais fortes
+  const peso = (p) => (escolhidos.includes(p.uid) ? 1e6 : 0) + p.nivel * 1000 + ivPct(p);
+  for (const p of [...estado.caixa].sort((x, y) => peso(y) - peso(x))) {
+    const no = botao(`<img alt="" loading="lazy" src="${figurinha(p)}"><span></span>`, () => {
+      const lugar = escolhidos.indexOf(p.uid);
+      if (lugar >= 0) escolhidos.splice(lugar, 1);
+      else if (escolhidos.length < TIME_MAX) escolhidos.push(p.uid);
+      marcar();
+    });
+    no.title = ESPECIES[p.id].nome;
+    botoes.set(p.uid, { no, nivel: p.nivel, nome: ESPECIES[p.id].nome.toLowerCase() });
+    grade.append(no);
+  }
+  busca.oninput = () => {
+    const texto = busca.value.trim().toLowerCase();
+    for (const { no, nome } of botoes.values()) no.classList.toggle('hidden', !nome.includes(texto));
+  };
+
+  const linha = el('div', 'linha');
+  linha.append(botao('Salvar', async () => {
+    if (!escolhidos.length) return janela('<p>Escolha pelo menos um Pokémon.</p>', [['Ok']]);
+    estado.timeDaRaide = [...escolhidos];
+    salvar();
+    fecharFicha();
+    // quem já confirmou passa a lutar com o time novo
+    for (const raide of raides.filter((r) => faseDaRaide(r) === 'espera' && confirmei(r))) await confirmarNaRaide(raide);
+    atualizarRaides(true);
+  }, 'comprar'), botao('Cancelar', fecharFicha));
+
+  marcar();
+  $('#ficha .caixa').replaceChildren(el('h3', null, 'Time da raide'), conta, busca, grade, linha);
+  $('#ficha').classList.remove('hidden');
+}
+
+// ---------- o banco ----------
+
 const raideValida = (r) => !!r && inteiro(r.nivel, 1, 5) && inteiro(r.chefe, 1, 151)
   && Number.isFinite(r.comeca) && Number.isInteger(r.semente);
 
-async function lerRaides() {
-  if (lendoRaides || !podeSincronizar()) return;
-  lendoRaides = true;
+function lerRaides() {
+  if (!podeSincronizar()) return Promise.resolve();
+  leituraDasRaides ??= lerDoBanco().finally(() => { leituraDasRaides = null; });
+  return leituraDasRaides;
+}
+
+// depois de escrever: uma leitura que já estava a caminho pode não ter visto a mudança
+async function relerRaides() {
+  await leituraDasRaides;
+  await lerRaides();
+}
+
+async function lerDoBanco() {
   const inicio = Date.now();
   ultimaLeituraDasRaides = inicio;
   try {
@@ -5471,7 +5544,6 @@ async function lerRaides() {
       ? 'O banco recusou as raides. Confira se as regras novas foram publicadas no Firebase.'
       : 'Sem conexão com as raides. Confira a internet.';
   }
-  lendoRaides = false;
   atualizarRaides();
 }
 
@@ -5481,12 +5553,12 @@ function anunciarRaide() {
   if (!nova || aparelho.raideVista === nova.id) return;
   aparelho.raideVista = nova.id;
   guardarAparelho();
-  const frase = `Raide nível ${nova.nivel} em ${Math.max(1, Math.round((nova.comeca - Date.now()) / 60000))} min! Confirme na aba Raides`;
+  const frase = `Raide nível ${nova.nivel} em ${Math.max(1, Math.round((nova.comeca - Date.now()) / 60000))} min! Confirme no Chat, em Raides`;
   avisar(`🥚 ${frase}`);
   comemorar(`🥚 ${frase}`);
 }
 
-// o botão fica laranja quando há o que fazer: confirmar, assistir ou capturar
+// o Chat fica laranja quando há o que fazer: confirmar, assistir ou capturar
 const raidePedeAtencao = () => raides.some((r) => {
   const fase = faseDaRaide(r);
   if (fase === 'espera') return !confirmei(r) && turmaDaRaide(r).length < RAIDE_VAGAS;
@@ -5495,9 +5567,10 @@ const raidePedeAtencao = () => raides.some((r) => {
 });
 
 function atualizarRaides(forcar = false) {
-  document.querySelector('[data-aba=raide]').classList.toggle('premio', abaAtual !== 'raide' && raidePedeAtencao());
-  if (abaAtual !== 'raide') return;
-  const marca = JSON.stringify([erroDasRaides, ...raides.map((r) => [r.id, faseDaRaide(r), turmaDaRaide(r).map((j) => j.nome), confirmei(r), bolasQueFaltam(r), estado.raides[r.id]?.pegou])]);
+  marcarBotaoDoChat();
+  if (!vendoRaides()) return;
+  const marca = JSON.stringify([erroDasRaides, estado.timeDaRaide, estado.time,
+    ...raides.map((r) => [r.id, faseDaRaide(r), turmaDaRaide(r).map((j) => [j.nome, j.time]), confirmei(r), bolasQueFaltam(r), estado.raides[r.id]?.pegou])]);
   if (forcar || marca !== marcaDasRaides) {
     marcaDasRaides = marca;
     desenharCartoesDaRaide();
@@ -5520,33 +5593,33 @@ async function mexerNasRaides(caminho, metodo, corpo) {
       ? 'O banco recusou. A raide pode já ter começado.'
       : 'Não consegui falar com o banco. Tente de novo.'}</p>`, [['Ok']]);
     return false;
-  } finally {
-    ultimaLeituraDasRaides = 0;
   }
 }
 
 async function confirmarNaRaide(raide) {
-  const time = timeDaArena();
+  const time = timeParaRaide();
   if (!time.length || !podeSincronizar() || Date.now() >= raide.comeca) return;
   await mexerNasRaides(`/${raide.id}/jogadores/${aparelho.id}`, 'PUT', { nome: meuNome(), time, quando: { '.sv': 'timestamp' } });
-  await lerRaides();
+  await relerRaides();
 }
 
 async function sairDaRaide(raide) {
   if (Date.now() >= raide.comeca) return; // a turma já fechou
   await mexerNasRaides(`/${raide.id}/jogadores/${aparelho.id}`, 'DELETE');
-  await lerRaides();
+  await relerRaides();
 }
 
-// ---------- o dono do jogo ----------
+// ---------- o dono do jogo (fica no painel de eventos) ----------
 
 function lancarRaide() {
   const { nivel, espera } = escolhaDaRaide;
   const quando = RAIDE_ESPERAS.find(([m]) => m === espera)[1];
   perguntar(`<p>Lançar uma raide <b>nível ${nivel}</b> para a turma? Começa em ${quando}.</p>`, async () => {
-    // as antigas são apagadas aqui, para o banco não crescer
     const resposta = await fetch(await comToken(urlDasRaides()), { cache: 'no-store' }).catch(() => null);
-    const todas = resposta?.ok ? (await resposta.json()) ?? {} : {};
+    if (!resposta?.ok) return janela('<p class="alerta">Não consegui falar com o banco. Tente de novo.</p>', [['Ok']]);
+    const todas = (await resposta.json()) ?? {};
+    if (Object.values(todas).some((r) => r?.comeca > Date.now())) return janela('<p>Já tem uma raide marcada.</p>', [['Ok']]);
+    // as antigas são apagadas aqui, para o banco não crescer
     for (const [id, r] of Object.entries(todas)) {
       if (!(r?.comeca > Date.now() - RAIDE_PRAZO)) await mexerNasRaides(`/${id}`, 'DELETE');
     }
@@ -5558,12 +5631,27 @@ function lancarRaide() {
       semente: crypto.getRandomValues(new Uint32Array(1))[0],
       comeca: Date.now() + espera * 60000,
     });
-    await lerRaides();
+    await relerRaides();
+    painelDeEventos();
   });
 }
 
-function painelDoDono() {
-  const caixa = el('div', 'troca');
+function cancelarRaide(raide) {
+  perguntar('<p>Cancelar a raide para todo mundo?</p>', async () => {
+    await mexerNasRaides(`/${raide.id}`, 'DELETE');
+    await relerRaides();
+    painelDeEventos();
+  });
+}
+
+function secaoDeRaideDoDono() {
+  const titulo = el('h4', 'divisa', '⚔ Raide');
+  const marcada = raides.find((r) => faseDaRaide(r) === 'espera');
+  if (marcada) {
+    const falta = Math.max(0, Math.ceil((marcada.comeca - Date.now()) / 60000));
+    return [titulo, el('p', null, `Raide nível ${marcada.nivel} marcada: começa em ${falta} min.`),
+      botao('Cancelar raide', () => cancelarRaide(marcada), 'vender lutar')];
+  }
   const escolher = (rotulo, chave, opcoes) => {
     const l = el('label', null, rotulo);
     const s = el('select');
@@ -5578,64 +5666,93 @@ function painelDoDono() {
     escolher('Nível', 'nivel', Object.keys(RAIDES).map((n) => [Number(n), `${n} ${estrelasDaRaide(Number(n))}`])),
     escolher('Começa em', 'espera', RAIDE_ESPERAS),
   );
-  caixa.append(controles, botao('Lançar raide', lancarRaide, 'comprar lutar'));
-  return caixa;
+  return [titulo, controles, botao('Lançar raide', lancarRaide, 'comprar lutar')];
 }
 
-// ---------- os cartões ----------
+// ---------- os cards ----------
+
+// a mesma moldura da caixa do nick, com a figura ao lado
+function cardDaRaide(figura, titulo, linhas, botoes, classe = '') {
+  const card = el('div', `caixa cartao-raide ${classe}`);
+  const info = el('div', 'info');
+  info.append(el('b', null, titulo), ...linhas);
+  const fila = el('div', 'botoes');
+  fila.append(...botoes);
+  card.append(figura, info, fila);
+  return card;
+}
+
+const linhaDoCard = (texto, classe) => {
+  const linha = el('div', classe);
+  linha.textContent = texto; // pode trazer nomes que vieram da rede
+  return linha;
+};
+
+const figuraDoChefe = (raide) => Object.assign(el('img'), { alt: '', src: retrato(raide.chefe, raide.shiny) });
 
 function cartaoDeEspera(raide) {
-  const cartao = el('div', 'troca', `<canvas class="raide-ovo" width="300" height="290" data-nivel="${raide.nivel}"></canvas>
-    <h3>Raide nível ${raide.nivel} ${estrelasDaRaide(raide.nivel)}</h3>
-    <p class="raide-conta" data-comeca="${Number(raide.comeca)}"></p>`);
+  const ovo = el('canvas'); // parado
+  ovo.width = OVO_L;
+  ovo.height = OVO_A;
+  ovo.getContext('2d').drawImage(ovoDoNivel(raide.nivel), 0, 0);
+
   const turma = turmaDaRaide(raide);
-  const quem = el('p');
-  quem.textContent = turma.map((j) => j.nome).join(', ');
-  cartao.append(el('p', 'forte', `${turma.length}/${RAIDE_VAGAS} confirmados`), quem);
-  const botoes = el('div', 'linha');
-  if (confirmei(raide)) {
-    cartao.append(el('p', null, naTurma(raide) ? '✔ Você está confirmado' : 'A raide lotou antes de você'));
-    botoes.append(botao('Atualizar meu time', () => confirmarNaRaide(raide)), botao('Sair', () => sairDaRaide(raide), 'vender'));
-  } else if (turma.length < RAIDE_VAGAS) {
-    botoes.append(botao('Participar', () => confirmarNaRaide(raide), 'comprar lutar'));
-  } else {
-    cartao.append(el('p', 'alerta', 'Raide lotada'));
-  }
-  cartao.append(botoes, el('p', 'vendedor', 'Luta o time que você tiver ao confirmar, mesmo com o jogo fechado.'));
-  if (aparelho.id === CONTA_ADM) {
-    cartao.append(botao('Cancelar raide', () => perguntar('<p>Cancelar a raide para todo mundo?</p>',
-      async () => { await mexerNasRaides(`/${raide.id}`, 'DELETE'); await lerRaides(); }), 'vender'));
-  }
-  return cartao;
+  const eu = turma.find((j) => j.uid === aparelho.id);
+  const lotada = turma.length >= RAIDE_VAGAS;
+  const vagas = `${turma.length}/${RAIDE_VAGAS}`;
+  let gente = `${vagas}${turma.length ? ` · ${turma.map((j) => j.nome).join(', ')}` : ''}`;
+  if (eu) gente = `✔ Você vai · ${vagas}`;
+  else if (confirmei(raide)) gente = 'A raide lotou antes de você';
+  else if (lotada) gente = `Raide lotada · ${vagas}`;
+
+  const conta = el('div', 'raide-conta');
+  conta.dataset.comeca = Number(raide.comeca);
+
+  const botoes = [];
+  if (confirmei(raide)) botoes.push(botao('Sair', () => sairDaRaide(raide), 'vender'));
+  else if (!lotada) botoes.push(botao('Participar', () => confirmarNaRaide(raide), 'comprar'));
+  botoes.push(botao('Editar time', editarTimeDaRaide));
+
+  const card = cardDaRaide(ovo, `Raide nível ${raide.nivel} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`,
+    [conta, linhaDoCard(gente)], botoes);
+  // confirmado, mostra o time que vai lutar; antes, o que iria
+  const equipe = el('div', 'equipe');
+  equipe.append(...(eu?.time ?? timeParaRaide()).map((p) => Object.assign(el('img'), { alt: ESPECIES[p.id].nome, src: figurinha(p) })));
+  card.insertBefore(equipe, card.lastChild);
+  return card;
 }
 
 function cartaoDeLuta(raide) {
-  const cartao = el('div', 'troca pronto', `<h3>⚔ Raide nível ${raide.nivel} acontecendo!</h3>
-    <img alt="" class="raide-chefe" src="${retrato(raide.chefe, raide.shiny)}">`);
-  cartao.append(el('p', null, `${ESPECIES[raide.chefe].nome} · ${turmaDaRaide(raide).length} participando`),
-    botao('Assistir', () => abrirCenaDaRaide(raide, 'luta'), 'comprar lutar'));
-  return cartao;
+  return cardDaRaide(figuraDoChefe(raide),
+    `Raide nível ${raide.nivel} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`,
+    [linhaDoCard('Acontecendo agora!', 'forte'), linhaDoCard(`${ESPECIES[raide.chefe].nome} · ${turmaDaRaide(raide).length} participando`)],
+    [botao('Assistir', () => abrirCenaDaRaide(raide, 'luta'), 'comprar')], 'pronto');
 }
 
 function cartaoDeResultado(raide) {
   const res = resultadoDe(raide);
   const faltam = bolasQueFaltam(raide);
-  const cartao = el('div', `troca ${faltam ? 'pronto' : ''}`, `<img alt="" class="raide-chefe" src="${retrato(raide.chefe, raide.shiny)}">
-    <h3>${raide.shiny ? '✨ ' : ''}${ESPECIES[raide.chefe].nome} ${estrelasDaRaide(raide.nivel)}</h3>`);
-  const hora = new Date(raide.comeca).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  cartao.append(el('p', res.venceu ? 'forte' : 'fraco', `${!res.ordem.length ? 'Ninguém participou' : res.venceu ? 'Derrotado!' : 'O chefe venceu'} · ${hora}`));
+  const quando = new Date(raide.comeca);
+  const hoje = quando.toDateString() === new Date().toDateString();
+  const hora = quando.toLocaleString('pt-BR', hoje ? { hour: '2-digit', minute: '2-digit' }
+    : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const lugar = res.ordem.findIndex((j) => j.uid === aparelho.id);
-  const botoes = el('div', 'linha');
-  if (lugar >= 0) {
-    cartao.append(el('p', null, `Você ficou em ${lugar + 1}º no dano`));
-    if (faltam) botoes.append(botao(`Capturar (${faltam} Premier Balls)`, () => abrirCenaDaRaide(raide, 'capturar'), 'comprar lutar'));
-    else if (res.venceu) cartao.append(el('p', null, estado.raides[raide.id]?.pegou ? '✔ Você capturou' : 'Você não capturou'));
-  }
+
+  const linhas = [linhaDoCard(`${!res.ordem.length ? 'Ninguém participou' : res.venceu ? 'Derrotado!' : 'O chefe venceu'} · ${hora}`)];
+  if (lugar >= 0) linhas.push(linhaDoCard(`Você ficou em ${lugar + 1}º no dano`));
+  if (lugar >= 0 && res.venceu && !faltam) linhas.push(linhaDoCard(estado.raides[raide.id]?.pegou ? '✔ Você capturou' : 'Você não capturou'));
+
+  const botoes = [];
+  if (faltam) botoes.push(botao(`Capturar (${faltam})`, () => abrirCenaDaRaide(raide, 'capturar'), 'comprar'));
+  if (res.ordem.length) botoes.push(botao('Ver batalha', () => abrirCenaDaRaide(raide, 'luta')));
+
+  const card = cardDaRaide(figuraDoChefe(raide),
+    `${raide.shiny ? '✨ ' : ''}${ESPECIES[raide.chefe].nome} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`,
+    linhas, botoes, faltam ? 'pronto' : '');
   if (res.ordem.length) {
-    botoes.append(botao('Ver a batalha', () => abrirCenaDaRaide(raide, 'luta')));
-    const lista = painel('Dano de cada um', danosAbertos.has(raide.id),
+    const placar = painel('Dano de cada um', danosAbertos.has(raide.id),
       (aberto) => (aberto ? danosAbertos.add(raide.id) : danosAbertos.delete(raide.id)));
-    lista.append(...res.ordem.map((j, i) => {
+    placar.append(...res.ordem.map((j, i) => {
       const linha = el('div', `posto ${j.uid === aparelho.id ? 'eu' : ''}`);
       const nome = el('span');
       nome.textContent = j.nome;
@@ -5643,9 +5760,9 @@ function cartaoDeResultado(raide) {
       linha.append(el('b', null, `${i + 1}º`), nome, el('b', null, numero(j.dano)));
       return linha;
     }));
-    cartao.append(botoes, lista);
+    card.append(placar);
   }
-  return cartao;
+  return card;
 }
 
 function desenharCartoesDaRaide() {
@@ -5655,111 +5772,30 @@ function desenharCartoesDaRaide() {
   const peso = { espera: 0, luta: 0, acabou: 1 };
   const ordem = [...raides].sort((a, b) => peso[faseDaRaide(a)] - peso[faseDaRaide(b)] || b.comeca - a.comeca);
   const cartoes = ordem.map((r) => por[faseDaRaide(r)](r));
-  if (aparelho.id === CONTA_ADM && !raides.some((r) => faseDaRaide(r) === 'espera')) cartoes.unshift(painelDoDono());
-  if (!raides.length) cartoes.push(el('p', null, 'Nenhuma raide agora. Quando uma for lançada, o botão Raides fica laranja.'));
+  if (!raides.length) cartoes.push(el('p', null, 'Nenhuma raide agora. Quando uma for lançada, o botão Chat fica laranja.'));
   if (erroDasRaides) cartoes.push(el('p', 'alerta', erroDasRaides));
   lugar.replaceChildren(...cartoes);
 }
 
-// ---------- o chat da raide ----------
-
-async function lerChatDaRaide() {
-  if (!podeSincronizar()) return;
-  ultimaLeituraDoChatDaRaide = Date.now();
-  try {
-    const resposta = await fetch(await comToken(`${urlDoChat(SALA_DA_RAIDE)}?orderBy=%22quando%22&limitToLast=40`), { cache: 'no-store' });
-    if (!resposta.ok) return;
-    falasDaRaide = Object.entries((await resposta.json()) ?? {}).filter(([, m]) => mensagemValida(m))
-      .map(([id, m]) => ({ ...m, id })).sort((a, b) => a.quando - b.quando);
-    const velha = falasDaRaide.find((m) => m.quando < Date.now() - CHAT_VALIDADE);
-    if (velha) fetch(await comToken(urlDoChat(SALA_DA_RAIDE, velha.id)), { method: 'DELETE' }).catch(() => {});
-  } catch {
-    // sem internet: tenta de novo depois
-  }
-  desenharChatDaRaide();
-}
-
-function desenharChatDaRaide() {
-  const lista = document.querySelector('#raide-chat');
-  if (!lista) return;
-  const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
-  lista.replaceChildren(...falasDaRaide.map((m) => {
-    const conquista = m.tipo === 'elo';
-    const linha = el('div', `fala ${conquista ? 'conquista' : ''} ${m.autor === aparelho.id ? 'minha' : ''}`);
-    const quem = el('b', 'quem');
-    quem.textContent = `${conquista ? '🏆 ' : ''}${m.nome.slice(0, 20)}`;
-    quem.onclick = () => abrirPerfil(m.autor, m.nome.slice(0, 20));
-    const hora = el('small');
-    hora.textContent = new Date(m.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    linha.append(quem, seloAdm(m.autor), conquista ? ' ' : ': ', document.createTextNode(m.texto.slice(0, 200)), ' ', hora);
-    return linha;
-  }));
-  if (!falasDaRaide.length) lista.textContent = 'Ninguém falou nada ainda.';
-  if (noFim) lista.scrollTop = lista.scrollHeight;
-}
-
-async function falarNaRaide() {
-  const texto = rascunhoDaRaide.trim();
-  if (!texto) return;
-  rascunhoDaRaide = '';
-  const campo = document.querySelector('#raide-texto');
-  if (campo) campo.value = '';
-  try {
-    await publicarNoChat(SALA_DA_RAIDE, 'msg', texto);
-    await lerChatDaRaide();
-  } catch {
-    // devolve o texto para tentar de novo
-    rascunhoDaRaide = texto;
-    if (campo) campo.value = texto;
-    janela('<p class="alerta">A mensagem não foi enviada. Tente de novo.</p>', [['Ok']]);
-  }
-}
-
-function abaRaide(aba) {
+// o canal "Raides" do Chat
+function canalDeRaides(aba) {
   const cartoes = el('div');
   cartoes.id = 'raide-cartoes';
-  const lista = el('div');
-  lista.id = 'raide-chat';
-  const campo = el('input');
-  campo.id = 'raide-texto';
-  campo.type = 'text';
-  campo.maxLength = 200;
-  campo.placeholder = 'Combine a raide aqui';
-  campo.value = rascunhoDaRaide;
-  campo.oninput = () => { rascunhoDaRaide = campo.value; };
-  campo.onkeydown = (ev) => { if (ev.key === 'Enter') falarNaRaide(); };
-  const envio = el('div', 'envio');
-  envio.append(campo, botao('Enviar', falarNaRaide, 'comprar'));
-  aba.append(cartoes, el('h4', null, 'Chat da raide'), lista, envio);
-  document.querySelector('[data-aba=raide]').classList.remove('premio');
+  aba.append(cartoes);
   desenharCartoesDaRaide();
   atualizarRaides(true);
-  desenharChatDaRaide();
-  lista.scrollTop = lista.scrollHeight;
   lerRaides();
-  lerChatDaRaide();
 }
 
-// com a aba aberta ou uma raide marcada, confere a cada poucos segundos; senão, de vez em quando
+// com os cards na tela ou uma raide marcada, confere a cada poucos segundos; senão, de vez em quando
 setInterval(() => {
   if (!podeSincronizar()) return;
-  const perto = abaAtual === 'raide' || raides.some((r) => faseDaRaide(r) === 'espera');
+  const perto = vendoRaides() || raides.some((r) => faseDaRaide(r) === 'espera');
   // passou da hora: lê logo, para fechar a turma
   const fechando = raides.some((r) => !turmaFechada(r) && Date.now() >= r.comeca + FOLGA_DA_TURMA);
   if (Date.now() - ultimaLeituraDasRaides > (fechando ? 1000 : perto ? 5000 : 30000)) lerRaides();
   else atualizarRaides();
-  if (abaAtual === 'raide' && Date.now() - ultimaLeituraDoChatDaRaide > 5000) lerChatDaRaide();
 }, 1000);
-
-// o ovo balançando no cartão
-setInterval(() => {
-  if (abaAtual !== 'raide') return;
-  for (const folha of document.querySelectorAll('canvas.raide-ovo')) {
-    const c = folha.getContext('2d');
-    c.clearRect(0, 0, folha.width, folha.height);
-    desenharOvo(c, 150, 258, Date.now() / 1000, Number(folha.dataset.nivel));
-  }
-}, 60);
 </script>
 <script>
 // "Como funciona" de cada tela. Os números saem das próprias regras do jogo sempre que dá,
@@ -5877,7 +5913,8 @@ const DICAS = {
       '"Global" é a conversa da turma; "Batalha" é o diário do seu jogo.',
       'Toque no nome de alguém para ver o perfil e propor uma troca.',
       'Para mostrar um Pokémon seu, abra o card dele e toque em "Mostrar no chat". Toque no nome do Pokémon para ver.',
-      'Shiny, vendas do mercado e elos novos da Arena são avisados ali. Mensagens somem depois de 7 dias.',
+      'Shiny, vendas do mercado, elos novos da Arena e capturas de raide são avisados ali. Mensagens somem depois de 7 dias.',
+      '"Raides" mostra as raides marcadas e os resultados.',
     ]],
   ],
   arena: () => [
@@ -5899,7 +5936,8 @@ const DICAS = {
   ],
   raide: () => [
     ['Como é', [
-      `Confirme antes da hora marcada (até ${RAIDE_VAGAS} pessoas). Luta o time que você tiver ao confirmar.`,
+      `Confirme antes da hora marcada (até ${RAIDE_VAGAS} pessoas). Luta o time que aparece no card ao confirmar.`,
+      '"Editar time" monta um time só para raides, sem mexer no da caçada.',
       'A luta é automática e acontece mesmo com o jogo fechado. Dá para assistir na hora ou depois.',
       'Cada um tem o seu time, e a vida do chefe é uma só. Ele só bate em área, forte e de tempos em tempos.',
       'Quem ficar sem Pokémon ainda captura se o grupo derrubar o chefe.',
@@ -6003,7 +6041,7 @@ function painelDeEventos() {
   );
 
   partes.push(el('h4', null, eventoAtivo() ? 'Trocar por outro' : 'Novo evento'), rotulo, controles,
-    botao('Ligar evento', ligarEvento, 'comprar lutar'), botao('Fechar', fecharFicha));
+    botao('Ligar evento', ligarEvento, 'comprar lutar'), ...secaoDeRaideDoDono(), botao('Fechar', fecharFicha));
   $('#ficha .caixa').replaceChildren(...partes);
   $('#ficha').classList.remove('hidden');
 }
@@ -6439,14 +6477,14 @@ function abaSave(aba) {
   aba.append(linha);
 }
 
-const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, codex: abaCodex, loja: abaLoja, mercado: abaMercado, chat: abaChat, arena: abaArena, raide: abaRaide, ranking: abaRanking, save: abaSave };
+const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, codex: abaCodex, loja: abaLoja, mercado: abaMercado, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave };
 
 function desenharAba() {
   const aba = $('#aba');
   const rolagem = aba.scrollTop;
   aba.innerHTML = '';
   ABAS[abaAtual](aba);
-  const tela = abaAtual === 'mercado' && secaoDoMercado === 'trocas' ? 'trocas' : abaAtual;
+  const tela = abaAtual === 'mercado' && secaoDoMercado === 'trocas' ? 'trocas' : vendoRaides() ? 'raide' : abaAtual;
   if (DICAS[tela]) aba.prepend(painelDeDicas(tela));
   aba.scrollTop = rolagem;
   ultimaAba = Date.now();
@@ -6571,7 +6609,7 @@ function relogio() {
   const tocando = Date.now() < toqueAte;
   if (!tocando) atualizarFicha();
   // a lista lateral é redesenhada no máximo a cada 2s, para não atrapalhar o toque
-  const editando = abaAtual === 'save' || abaAtual === 'chat' || abaAtual === 'ranking' || abaAtual === 'raide' || ['SELECT', 'INPUT'].includes(document.activeElement?.tagName);
+  const editando = abaAtual === 'save' || abaAtual === 'chat' || abaAtual === 'ranking' || ['SELECT', 'INPUT'].includes(document.activeElement?.tagName);
   // a lista de hunt tem 151 cartas: só vale recriar quando entra espécie nova ou sobe o recorde
   const parada = abaAtual === 'hunt' && marcaDaLista() === listaDesenhada;
   if (sujo && !editando && !parada && !tocando && Date.now() - ultimaAba > 2000) {
