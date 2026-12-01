@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201134847">
+<meta name="versao" content="20261201144935">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -113,14 +113,12 @@ textarea { width: 100%; height: 170px; }
 
 /* codex */
 nav button.premio, .linha button.premio { background: #f8a040; font-weight: 700; }
-.codex { border: 3px solid #404850; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
-.codex.pronto { background: #f8e8a0; }
-.codex p { margin: 5px 0; }
-.codex-topo { display: flex; align-items: center; gap: 8px; }
-.codex-topo b { margin-left: auto; }
 .tipo { min-width: 82px; padding: 1px 8px; border: 2px solid #404850; border-radius: 4px; text-align: center; text-transform: capitalize; }
 .codex-barra { height: 10px; margin-top: 5px; background: #d0d0c8; border-radius: 5px; overflow: hidden; }
 .codex-barra i { display: block; height: 100%; }
+
+/* missões */
+.embreve { margin: 48px 0; text-align: center; font-size: 22px; }
 
 /* confirmação de compra */
 #aviso img.grande { width: 72px; height: 72px; image-rendering: pixelated; }
@@ -152,7 +150,8 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 
 /* chat da turma */
 #chat-lista, #batalha-lista { height: 320px; overflow-y: auto; border: 3px solid #404850; border-radius: 6px; padding: 6px; background: #fff; }
-#batalha-lista { line-height: 1.4; }
+#batalha-lista { line-height: 1.4; height: 378px; }
+#raide-cartoes { min-height: 372px; }
 .fala { margin-bottom: 5px; overflow-wrap: anywhere; }
 .fala small { color: #808080; }
 .fala.minha b { color: #2858a8; }
@@ -296,7 +295,7 @@ input, select, textarea { font-size: 16px !important; }
       <button type="button" data-aba="bot">Bot</button>
       <button type="button" data-aba="caixa">Pokémon</button>
       <button type="button" data-aba="dex">Dex</button>
-      <button type="button" data-aba="codex">Codex</button>
+      <button type="button" data-aba="missoes">Missões</button>
       <button type="button" data-aba="loja">Loja</button>
       <button type="button" data-aba="mercado">Mercado</button>
       <button type="button" data-aba="chat">Chat</button>
@@ -756,6 +755,7 @@ function estadoNovo() {
     conta: { nivel: 1, xp: 0 }, // nível da conta: sem limite
     codex: {}, // capturas por tipo
     codexResgatado: {}, // quantos prêmios de cada tipo já foram pegos
+    codexEncerrado: false, // os prêmios que faltavam já foram entregues
     nivelRecorde: 1, // maior nível alcançado lutando; é o que libera as áreas
     pocoes: { pocao: 10, super: 0, hiper: 0, max: 0 },
     autoPocao: true,
@@ -822,9 +822,6 @@ function codexDaCaixa(caixa) {
 function contarNoCodex(id) {
   for (const t of ESPECIES[id].tipos) {
     estado.codex[t] = (estado.codex[t] ?? 0) + 1;
-    if (CODEX_METAS.includes(estado.codex[t])) {
-      escrever(`📖 Codex: ${estado.codex[t]} capturas de ${NOMES_TIPOS[t]}! Resgate o prêmio.`);
-    }
   }
   sujo = true;
 }
@@ -842,6 +839,15 @@ function resgatarCodex(tipo) {
   estado.codexResgatado[tipo] = codexPegos(tipo) + 1;
   sujo = true;
   return premio;
+}
+
+// o Codex saiu do jogo: o que já tinha sido ganho e não resgatado vai para a mochila, uma vez só
+function encerrarCodex() {
+  if (estado.codexEncerrado) return 0;
+  let soma = 0;
+  for (const tipo of Object.keys(NOMES_TIPOS)) while (codexTemPremio(tipo)) soma += resgatarCodex(tipo);
+  estado.codexEncerrado = true;
+  return soma;
 }
 
 // ---------- nível da conta ----------
@@ -2802,7 +2808,7 @@ function secaoTime() {
       aoClicar: () => abrirFicha(p.uid),
     }));
   }
-  secao.append(grade, el('p', null, 'Toque em um Pokémon para abrir a ficha dele.'));
+  secao.append(grade);
   return secao;
 }
 
@@ -3254,7 +3260,7 @@ const aparelho = lerAparelho();
 const guardarAparelho = () => localStorage.setItem('idle-kanto-aparelho', JSON.stringify(aparelho));
 // onde todo mundo entra sem digitar nada; com o login começa uma temporada nova, vazia
 const SALA_GERAL = COM_LOGIN ? 'kantotemporada2' : 'kantogeral';
-const turmaAtual = () => aparelho.sala || SALA_GERAL;
+const turmaAtual = () => SALA_GERAL; // todo mundo na mesma sala
 let anuncios = [];
 let erroMercado = '';
 let sincronizando = false;
@@ -3477,49 +3483,6 @@ function abrirAnuncioDeDoces(familiaId) {
 
 // ---------- aba ----------
 
-// vazio volta para a sala geral
-function entrarNaSala(codigo) {
-  aparelho.sala = codigo;
-  guardarAparelho();
-  anuncios = [];
-  erroMercado = '';
-  ultimaSincronia = 0;
-  mudou();
-}
-
-let salaAberta = false;
-
-// todo mundo começa na sala geral; quem quiser algo só dos amigos combina um código
-function secaoDaSala() {
-  if (aparelho.sala) {
-    const secao = el('div');
-    const texto = el('p');
-    texto.append('Sala privada: ', el('b'));
-    texto.lastChild.textContent = aparelho.sala;
-    secao.append(texto, botao('Voltar para a sala geral', () => perguntar(
-      '<p>Voltar para a sala geral? Seus anúncios continuam na sala privada até você entrar nela de novo.</p>',
-      () => entrarNaSala(''),
-    )));
-    return secao;
-  }
-  const secao = el('details', null, '<summary>Sala: geral (todo mundo)</summary>');
-  secao.open = salaAberta;
-  secao.ontoggle = () => { salaAberta = secao.open; };
-  const rotulo = el('label', null, 'Sala só dos amigos: código com 8 letras ou números, ou mais');
-  const campo = el('input');
-  campo.type = 'text';
-  campo.maxLength = 32;
-  campo.autocapitalize = 'off';
-  rotulo.append(campo);
-  secao.append(rotulo, botao('Entrar na sala privada', () => {
-    const codigo = campo.value.toLowerCase().replace(/[^a-z0-9]/g, '');
-    campo.blur();
-    if (codigo.length < 8) return janela('<p>Use pelo menos 8 letras ou números.</p>', [['Ok']]);
-    entrarNaSala(codigo);
-  }, 'comprar'));
-  return secao;
-}
-
 // Quem anunciou no mercado antigo (o do servidor de casa) recebe de volta o que ficou lá
 async function resgatarDoMercadoDeCasa() {
   if (!SERVIDOR_DE_CASA) return;
@@ -3575,10 +3538,8 @@ function abaMercado(aba) {
   if (secaoDoMercado === 'trocas') return abaTrocas(aba);
   if (Date.now() - ultimaSincronia > 3000) sincronizar();
 
-  aba.append(secaoDaSala());
   if (erroMercado) aba.append(el('p', 'alerta', erroMercado));
   if (estado.pendentes.length) aba.append(el('p', null, `${estado.pendentes.length} pedido(s) aguardando resposta.`));
-  aba.append(el('p', null, 'Para anunciar: aba Pokémon, toque no Pokémon (ou abra "Doces").'));
 
   const abertos = anuncios.filter((a) => a.situacao === 'aberto');
   const esperando = (a) => estado.pendentes.some((x) => x.anuncio.id === a.id);
@@ -4866,7 +4827,6 @@ function cartaoDaTroca(t) {
 function abaTrocas(aba) {
   if (Date.now() - ultimaTroca > 3000) sincronizarTrocas();
   aba.append(
-    el('p', null, 'Você oferece um Pokémon, a outra pessoa põe o dela e você confirma. Também dá para propor tocando no nome de alguém no chat.'),
     botao('➕ Nova troca', escolherJogador, 'comprar lutar'),
   );
   if (erroDaTroca) aba.append(el('p', 'alerta', erroDaTroca));
@@ -5986,7 +5946,7 @@ const DICAS = {
       'Cada área libera quando um Pokémon seu chega, lutando, ao primeiro nível dela.',
     ]],
     ['Força', [
-      'Tipo conta muito: a seta verde mostra que você bate forte, a vermelha que bate fraco.',
+      'Tipo conta muito. Contra o Pokémon em campo, <span class="forte"><i class="seta cima"></i></span> é você batendo forte, <span class="fraco"><i class="seta baixo"></i></span> batendo fraco e <span class="perigo">!</span> ele batendo forte em você.',
       'Diferença de nível também pesa. Quem está muito acima do selvagem ganha pouco XP.',
     ]],
     ['Com o jogo fechado', [
@@ -6006,6 +5966,7 @@ const DICAS = {
   ],
   caixa: () => [
     ['Captura', [
+      'Toque em um Pokémon para abrir a ficha: lutar, evoluir, vender, anunciar ou mostrar no chat.',
       'A chance depende da espécie e da bola. A Master Ball nunca falha.',
       'Na tabela, Poké, Great e Ultra são para um normal; a última coluna, para um shiny.',
     ], tabelaDeCaptura()],
@@ -6040,17 +6001,11 @@ const DICAS = {
       'Com 100 espécies você ganha uma Master Ball.',
     ]],
   ],
-  codex: () => [
-    ['Codex', [
-      `Toda captura conta para o tipo do Pokémon. Metas: ${CODEX_METAS.map(numero).join(', ')} capturas.`,
-      `Prêmios: ${CODEX_PREMIOS.join(', ')} Master Balls. Toque em Resgatar quando o botão do Codex ficar laranja.`,
-    ]],
-  ],
   loja: () => [
     ['Bolas', [
       `Comparada com a Poké Ball, a Great vale ${String(BOLAS.great.mult).replace('.', ',')}x e a Ultra ${String(BOLAS.ultra.mult).replace('.', ',')}x.`,
       'A Shiny Ball só é gasta em shiny.',
-      'A Master Ball não se compra: vem do Codex e das 100 espécies.',
+      'A Master Ball não se compra: vem como prêmio das 100 espécies.',
       'Com a compra automática ligada (aba Bot), o jogo repõe o que acabar.',
     ]],
     ['Dinheiro', [
@@ -6062,7 +6017,6 @@ const DICAS = {
       'Para anunciar: aba Pokémon, toque no Pokémon (ou abra "Doces").',
       'O que você anuncia sai da sua caixa. Se cancelar, volta.',
       'O dinheiro da venda entra quando o seu jogo estiver aberto.',
-      'Sala privada: só quem tiver o mesmo código vê os anúncios, o chat e o ranking dela.',
     ]],
   ],
   trocas: () => [
@@ -6071,6 +6025,7 @@ const DICAS = {
       '2. Ela coloca um Pokémon dela.',
       '3. Você confere e aceita. Depois de aceita, não dá para desfazer.',
       'O Pokémon chega com o mesmo nível e IV.',
+      'Também dá para propor tocando no nome de alguém no chat.',
     ]],
   ],
   chat: () => [
@@ -6079,7 +6034,7 @@ const DICAS = {
       'Toque no nome de alguém para ver o perfil e propor uma troca.',
       'Para mostrar um Pokémon seu, abra o card dele e toque em "Mostrar no chat". Toque no nome do Pokémon para ver.',
       'Shiny, vendas do mercado, elos novos da Arena e capturas de raide são avisados ali. Mensagens somem depois de 7 dias.',
-      '"Raides" mostra as raides marcadas e os resultados.',
+      '"Raides" mostra as raides marcadas e os resultados. O botão Chat fica laranja quando há uma para confirmar ou assistir.',
     ]],
   ],
   arena: () => [
@@ -6332,7 +6287,6 @@ function desenharTopo() {
   $('#nivel').textContent = `Nv: ${estado.conta.nivel}`;
   $('#xpconta i').style.width = `${Math.min(100, (100 * estado.conta.xp) / xpDaConta(estado.conta.nivel))}%`;
   $('#dinheiro').textContent = estado.dinheiro.toLocaleString('pt-BR');
-  document.querySelector('[data-aba=codex]').classList.toggle('premio', Object.keys(NOMES_TIPOS).some(codexTemPremio));
   const p = ativo();
   $('#parceiro').textContent = p
     ? `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome} Nv${p.nivel} · IV ${ivPct(p)}%`
@@ -6399,7 +6353,6 @@ function secaoDeVenda() {
     el('p', null, 'Ao capturar, vender quem tiver IV abaixo de:'),
     linha,
     campoNumero('Outro valor (%)', atual, definirVendaAbaixo),
-    el('p', null, 'Nunca vende shiny nem o primeiro de cada espécie.'),
   );
   return secao;
 }
@@ -6431,7 +6384,6 @@ function abaBot(aba) {
   const arena = el('div', null, '<h4>Arena</h4>');
   arena.append(marca('Batalhar sozinho sempre que estiver disponível', 'autoArena'));
   aba.append(
-    el('p', null, 'Aqui fica tudo o que o jogo faz sozinho.'),
     secaoDeCaptura(),
     secaoDeVenda(),
     secaoDePocoes(),
@@ -6455,7 +6407,7 @@ const marcaDaLista = () => `${total()}-${estado.nivelRecorde}`;
 function abaHunt(aba) {
   listaDesenhada = marcaDaLista();
   aba.append(el('p', null, `<b>Caçando:</b> ${estado.hunt.map((id) => ESPECIES[id].nome).join(', ')}<br><b>Mapa:</b> ${MAPAS[temaDaHunt()].nome}`));
-  aba.append(el('p', null, `Seu recorde de nível: <b>${estado.nivelRecorde}</b> (libera as áreas). Contra o Pokémon em campo: <span class="forte"><i class="seta cima"></i></span> bate forte, <span class="fraco"><i class="seta baixo"></i></span> bate fraco, <span class="perigo">!</span> ele bate forte em você.`));
+  aba.append(el('p', null, `Seu recorde de nível: <b>${estado.nivelRecorde}</b>`));
 
 
   const varios = el('label', 'marca', `<input type="checkbox"> Escolher vários de uma vez (até ${HUNT_MAX})`);
@@ -6534,41 +6486,10 @@ function abaDex(aba) {
 }
 
 const numero = (v) => v.toLocaleString('pt-BR');
-const masterBalls = (v) => `${numero(v)} Master Ball${v > 1 ? 's' : ''}`;
 
 // um cartão por tipo: progresso até a próxima meta e o botão de resgate
-function cartaoDoCodex(tipo) {
-  const feitas = estado.codex[tipo] ?? 0;
-  const pegos = codexPegos(tipo);
-  const completo = pegos >= CODEX_METAS.length;
-  const meta = CODEX_METAS[Math.min(pegos, CODEX_METAS.length - 1)];
-  const marcas = CODEX_METAS.map((m, i) => (i < pegos ? '★' : '☆')).join('');
-  const nome = NOMES_TIPOS[tipo];
-  const cartao = el('div', `codex ${codexTemPremio(tipo) ? 'pronto' : ''}`, `
-    <div class="codex-topo">
-      <span class="tipo" style="background:${COR_TIPO[tipo]}">${nome}</span>
-      <b>${numero(feitas)} / ${numero(meta)}</b><span>${marcas}</span>
-    </div>
-    <div class="codex-barra"><i style="width:${Math.min(100, (100 * feitas) / meta)}%;background:${COR_TIPO[tipo]}"></i></div>
-    <p>${completo ? 'Codex completo!' : `Nível ${pegos + 1}: ${masterBalls(CODEX_PREMIOS[pegos])}`}</p>`);
-  if (codexTemPremio(tipo)) {
-    cartao.append(botao('Resgatar', () => {
-      const premio = resgatarCodex(tipo);
-      if (!premio) return;
-      mudou();
-      janela(`<img class="grande" alt="" src="${SPRITES}/items/${BOLAS.master.img}.png">
-        <h3>+${masterBalls(premio)}</h3><p>Prêmio do Codex de ${nome}.</p>`, [['Ok', null, 'comprar']]);
-    }, 'comprar'));
-  }
-  return cartao;
-}
-
-function abaCodex(aba) {
-  aba.append(el('p', null, `Capture por tipo para ganhar prêmios em ${CODEX_METAS.map(numero).join(', ')} capturas.
-    Pokémon com dois tipos conta nos dois.`));
-  // prêmio esperando primeiro, depois quem está mais adiantado
-  const ordem = (t) => (codexTemPremio(t) ? 1e9 : estado.codex[t] ?? 0);
-  for (const tipo of Object.keys(NOMES_TIPOS).sort((a, b) => ordem(b) - ordem(a))) aba.append(cartaoDoCodex(tipo));
+function abaMissoes(aba) {
+  aba.append(el('p', 'embreve', 'Em breve'));
 }
 
 // toda compra da loja passa por esta confirmação
@@ -6609,7 +6530,7 @@ function itemDaLoja(img, nome, detalhe, preco, estoque, k) {
 function abaLoja(aba) {
   aba.append(el('h4', null, 'Bolas'));
   for (const [k, b] of Object.entries(BOLAS)) {
-    const detalhe = !b.preco ? 'prêmio do Codex e de 100 espécies'
+    const detalhe = !b.preco ? 'prêmio de 100 espécies'
       : b.multShiny ? `${dinheiro(b.preco)} · só para shiny: ${b.multShiny}x a chance de uma Poké Ball`
         : dinheiro(b.preco);
     aba.append(itemDaLoja(b.img, b.nome, detalhe, b.preco, estado.bolas, k));
@@ -6649,16 +6570,20 @@ function abaSave(aba) {
   aba.append(linha);
 }
 
-const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, codex: abaCodex, loja: abaLoja, mercado: abaMercado, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave };
+const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaMissoes, loja: abaLoja, mercado: abaMercado, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave };
 
 function desenharAba() {
   const aba = $('#aba');
   const rolagem = aba.scrollTop;
+  const pagina = window.scrollY;
+  aba.style.minHeight = `${aba.offsetHeight}px`; // segura a altura enquanto remonta
   aba.innerHTML = '';
   ABAS[abaAtual](aba);
   const tela = abaAtual === 'mercado' && secaoDoMercado === 'trocas' ? 'trocas' : vendoRaides() ? 'raide' : abaAtual;
   if (DICAS[tela]) aba.prepend(painelDeDicas(tela));
   aba.scrollTop = rolagem;
+  aba.style.minHeight = '';
+  if (window.scrollY !== pagina) window.scrollTo(window.scrollX, pagina);
   ultimaAba = Date.now();
 }
 
@@ -6857,6 +6782,12 @@ let jogoIniciado = false;
 function iniciarJogo(salvo) {
   estado = salvo;
   jogoIniciado = true;
+  const doCodex = encerrarCodex();
+  if (doCodex) {
+    const frase = `O Codex saiu. Prêmios que faltava resgatar, já na mochila: ${doCodex} Master Ball${doCodex > 1 ? 's' : ''}`;
+    avisar(frase);
+    comemorar(frase);
+  }
   entrarNaRota();
   $('#inicio').classList.toggle('hidden', !!ativo());
   // quem já usava um nome no mercado fica com ele
