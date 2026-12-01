@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201063031">
+<meta name="versao" content="20261201071751">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -208,8 +208,6 @@ input, select, textarea { font-size: 16px !important; }
 <header class="caixa">
   <strong id="apelido" title="Toque para trocar o nickname">Idle de Kanto</strong>
   <span>₽ <b id="dinheiro">0</b></span>
-  <span>◓ <b id="bolas">0</b></span>
-  <span>Dex <b id="dex-total">0</b>/151</span>
 </header>
 
 <main>
@@ -3442,10 +3440,7 @@ function abaMercado(aba) {
   if (secaoDoMercado === 'trocas') return abaTrocas(aba);
   if (Date.now() - ultimaSincronia > 3000) sincronizar();
 
-  const nome = el('p');
-  nome.append('Você aparece como ', el('b'), ' ', botao('Trocar nickname', pedirApelido));
-  nome.querySelector('b').textContent = estado.apelido || aparelho.nome;
-  aba.append(secaoDaSala(), nome);
+  aba.append(secaoDaSala());
   if (erroMercado) aba.append(el('p', 'alerta', erroMercado));
   if (estado.pendentes.length) aba.append(el('p', null, `${estado.pendentes.length} pedido(s) aguardando resposta.`));
   aba.append(el('p', null, 'Para anunciar: aba Pokémon, toque no Pokémon (ou abra "Doces").'));
@@ -3920,7 +3915,8 @@ function passoDaLuta(luta, dt) {
     const alvo = vivosDo(luta, 1 - u.lado).sort((a, b) => entre(u, a) - entre(u, b))[0];
     if (!alvo) break;
     u.virado = alvo.x > u.x;
-    u.andando = entre(u, alvo) > ALCANCE_PVP;
+    // a meia casa de folga é necessária: quem anda para em 170,0000000001 e ficaria "chegando" para sempre
+    u.andando = entre(u, alvo) > ALCANCE_PVP + 0.5;
     if (u.andando) aproximar(u, alvo, 110, dt, ALCANCE_PVP);
     else if ((u.golpe -= dt) <= 0) {
       u.golpe = INTERVALO_PVP;
@@ -4735,9 +4731,7 @@ function desenharTime() {
 function desenharTopo() {
   $('#apelido').textContent = `${estado.apelido || 'Idle de Kanto'} · ⭐${estado.conta.nivel}`;
   $('#dinheiro').textContent = estado.dinheiro.toLocaleString('pt-BR');
-  $('#dex-total').textContent = total();
   document.querySelector('[data-aba=codex]').classList.toggle('premio', Object.keys(NOMES_TIPOS).some(codexTemPremio));
-  $('#bolas').textContent = estado.bolas[estado.bolaComum];
   const p = ativo();
   $('#parceiro').textContent = p
     ? `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome} Nv${p.nivel} · IV ${ivPct(p)}%`
