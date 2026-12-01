@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201121955">
+<meta name="versao" content="20261201130241">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -727,6 +727,7 @@ function estadoNovo() {
     usarShinyBall: true, // gasta a Shiny Ball sozinho quando cair um shiny
     shinyDex: {}, // espécies que você já teve em shiny
     liga: { pontos: 0, vitorias: 0, derrotas: 0, ultima: 0 }, // arena
+    autoArena: false, // batalha sozinho quando a arena libera
     raides: {}, // por raide: quantas Premier Balls já usou e se capturou
     timeDaRaide: [], // uids escolhidos só para raides; vazio = o time da caçada
     caixa: [], // { uid, id, nivel, xp, a, d, s, shiny }
@@ -3769,11 +3770,12 @@ function comemorar(texto) {
 const ATRASO_QUE_CONTA = 2 * 60000; // mais novo que isso vai com a hora do servidor
 const AVISO_RECENTE = 10 * 60000; // shiny dos outros que ainda ganha faixa própria
 
-aoCapturarShiny = (p) => {
+// `hora` é quando aconteceu (pode ser de antes: jogo fechado ou raide)
+aoCapturarShiny = (p, hora = horaDoJogo()) => {
   const frase = `capturou um ${ESPECIES[p.id].nome} shiny (IV ${ivPct(p)}%)! Parabéns!!`;
   // calculando o tempo fora não solta uma faixa por captura: o resumo junta tudo
   if (!silencioso) comemorar(`${estado.apelido || 'Você'} ${frase}`);
-  const quando = Math.max(horaDoJogo(), Date.now() - CHAT_VALIDADE + 3600000);
+  const quando = Math.max(hora, Date.now() - CHAT_VALIDADE + 3600000);
   publicarNoChat(turmaAtual(), 'shiny', frase, Date.now() - quando > ATRASO_QUE_CONTA ? quando : undefined).catch(() => {});
 };
 
@@ -3993,13 +3995,15 @@ function eloDe(pontos) {
 // posição do elo na lista (0 = Bronze): as divisões não contam
 const indiceDoElo = (pontos) => Math.floor(Math.min(DEGRAUS - 1, Math.floor(pontos / PONTOS_POR_DIVISAO)) / DIVISOES);
 
-// XP para quem lutou, como parte da barra do nível de cada um (assim vale em qualquer nível)
-const XP_DA_ARENA = { vitoria: 0.2, derrota: 0.1 };
+// XP como parte da barra do nível de cada um (assim vale em qualquer nível): os Pokémon que lutaram e,
+// na vitória, a conta do treinador
+const XP_DA_ARENA = { vitoria: 0.2, derrota: 0.1, treinador: 0.05 };
+const XP_NA_AUTOMATICA = 0.25; // a batalha que o bot faz sozinho vale um quarto
 
 // devolve quem subiu de nível
-function darXpDaArena(uids, venceu) {
+function darXpDaArena(uids, venceu, peso = 1) {
   const subiram = [];
-  const parte = venceu ? XP_DA_ARENA.vitoria : XP_DA_ARENA.derrota;
+  const parte = (venceu ? XP_DA_ARENA.vitoria : XP_DA_ARENA.derrota) * peso;
   for (const p of uids.map(doUid)) {
     if (!p || p.nivel >= NIVEL_MAX) continue;
     const antes = p.nivel;
@@ -4172,7 +4176,8 @@ async function procurarBatalha() {
   if (abaAtual === 'arena') mudou();
 }
 
-function abrirLuta(rival) {
+// anota a entrada e monta a luta, sem mostrar nada
+function entrarNaLuta(rival) {
   const liga = estado.liga;
   liga.ultima = Date.now();
   // o melhor elo que você já teve: cair e subir de novo não anuncia outra vez
@@ -4182,8 +4187,13 @@ function abrirLuta(rival) {
   const perda = Math.min(PERDA_NA_DERROTA, meus);
   liga.pontos -= perda;
   liga.derrotas++;
-  emCurso = { luta: criarLuta(timeDaArena(), rival.time), uids: [...estado.time], rival, meus, perda, antes: performance.now(), encerrada: false };
+  const partida = { luta: criarLuta(timeDaArena(), rival.time), uids: [...estado.time], rival, meus, perda, antes: performance.now(), encerrada: false };
   guardarNaConta();
+  return partida;
+}
+
+function abrirLuta(rival) {
+  emCurso = entrarNaLuta(rival);
   $('#arena .linha').replaceChildren(botao('Pular', () => {
     while (!emCurso.luta.fim) passoDaLuta(emCurso.luta, 0.1);
     passoDaLuta(emCurso.luta, 1); // limpa os golpes que sobraram
@@ -4205,20 +4215,18 @@ function animarLuta(agora) {
   requestAnimationFrame(animarLuta);
 }
 
-// dá o resultado uma vez só
-function encerrarLuta() {
-  if (emCurso.encerrada) return;
-  emCurso.encerrada = true;
-  const { luta, rival } = emCurso;
+// pontos, XP e avisos de uma luta que acabou; devolve a frase do resultado
+function contarResultado(partida) {
+  const { luta, rival } = partida;
   const liga = estado.liga;
-  const eloAntes = eloDe(emCurso.meus).texto;
+  const eloAntes = eloDe(partida.meus).texto;
   let frase;
   if (luta.fim.venceu) {
     liga.derrotas--;
-    emCurso.ganho = premioDaVitoria(emCurso.meus, rival.pontos);
-    liga.pontos = emCurso.meus + emCurso.ganho;
+    partida.ganho = premioDaVitoria(partida.meus, rival.pontos);
+    liga.pontos = partida.meus + partida.ganho;
     liga.vitorias++;
-    frase = `⚔ Arena: você venceu ${rival.nome} e ganhou ${emCurso.ganho} pontos de liga.`;
+    frase = `⚔ Arena: você venceu ${rival.nome} e ganhou ${partida.ganho} pontos de liga.`;
     if (eloDe(liga.pontos).texto !== eloAntes) frase += ` Subiu para ${eloDe(liga.pontos).texto}!`;
     const elo = indiceDoElo(liga.pontos);
     if (elo > liga.melhorElo) {
@@ -4226,13 +4234,27 @@ function encerrarLuta() {
       anunciarEloNoChat(ELOS[elo][0]);
     }
   } else {
-    frase = `⚔ Arena: você perdeu para ${rival.nome}${emCurso.perda ? ` (-${emCurso.perda} pontos de liga)` : ''}.`;
+    frase = `⚔ Arena: você perdeu para ${rival.nome}${partida.perda ? ` (-${partida.perda} pontos de liga)` : ''}.`;
     if (eloDe(liga.pontos).texto !== eloAntes) frase += ` Caiu para ${eloDe(liga.pontos).texto}.`;
   }
-  const subiram = darXpDaArena(emCurso.uids, luta.fim.venceu);
+  const peso = partida.sozinha ? XP_NA_AUTOMATICA : 1;
+  const subiram = darXpDaArena(partida.uids, luta.fim.venceu, peso);
   frase += ' O time todo ganhou XP.';
   if (subiram.length) frase += ` Subiu de nível: ${subiram.join(', ')}.`;
+  if (luta.fim.venceu) {
+    const meu = Math.max(1, Math.round(xpDaConta(estado.conta.nivel) * XP_DA_ARENA.treinador * peso));
+    ganharXpDaConta(meu);
+    frase += ` Treinador: +${numero(meu)} XP.`;
+  }
   avisar(frase);
+  return frase;
+}
+
+// dá o resultado uma vez só
+function encerrarLuta() {
+  if (emCurso.encerrada) return;
+  emCurso.encerrada = true;
+  const frase = contarResultado(emCurso);
   const curta = frase.replace('⚔ Arena: ', '');
   $('#arena p').textContent = curta[0].toUpperCase() + curta.slice(1);
   $('#arena .linha').replaceChildren(botao('Fechar', () => {
@@ -4353,6 +4375,37 @@ function desenharArena() {
   ctx = doMapa;
 }
 
+// ---------- arena automática (aba Bot) ----------
+
+let tentarDeNovoEm = 0; // sem adversário ou sem internet: espera antes de perguntar ao banco outra vez
+
+// luta sozinho quando a arena libera: resolve na hora, sem abrir a tela; o resultado vai para o diário
+async function arenaSozinha() {
+  if (!estado.autoArena || procurando || emCurso || esperaQueFalta() || Date.now() < tentarDeNovoEm) return;
+  if (!podeSincronizar() || calculando || !timeDaArena().length) return;
+  procurando = true; // o botão da Arena espera junto
+  try {
+    await publicarNaArena();
+    const rivais = (await lerArena()).filter((r) => r.id !== aparelho.id && r.time.length);
+    // pode ter desligado, ou o jogo parado, enquanto a resposta vinha
+    if (!rivais.length) tentarDeNovoEm = Date.now() + ESPERA_DA_ARENA;
+    else if (estado.autoArena && podeSincronizar()) {
+      const partida = entrarNaLuta(rivais[sorteio(0, rivais.length - 1)]);
+      partida.sozinha = true;
+      while (!partida.luta.fim) passoDaLuta(partida.luta, 0.1);
+      contarResultado(partida);
+      sujo = true;
+      guardarNaConta();
+      publicarNaArena().catch(() => {});
+    }
+  } catch {
+    tentarDeNovoEm = Date.now() + ESPERA_DA_ARENA;
+  }
+  procurando = false;
+}
+
+setInterval(arenaSozinha, 3000);
+
 // ---------- perfil de um jogador ----------
 
 // nível da conta e Pokédex, que ficam no ranking da sala; sem eles o perfil abre assim mesmo
@@ -4435,7 +4488,8 @@ function atualizarBotaoDaArena() {
   if (!bt) return;
   const falta = esperaQueFalta();
   bt.disabled = procurando || !!falta;
-  bt.textContent = procurando ? 'Procurando adversário…' : falta ? `Próxima batalha em ${falta}s` : '⚔ Batalhar';
+  const proxima = estado.autoArena ? 'Automático: próxima' : 'Próxima batalha';
+  bt.textContent = procurando ? 'Procurando adversário…' : falta ? `${proxima} em ${falta}s` : '⚔ Batalhar';
 }
 
 setInterval(atualizarBotaoDaArena, 500);
@@ -4816,7 +4870,8 @@ const RAIDE_BOLAS = 5; // Premier Balls para cada um se o chefe cair; quem deu m
 const RAIDE_OVO_S = 3; // o ovo ainda balança um instante depois da hora marcada
 const RAIDE_LIMITE_S = 300; // se o chefe não cair até aqui, ele vence
 const RAIDE_PASSO = 0.1;
-const RAIDE_SHINY = 1 / 20; // chance de o chefe vir shiny
+const RAIDE_SHINY = 1 / 10; // chance de o seu vir shiny, sorteada para cada pessoa
+const RAIDE_SOMA_MIN = 36; // IV de 80% para cima (o shiny já começa em 91%)
 const RAIDE_REGRAS = {
   forca: 34, // força dos golpes dos jogadores
   ritmo: 1, // segundos entre golpes de cada Pokémon
@@ -4844,6 +4899,37 @@ function sementeDaRaide(n) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+// cada conta tem o seu sorteio, fixado pela raide: dá o mesmo em qualquer aparelho, assistindo ou não
+function numeroDaConta(uid) {
+  let h = 2166136261;
+  for (let i = 0; i < uid.length; i++) h = Math.imul(h ^ uid.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+// o Pokémon que cabe a você: se é shiny e os IVs. Outro sorteio, separado do das bolas
+function premioDaRaide(raide, uid) {
+  const rng = sementeDaRaide((raide.semente ^ numeroDaConta(uid) ^ 0x5f3759df) >>> 0);
+  const shiny = raide.shiny || rng() < RAIDE_SHINY; // raide.shiny: raides lançadas com o chefe já shiny
+  const minimo = shiny ? SHINY_SOMA_MIN : RAIDE_SOMA_MIN;
+  const iv = () => Math.floor(rng() * 16);
+  let a, d, s;
+  do [a, d, s] = [iv(), iv(), iv()];
+  while (a + d + s < minimo);
+  return { a, d, s, shiny };
+}
+
+// em qual Premier Ball ele é capturado (0 = em nenhuma); as `jaUsadas` primeiras não valem de novo.
+// Como na caçada, o shiny tem o dobro da chance
+function bolaQueCaptura(raide, uid, total, jaUsadas = 0, shiny = false) {
+  const rng = sementeDaRaide((raide.semente ^ numeroDaConta(uid)) >>> 0);
+  const { chance } = RAIDES[raide.nivel];
+  const porBola = shiny ? Math.min(0.95, chance * SHINY_CAPTURA) : chance;
+  for (let bola = 1; bola <= total; bola++) {
+    if (rng() < porBola && bola > jaUsadas) return bola;
+  }
+  return 0;
 }
 
 // o time vem da rede: só entra o que faz sentido (sem sortear nada, para todos lerem igual)
@@ -5011,6 +5097,9 @@ const RAIDE_CHAO = Array.from({ length: 17 }, (_, y) => Array.from({ length: 15 
   return (x * 11 + y * 7) % 13 === 0 ? 1 : 0;
 }));
 const ENTRE_BOLAS_S = 1.7; // do arremesso ao resultado
+const POR_BOLA_S = 2.4; // de um arremesso ao outro
+const ANTES_DAS_BOLAS_S = 3.5; // tempo para ler o resultado da luta
+const ANUNCIO_DO_SHINY_S = 2; // antes da primeira bola, quando o seu veio shiny
 
 let cena = null; // o que está aberto: luta ou captura
 
@@ -5035,22 +5124,22 @@ function lugaresDaRaide(quantos) {
   });
 }
 
-function abrirCenaDaRaide(raide, modo) {
+function abrirCenaDaRaide(raide) {
   const res = resultadoDe(raide);
   if (!res) return;
   const modal = janelaDaRaide();
   const r = criarRaide(raide);
   const meu = r.jogadores.find((j) => j.uid === aparelho.id);
   const naTela = meu ? [meu, ...r.jogadores.filter((j) => j !== meu)] : r.jogadores;
-  const aoVivo = modo === 'luta' && Date.now() < res.fim;
+  const aoVivo = Date.now() < res.fim;
   cena = {
-    raide, res, r, meu, naTela, aoVivo, modo,
+    raide, res, r, meu, naTela, aoVivo, modo: 'luta',
+    desfecho: desfechoDe(raide), // o que as Premier Balls vão mostrar
     lugares: lugaresDaRaide(naTela.length),
     inicio: aoVivo ? raide.comeca : Date.now(),
-    efeitos: [], queda: new Map(), ataqueEm: -9, bola: null, rodape: '',
+    efeitos: [], queda: new Map(), ataqueEm: -9, rodape: '',
     ctx: modal.querySelector('canvas').getContext('2d'),
   };
-  if (modo === 'capturar') while (!r.fim) passoDaRaide(r);
   modal.querySelector('.raide-time').replaceChildren(...(meu ? meu.time.map((u) => {
     const vaga = el('div', null, `<img alt=""><div><i></i></div>`);
     vaga.querySelector('img').src = (u.p.shiny ? iconeShiny(u.p.id) : icone(u.p.id)).src;
@@ -5070,62 +5159,18 @@ function fecharCenaDaRaide() {
 // os botões só são recriados quando mudam, para o toque não se perder
 function botoesDaCena() {
   if (!cena) return;
-  const faltam = bolasQueFaltam(cena.raide);
-  const acabou = cena.modo === 'luta' && cena.terminou;
-  const jogando = cena.bola && (Date.now() - cena.bola.em) / 1000 < ENTRE_BOLAS_S;
-  const marca = [cena.modo, acabou, faltam, jogando, cena.aoVivo].join();
+  const pulavel = cena.modo === 'capturar' ? !cena.entregue : !cena.terminou && !cena.aoVivo;
+  const marca = [cena.modo, pulavel].join();
   if (marca === cena.botoes) return;
   cena.botoes = marca;
-  const lista = [];
-  if (cena.modo === 'capturar') {
-    if (faltam || jogando) {
-      const jogar = botao('Jogar Premier Ball', jogarPremier, 'comprar lutar');
-      jogar.disabled = !!jogando;
-      lista.push(jogar);
-    }
-  } else if (acabou) {
-    if (faltam) lista.push(botao(`Capturar (${faltam} Premier Balls)`, () => abrirCenaDaRaide(cena.raide, 'capturar'), 'comprar lutar'));
-  } else if (!cena.aoVivo) {
-    lista.push(botao('Pular', () => { cena.inicio = Date.now() - (RAIDE_OVO_S + cena.res.duracao + 2) * 1000; }));
-  }
+  const lista = pulavel ? [botao('Pular', pularNaCena)] : [];
   lista.push(botao('Fechar', fecharCenaDaRaide));
   janelaDaRaide().querySelector('.linha').replaceChildren(...lista);
 }
 
-// ---------- a captura ----------
-
-function jogarPremier() {
-  const { raide } = cena;
-  if (!bolasQueFaltam(raide) || (cena.bola && (Date.now() - cena.bola.em) / 1000 < ENTRE_BOLAS_S)) return;
-  if (!podeSincronizar()) return;
-  if (estado.caixa.length >= CAIXA_MAX) return janela('<p>Sua caixa está cheia. Venda alguns Pokémon antes de capturar.</p>', [['Ok']]);
-  const regra = RAIDES[raide.nivel];
-  const feito = (estado.raides[raide.id] ??= { usadas: 0, pegou: false });
-  feito.usadas++;
-  const deu = Math.random() < regra.chance;
-  let p = null;
-  if (deu) {
-    feito.pegou = true;
-    p = criar(raide.chefe, regra.premio, raide.shiny);
-    contarNoCodex(p.id);
-    ganharXpDaConta(20 + (estado.capturados[p.id] ? 0 : 100) + (p.shiny ? 500 : 0));
-    if (p.shiny) estado.shinyPegos++;
-    guardar(p);
-  }
-  // grava na hora, antes da animação: recarregar a página não devolve a bola
-  guardarNaConta().catch(() => {});
-  cena.bola = { em: Date.now(), deu };
-  botoesDaCena();
-  setTimeout(() => {
-    if (p) {
-      avisar(`⚔ Capturou ${nomeDoChefe(raide)} (IV ${ivPct(p)}%) na raide.`);
-      if (p.shiny) aoCapturarShiny(p);
-      else publicarNoChat(turmaAtual(), 'elo', `capturou o ${nomeDoChefe(raide)} da raide nível ${raide.nivel}!`).catch(() => {});
-      ultimaLeitura = 0; // o chat relê logo
-    }
-    sujo = true;
-    botoesDaCena();
-  }, ENTRE_BOLAS_S * 1000);
+function pularNaCena() {
+  if (cena.modo === 'capturar') cena.capturaEm = 1; // direto para o último arremesso
+  else cena.inicio = Date.now() - (RAIDE_OVO_S + cena.res.duracao + 2) * 1000;
 }
 
 // ---------- desenho ----------
@@ -5159,7 +5204,9 @@ function cenarioDaRaide() {
 }
 
 function pintarChefe(t, { brilho = 0, caido = false } = {}) {
-  const img = imagem(retrato(cena.raide.chefe, cena.raide.shiny));
+  // na hora das bolas aparece o que é seu, que pode ser shiny
+  const shiny = cena.modo === 'capturar' ? cena.desfecho.premio.shiny : cena.raide.shiny;
+  const img = imagem(retrato(cena.raide.chefe, shiny));
   ctx.save();
   ctx.translate(RAIDE_CENTRO.x, RAIDE_CENTRO.y + 115);
   ctx.fillStyle = '#00000045';
@@ -5353,29 +5400,51 @@ function cenaDaLuta() {
       ...(ganhou ? [[`Você ficou em ${posicaoNoDano()}º no dano`], [`Ganhou ${ganhou} Premier Balls`]] : [])], 190);
   } else faixaNaArena([[`${nome} venceu`, '#ff9080', 40], [`Sobraram ${numero(r.chefe.vida)} de HP`, '#ffffff', 28]], 190);
   rodapeDaCena(meu ? `Seu dano: ${numero(meu.dano)}` : 'Você não participou desta raide');
+
+  // as Premier Balls são jogadas sozinhas
+  cena.acabouEm ??= Date.now();
+  if (res.venceu && cena.desfecho && Date.now() - cena.acabouEm > ANTES_DAS_BOLAS_S * 1000) {
+    cena.modo = 'capturar';
+    cena.capturaEm = Date.now();
+  }
 }
 
 function cenaDaCaptura() {
-  const { raide, bola } = cena;
-  const faltam = bolasQueFaltam(raide);
-  const pegou = !!estado.raides[raide.id]?.pegou;
-  const dentro = bola ? (Date.now() - bola.em) / 1000 : 0;
-  const resolvida = bola && dentro >= ENTRE_BOLAS_S;
-  const nome = nomeDoChefe(raide);
-  // dentro da bola o chefe some
-  const some = bola ? dentro > TEMPO_VOO && !(resolvida && !bola.deu) : pegou;
+  const { raide, desfecho: d } = cena;
+  const espera = d.premio.shiny ? ANUNCIO_DO_SHINY_S : 0;
+  const t = (Date.now() - cena.capturaEm) / 1000 - espera;
+  if (t < 0) {
+    cenarioDaRaide();
+    gentesDaRaide({ comPokemon: false, centro: () => pintarChefe(t, { brilho: 0.8 }) });
+    faixaNaArena([['✨ O seu veio shiny! ✨', '#ffe030', 40]], 190);
+    return rodapeDaCena(`${d.total} Premier Balls`);
+  }
+  const bola = Math.min(d.usadas, 1 + Math.floor(t / POR_BOLA_S)); // uma de cada vez
+  const dentro = t - (bola - 1) * POR_BOLA_S;
+  const resolvida = dentro >= ENTRE_BOLAS_S;
+  const acabou = bola === d.usadas && resolvida;
+  const deu = acabou && d.pegou;
+  const quebrou = resolvida && !deu;
+  const nome = nomeDoPremio(raide, d);
   cenarioDaRaide();
-  gentesDaRaide({ comPokemon: false, centro: some ? null : () => pintarChefe(dentro) });
-  if (bola && !(resolvida && !bola.deu)) {
+  // dentro da bola o chefe some
+  gentesDaRaide({ comPokemon: false, centro: dentro > TEMPO_VOO && !quebrou ? null : () => pintarChefe(dentro) });
+  if (!quebrou) {
     const de = cena.lugares[0].gente;
     desenharCaptura({ x: de.x, y: de.y - 50 }, RAIDE_CORPO, 'premier', resolvida ? TEMPO_VOO + (2 * Math.PI) / 18 : dentro);
   }
-  placaDeBola(12, 12, 'premier', `Premier Ball ×${faltam}`);
-  if (resolvida && bola.deu) faixaNaArena([[`Você capturou o ${nome}!`, '#90f0a0', 36]], 190);
-  else if (resolvida && faltam) faixaNaArena([['A bola quebrou!'], [`${ESPECIES[raide.chefe].nome} continua ali`, '#d0d0d0', 28]], 160);
-  else if (!faltam && !pegou && (resolvida || !bola)) faixaNaArena([[`Você não capturou o ${nome}.`, '#ff9080', 34]], 190);
-  rodapeDaCena(pegou && (resolvida || !bola) ? `${nome} foi para os seus Pokémon`
-    : `Chance de cada bola: ${Math.round(RAIDES[raide.nivel].chance * 100)}%`);
+  placaDeBola(12, 12, 'premier', `Premier Ball ×${d.total - bola}`);
+  if (deu) faixaNaArena([[`Você capturou o ${nome}!`, '#90f0a0', 36]], 190);
+  else if (acabou) faixaNaArena([[`Você não capturou o ${nome}.`, '#ff9080', 34]], 190);
+  else if (quebrou) faixaNaArena([['A bola quebrou!'], [`${ESPECIES[raide.chefe].nome} continua ali`, '#d0d0d0', 28]], 160);
+
+  if (acabou && !cena.entregue) {
+    cena.entregue = true;
+    receberCaptura(raide);
+  }
+  if (!acabou) return rodapeDaCena(`Arremesso ${bola} de ${d.total}`);
+  if (!deu) return rodapeDaCena('Fica para a próxima raide');
+  rodapeDaCena(semEspaco(desfechoDe(raide)) ? 'Caixa cheia: libere espaço para receber' : `${nome} foi para os seus Pokémon`);
 }
 
 function quadroDaRaide() {
@@ -5401,7 +5470,8 @@ function quadroDaRaide() {
 <script>
 // As raides dentro do Chat: o que está no banco, o card de cada uma, confirmar presença e o time.
 // Quem lança é o dono do jogo (as regras do banco só deixam essa conta criar em /raides).
-const RAIDE_PRAZO = 48 * 3600 * 1000; // depois disso a raide some, e as bolas junto
+const RAIDE_PRAZO = 7 * 24 * 3600 * 1000; // até aqui fica no banco: quem estava fora ainda recebe o resultado
+const RAIDE_NA_TELA = 48 * 3600 * 1000; // os cards somem antes, para não empilhar
 const RAIDE_ESPERAS = [[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']];
 
 let raides = []; // mais nova primeiro
@@ -5436,10 +5506,81 @@ const faseDaRaide = (raide) => {
 const confirmei = (raide) => !!raide.jogadores?.[aparelho.id];
 const naTurma = (raide) => turmaDaRaide(raide).some((j) => j.uid === aparelho.id);
 
-function bolasQueFaltam(raide) {
+// ---------- a captura, que é automática ----------
+
+// o que as Premier Balls deram para você; `recebido` diz se isso já entrou no seu save
+function desfechoDe(raide) {
   const total = resultadoDe(raide)?.bolas.get(aparelho.id) ?? 0;
+  if (!total) return null;
   const feito = estado.raides[raide.id];
-  return feito?.pegou ? 0 : Math.max(0, total - (feito?.usadas ?? 0));
+  const premio = premioDaRaide(raide, aparelho.id);
+  if (feito && (feito.pegou || feito.usadas >= total)) {
+    // jogada na mão, antes da captura automática: os IVs daquele não são os deste sorteio
+    return { total, usadas: feito.usadas, pegou: feito.pegou, recebido: true, premio: feito.auto ? premio : { shiny: raide.shiny } };
+  }
+  const bola = bolaQueCaptura(raide, aparelho.id, total, feito?.usadas, premio.shiny);
+  return { total, usadas: bola || total, pegou: !!bola, recebido: false, premio };
+}
+
+const nomeDoPremio = (raide, d) => `${ESPECIES[raide.chefe].nome}${d.premio.shiny ? ' shiny' : ''}`;
+
+const semEspaco = (d) => !!d && d.pegou && !d.recebido && estado.caixa.length >= CAIXA_MAX;
+
+// entrega o resultado uma vez só; devolve o desfecho quando entregou
+function receberCaptura(raide) {
+  const d = desfechoDe(raide);
+  if (!d || d.recebido || !podeSincronizar() || semEspaco(d)) return null;
+  estado.raides[raide.id] = { usadas: d.usadas, pegou: d.pegou, auto: true };
+  const nome = nomeDoPremio(raide, d);
+  if (d.pegou) {
+    d.p = { id: raide.chefe, nivel: RAIDES[raide.nivel].premio, xp: 0, ...d.premio };
+    contarNoCodex(d.p.id);
+    ganharXpDaConta(20 + (estado.capturados[d.p.id] ? 0 : 100) + (d.p.shiny ? 500 : 0));
+    if (d.p.shiny) estado.shinyPegos++;
+    guardar(d.p);
+    // o chat leva a hora em que a raide acabou, não a hora em que você abriu o jogo
+    const hora = Math.min(resultadoDe(raide).fim, Date.now());
+    avisar(`🔥 Capturou ${nome} (IV ${ivPct(d.p)}%) na raide.`);
+    if (d.p.shiny) aoCapturarShiny(d.p, hora);
+    else {
+      publicarNoChat(turmaAtual(), 'elo', `capturou o ${nome} da raide nível ${raide.nivel}!`,
+        Date.now() - hora > ATRASO_QUE_CONTA ? hora : undefined).catch(() => {});
+    }
+    ultimaLeitura = 0; // o chat relê logo
+  } else {
+    avisar(`🔥 Não capturou ${nome} na raide.`);
+  }
+  guardarNaConta().catch(() => {});
+  sujo = true;
+  return d;
+}
+
+function janelaDaCaptura(raide, d) {
+  const nome = nomeDoPremio(raide, d);
+  janela(`<img class="grande" alt="" src="${retrato(raide.chefe, d.premio.shiny)}">
+    <h3>${d.pegou ? `Você capturou o ${nome}!` : `Você não capturou o ${nome}`}</h3>
+    <p>Raide nível ${raide.nivel} · ${d.pegou ? `na ${d.usadas}ª de ${d.total} Premier Balls · IV ${ivPct(d.p)}%`
+    : `as ${d.total} Premier Balls quebraram`}</p>`,
+  [['Ver a batalha', () => abrirCenaDaRaide(raide)], ['Ok', null, 'comprar']]);
+}
+
+let avisouCaixaCheia = '';
+
+// entrega uma raide por vez, para cada resultado ser visto
+function entregarCapturas() {
+  // não atrapalha a conta do tempo fora nem passa por cima de outra janela
+  if (calculando || !podeSincronizar() || !$('#aviso').classList.contains('hidden')) return;
+  for (const raide of raides) {
+    // quem está com a batalha aberta vê as bolas primeiro
+    if (faseDaRaide(raide) !== 'acabou' || cena?.raide.id === raide.id) continue;
+    if (semEspaco(desfechoDe(raide))) {
+      if (avisouCaixaCheia !== raide.id) comemorar('Caixa cheia: venda alguém para receber o Pokémon da raide');
+      avisouCaixaCheia = raide.id;
+      continue;
+    }
+    const entregue = receberCaptura(raide);
+    if (entregue) return janelaDaCaptura(raide, entregue);
+  }
 }
 
 // ---------- o time da raide: separado do da caçada ----------
@@ -5559,19 +5700,18 @@ function anunciarRaide() {
   comemorar(`🥚 ${frase}`);
 }
 
-// o Chat fica laranja quando há o que fazer: confirmar, assistir ou capturar
+// o Chat fica laranja quando há o que fazer: confirmar ou assistir
 const raidePedeAtencao = () => raides.some((r) => {
   const fase = faseDaRaide(r);
   if (fase === 'espera') return !confirmei(r) && turmaDaRaide(r).length < RAIDE_VAGAS;
-  if (fase === 'luta') return naTurma(r);
-  return bolasQueFaltam(r) > 0;
+  return fase === 'luta' && naTurma(r);
 });
 
 function atualizarRaides(forcar = false) {
   marcarBotaoDoChat();
   if (!vendoRaides()) return;
   const marca = JSON.stringify([erroDasRaides, estado.timeDaRaide, estado.time,
-    ...raides.map((r) => [r.id, faseDaRaide(r), turmaDaRaide(r).map((j) => [j.nome, j.time]), confirmei(r), bolasQueFaltam(r), estado.raides[r.id]?.pegou])]);
+    ...raides.map((r) => [r.id, faseDaRaide(r), turmaDaRaide(r).map((j) => [j.nome, j.time]), confirmei(r), desfechoDe(r), estado.caixa.length >= CAIXA_MAX])]);
   if (forcar || marca !== marcaDasRaides) {
     marcaDasRaides = marca;
     desenharCartoesDaRaide();
@@ -5628,7 +5768,7 @@ function lancarRaide() {
     await mexerNasRaides(`/${idAleatorio()}`, 'PUT', {
       nivel,
       chefe: chefes[sorteio(0, chefes.length - 1)],
-      shiny: Math.random() < RAIDE_SHINY,
+      shiny: false, // o shiny agora é sorteado para cada um, na captura
       semente: crypto.getRandomValues(new Uint32Array(1))[0],
       comeca: Date.now() + espera * 60000,
     });
@@ -5689,7 +5829,7 @@ const linhaDoCard = (texto, classe) => {
   return linha;
 };
 
-const figuraDoChefe = (raide) => Object.assign(el('img'), { alt: '', src: retrato(raide.chefe, raide.shiny) });
+const figuraDoChefe = (raide, shiny = raide.shiny) => Object.assign(el('img'), { alt: '', src: retrato(raide.chefe, shiny) });
 
 function cartaoDeEspera(raide) {
   const ovo = el('canvas'); // parado
@@ -5727,12 +5867,12 @@ function cartaoDeLuta(raide) {
   return cardDaRaide(figuraDoChefe(raide),
     `Raide nível ${raide.nivel} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`,
     [linhaDoCard('Acontecendo agora!', 'forte'), linhaDoCard(`${ESPECIES[raide.chefe].nome} · ${turmaDaRaide(raide).length} participando`)],
-    [botao('Assistir', () => abrirCenaDaRaide(raide, 'luta'), 'comprar')], 'pronto');
+    [botao('Assistir', () => abrirCenaDaRaide(raide), 'comprar')], 'pronto');
 }
 
 function cartaoDeResultado(raide) {
   const res = resultadoDe(raide);
-  const faltam = bolasQueFaltam(raide);
+  const d = desfechoDe(raide);
   const quando = new Date(raide.comeca);
   const hoje = quando.toDateString() === new Date().toDateString();
   const hora = quando.toLocaleString('pt-BR', hoje ? { hour: '2-digit', minute: '2-digit' }
@@ -5741,15 +5881,19 @@ function cartaoDeResultado(raide) {
 
   const linhas = [linhaDoCard(`${!res.ordem.length ? 'Ninguém participou' : res.venceu ? 'Derrotado!' : 'O chefe venceu'} · ${hora}`)];
   if (lugar >= 0) linhas.push(linhaDoCard(`Você ficou em ${lugar + 1}º no dano`));
-  if (lugar >= 0 && res.venceu && !faltam) linhas.push(linhaDoCard(estado.raides[raide.id]?.pegou ? '✔ Você capturou' : 'Você não capturou'));
+  if (semEspaco(d)) linhas.push(linhaDoCard('Caixa cheia: libere espaço para receber', 'alerta'));
+  else if (d?.recebido) {
+    linhas.push(linhaDoCard(d.pegou ? `✔ Capturou na ${d.usadas}ª bola` : `Não capturou (${d.total} bolas)`));
+    if (d.pegou && d.premio.a !== undefined) linhas.push(linhaDoCard(`IV ${ivPct(d.premio)}%${d.premio.shiny ? ' · ✨ shiny' : ''}`));
+    else if (!d.pegou && d.premio.shiny) linhas.push(linhaDoCard('✨ Era shiny'));
+  }
+  const meuShiny = d?.recebido ? d.premio.shiny : raide.shiny; // antes de receber, sem estragar a surpresa
 
-  const botoes = [];
-  if (faltam) botoes.push(botao(`Capturar (${faltam})`, () => abrirCenaDaRaide(raide, 'capturar'), 'comprar'));
-  if (res.ordem.length) botoes.push(botao('Ver batalha', () => abrirCenaDaRaide(raide, 'luta')));
+  const botoes = res.ordem.length ? [botao('Ver batalha', () => abrirCenaDaRaide(raide))] : [];
 
-  const card = cardDaRaide(figuraDoChefe(raide),
-    `${raide.shiny ? '✨ ' : ''}${ESPECIES[raide.chefe].nome} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`,
-    linhas, botoes, faltam ? 'pronto' : '');
+  const card = cardDaRaide(figuraDoChefe(raide, meuShiny),
+    `${meuShiny ? '✨ ' : ''}${ESPECIES[raide.chefe].nome} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`,
+    linhas, botoes);
   if (res.ordem.length) {
     const placar = painel('Dano de cada um', danosAbertos.has(raide.id),
       (aberto) => (aberto ? danosAbertos.add(raide.id) : danosAbertos.delete(raide.id)));
@@ -5771,9 +5915,10 @@ function desenharCartoesDaRaide() {
   if (!lugar) return;
   const por = { espera: cartaoDeEspera, luta: cartaoDeLuta, acabou: cartaoDeResultado };
   const peso = { espera: 0, luta: 0, acabou: 1 };
-  const ordem = [...raides].sort((a, b) => peso[faseDaRaide(a)] - peso[faseDaRaide(b)] || b.comeca - a.comeca);
+  const ordem = raides.filter((r) => r.comeca > Date.now() - RAIDE_NA_TELA)
+    .sort((a, b) => peso[faseDaRaide(a)] - peso[faseDaRaide(b)] || b.comeca - a.comeca);
   const cartoes = ordem.map((r) => por[faseDaRaide(r)](r));
-  if (!raides.length) cartoes.push(el('p', null, 'Nenhuma raide agora. Quando uma for lançada, o botão Chat fica laranja.'));
+  if (!ordem.length) cartoes.push(el('p', null, 'Nenhuma raide agora. Quando uma for lançada, o botão Chat fica laranja.'));
   if (erroDasRaides) cartoes.push(el('p', 'alerta', erroDasRaides));
   lugar.replaceChildren(...cartoes);
 }
@@ -5791,6 +5936,7 @@ function canalDeRaides(aba) {
 // com os cards na tela ou uma raide marcada, confere a cada poucos segundos; senão, de vez em quando
 setInterval(() => {
   if (!podeSincronizar()) return;
+  entregarCapturas();
   const perto = vendoRaides() || raides.some((r) => faseDaRaide(r) === 'espera');
   // passou da hora: lê logo, para fechar a turma
   const fechando = raides.some((r) => !turmaFechada(r) && Date.now() >= r.comeca + FOLGA_DA_TURMA);
@@ -5838,6 +5984,7 @@ const DICAS = {
       'Cada selvagem caído leva uma bola só: se escapar, foi embora.',
       'Venda automática vende na hora quem tiver IV abaixo do limite. Nunca vende shiny nem o primeiro da espécie.',
       'Poções são usadas quando o HP cai abaixo da porcentagem que você escolher.',
+      `Arena automática: uma batalha a cada ${ESPERA_DA_ARENA / 1000} segundos com o jogo aberto, valendo os mesmos pontos das suas e ${emPct(XP_NA_AUTOMATICA)} do XP. Os resultados ficam em Chat, Batalha.`,
     ]],
   ],
   caixa: () => [
@@ -5927,8 +6074,10 @@ const DICAS = {
     ['Pontos', [
       'Vitória: de 10 a 35 pontos (mais contra quem está acima de você).',
       `Derrota: menos ${PERDA_NA_DERROTA} pontos. Fechar o jogo no meio também conta como derrota.`,
-      'Você só ganha ou perde nas batalhas que você começa.',
+      'Você só ganha ou perde nas batalhas que você começa (ou que a arena automática da aba Bot começa por você).',
       `O time todo ganha XP: ${emPct(XP_DA_ARENA.vitoria)} da barra do nível na vitória e ${emPct(XP_DA_ARENA.derrota)} na derrota.`,
+      `A vitória também dá XP de treinador: ${emPct(XP_DA_ARENA.treinador)} da barra da conta.`,
+      `Na arena automática, todo esse XP vale ${emPct(XP_NA_AUTOMATICA)}.`,
     ]],
     ['Ligas', [
       `Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`,
@@ -5946,15 +6095,17 @@ const DICAS = {
     ]],
     ['Premier Balls', [
       `Se o chefe cair, cada um ganha ${RAIDE_BOLAS}, e quem deu mais dano ganha 1 a mais.`,
-      'O chefe não foge: jogue até capturar ou acabar. Bônus de evento não vale aqui.',
-      `As bolas ficam guardadas por ${RAIDE_PRAZO / 3600000} horas. O chefe vem shiny em 1 de cada ${Math.round(1 / RAIDE_SHINY)} raides.`,
+      'São jogadas sozinhas, uma de cada vez, até capturar ou acabar. Bônus de evento não vale aqui.',
+      `Não precisa estar jogando: o resultado chega quando você abrir o jogo, em até ${RAIDE_PRAZO / 86400000} dias.`,
+      `O seu pode vir shiny: 1 chance em ${Math.round(1 / RAIDE_SHINY)}, sorteada para cada pessoa. Shiny tem o dobro da chance por bola.`,
+      'Todo capturado em raide vem com IV de 80% para cima (shiny, de 91%).',
     ], el('table', 'raides', `<tr><th>Nível</th><th>Pode sair</th><th>Por bola</th><th>Vem no Nv</th></tr>${Object.entries(RAIDES)
       .map(([n, r]) => `<tr><td>${n}</td><td>${r.chefes.map((id) => ESPECIES[id].nome).join(', ')}</td><td>${emPct(r.chance)}</td><td>${r.premio}</td></tr>`).join('')}`)],
   ],
   ranking: () => [
     ['Ranking', [
       '"Nível" é o da conta, aquele da barra lá de cima, e não tem limite.',
-      'Ele sobe ao derrubar e capturar. Espécie nova e shiny valem bem mais.',
+      'Ele sobe ao derrubar, capturar e vencer na Arena. Espécie nova e shiny valem bem mais.',
       '"Pokédex" conta as espécies diferentes; "Liga" são os pontos da Arena.',
     ]],
   ],
@@ -6260,12 +6411,15 @@ const caixa = el('div', null, '<h4>Poções</h4>');
 function abaBot(aba) {
   const luta = el('div', null, '<h4>Luta</h4>');
   luta.append(marca('Trocar de Pokémon quando um desmaiar', 'trocaAuto'));
+  const arena = el('div', null, '<h4>Arena</h4>');
+  arena.append(marca('Batalhar sozinho sempre que estiver disponível', 'autoArena'));
   aba.append(
     el('p', null, 'Aqui fica tudo o que o jogo faz sozinho.'),
     secaoDeCaptura(),
     secaoDeVenda(),
     secaoDePocoes(),
     luta,
+    arena,
   );
 }
 
