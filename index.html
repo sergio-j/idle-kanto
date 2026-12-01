@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201002844">
+<meta name="versao" content="20261201005311">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -168,6 +168,15 @@ button.lutar { width: 100%; padding: 12px; }
 /* aviso de versão nova: por cima até da tela de entrada */
 #versao { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 40; max-width: 560px; margin: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #f8e8a0; }
 #versao span { flex: 1; min-width: 180px; font-weight: 700; }
+
+/* trocas */
+.troca { border: 3px solid #404850; border-radius: 6px; padding: 6px; margin-bottom: 8px; text-align: center; }
+.troca.pronto { background: #f8e8a0; }
+.troca p { margin: 4px 0; }
+.troca-lados { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: center; }
+.troca-lados .carta { border: 3px solid #404850; border-radius: 6px; background: #f8f8f0; min-height: 150px; justify-content: center; }
+.escolhas { max-height: 48vh; overflow-y: auto; margin: 8px 0; }
+button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap: anywhere; }
 
 /* ranking */
 .posto { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; border: 3px solid #404850; border-radius: 6px; }
@@ -652,6 +661,8 @@ function estadoNovo() {
     vendaAbaixo: 0, // vende na hora da captura quem tiver IV menor que isto (0 = desligado)
     limiteBom: 80, // IV a partir do qual a venda pede confirmação
     pendentes: [], // pedidos ao mercado ainda sem resposta
+    pedidosDeTroca: [], // o que saiu da caixa para uma troca e ainda não teve resposta
+    trocasRecebidas: {}, // trocas encerradas cujo Pokémon já entrou
     recebidos: {}, // anúncios cujo pagamento já entrou
     rota: 0, // área do mapa, definida pela hunt
     bolaComum: 'poke',
@@ -3304,6 +3315,13 @@ function linhaDeAnuncio(a, comVendedor, acao) {
 }
 
 function abaMercado(aba) {
+  const secoes = el('div', 'linha');
+  const paraMim = trocasParaMim();
+  for (const [chave, texto] of [['venda', 'Compra e venda'], ['trocas', `Trocas${paraMim ? ` (${paraMim})` : ''}`]]) {
+    secoes.append(botao(texto, () => { secaoDoMercado = chave; mudou(); }, secaoDoMercado === chave ? 'on' : ''));
+  }
+  aba.append(secoes);
+  if (secaoDoMercado === 'trocas') return abaTrocas(aba);
   if (Date.now() - ultimaSincronia > 3000) sincronizar();
 
   const nome = el('p');
@@ -4050,6 +4068,7 @@ async function abrirPerfil(id, nome) {
     grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel}<br>IV ${ivPct(p)}%</span>`));
   }
   corpo.replaceChildren(resumo, el('h4', null, `Time · força ${numero(forcaDoTime(jogador.time))}`), grade);
+  if (id !== aparelho.id) corpo.append(botao('🔁 Propor troca', () => novaTrocaCom(jogador), 'comprar lutar'));
 }
 
 // ---------- aba ----------
@@ -4098,6 +4117,343 @@ function abaArena(aba) {
 
   aba.append(cartao, lutar, erro, el('h4', null, `Seu time · força ${numero(forcaDoTime(time))}`), grade, ligas);
   atualizarBotaoDaArena();
+}
+</script>
+<script>
+// Troca entre jogadores: um oferece um Pokémon, o outro põe o dele e quem propôs confirma.
+// Cada passo só vale se o banco aceitar (regras em regras-firebase.json). O que está numa troca sai
+// da caixa e volta se ela for desfeita. Nomes vêm da rede: entram na tela só como texto.
+const TROCAS_MAX = 10; // abertas ao mesmo tempo
+const urlDasTrocas = (id = '') => `${BANCO}/salas/${SALA_GERAL}/trocas${id ? `/${id}` : ''}.json`;
+
+let trocas = []; // as minhas que ainda estão abertas
+let erroDaTroca = '';
+let sincronizandoTrocas = false;
+let ultimaTroca = 0;
+let secaoDoMercado = 'venda'; // ou 'trocas'
+const trocasOcupadas = new Set(); // com um clique esperando resposta
+const trocasAvisadas = new Set();
+
+async function trocaNoBanco(id, metodo = 'GET', corpo) {
+  const resposta = await fetch(await comToken(urlDasTrocas(id)),
+    { method: metodo, cache: 'no-store', body: corpo && JSON.stringify(corpo) });
+  if (resposta.status === 401) return { recusado: true };
+  if (!resposta.ok) throw new Error('falhou');
+  return { dados: await resposta.json() };
+}
+
+async function lerTroca(id) {
+  const r = await trocaNoBanco(id);
+  if (r.recusado) throw new Error('recusado');
+  return r.dados;
+}
+
+const paraTrocar = ({ id, nivel, xp, a, d, s, shiny }) => ({ id, nivel, xp: xp ?? 0, a, d, s, shiny: !!shiny });
+
+// não confia no que vem da rede
+const pokemonValido = (p) => !!p && inteiro(p.id, 1, 151) && inteiro(p.nivel, 1, NIVEL_MAX)
+  && inteiro(p.xp, 0, 100000000) && inteiro(p.a, 0, 15) && inteiro(p.d, 0, 15) && inteiro(p.s, 0, 15);
+const trocaValida = (t) => !!t && /^[a-z0-9]{8,32}$/.test(t.id) && pokemonValido(t.oferta)
+  && (!t.resposta || pokemonValido(t.resposta)) && ['proposta', 'respondida', 'feita', 'desfeita'].includes(t.situacao);
+
+const souQuemPropos = (t) => t.de === aparelho.id;
+const nomeDoOutro = (t) => String((souQuemPropos(t) ? t.paraNome : t.deNome) || 'Sem nome').slice(0, 20);
+const meuLado = (t) => (souQuemPropos(t) ? t.oferta : t.resposta);
+const ladoDoOutro = (t) => (souQuemPropos(t) ? t.resposta : t.oferta);
+const trocaAberta = (t) => t.situacao === 'proposta' || t.situacao === 'respondida';
+const esperaPorMim = (t) => t.situacao === (souQuemPropos(t) ? 'respondida' : 'proposta');
+const descreverPokemon = (p) => descricao({ pokemon: p });
+
+// grava no aparelho e na conta na hora, para um Pokémon não sumir nem dobrar
+function guardarJa() {
+  salvar();
+  if (COM_LOGIN) enviarSave();
+}
+
+function pokemonRecebido(p, titulo) {
+  guardar(paraTrocar(p));
+  guardarJa();
+  avisar(`🔁 ${titulo}: ${descreverPokemon(p)}.`);
+  if ($('#aviso').classList.contains('hidden')) {
+    janela(`<img class="grande" alt="" src="${retrato(p.id, p.shiny)}"><h3>${titulo}</h3><p>${descreverPokemon(p)}</p>`,
+      [['Ok', null, 'comprar']]);
+  }
+  sujo = true;
+}
+
+// ---------- o que sai da minha caixa ----------
+
+// o pedido fica guardado no save e é repetido até o banco responder
+function pedirTroca(uid, pedido) {
+  const p = doUid(uid);
+  if (!p || !podeVender(p)) return;
+  estado.caixa = estado.caixa.filter((x) => x.uid !== uid);
+  estado.pedidosDeTroca.push({ ...pedido, pokemon: paraTrocar(p) });
+  guardarJa();
+  mudou();
+  sincronizarTrocas();
+}
+
+async function resolverPedidoDeTroca(pedido) {
+  const { acao, id, pokemon } = pedido;
+  let atual = await lerTroca(id);
+  let ok;
+  if (acao === 'propor') {
+    if (!atual) {
+      const r = await trocaNoBanco(id, 'PUT', {
+        id, de: aparelho.id, deNome: meuNome(), para: pedido.para, paraNome: pedido.paraNome, oferta: pokemon, situacao: 'proposta',
+      });
+      atual = r.recusado ? await lerTroca(id) : { de: aparelho.id };
+    }
+    ok = atual?.de === aparelho.id;
+  } else { // responder
+    if (atual?.situacao === 'proposta') {
+      // as regras só deixam sair de "proposta" uma vez: se o outro cancelou antes, é recusado
+      await trocaNoBanco(id, 'PATCH', { situacao: 'respondida', resposta: pokemon });
+      atual = await lerTroca(id);
+    }
+    ok = atual?.para === aparelho.id && !!atual.resposta;
+  }
+  estado.pedidosDeTroca = estado.pedidosDeTroca.filter((x) => x !== pedido);
+  if (ok) guardarJa();
+  else pokemonRecebido(pokemon, 'A troca não deu certo e seu Pokémon voltou');
+}
+
+// ---------- o que volta para a minha caixa ----------
+
+// troca encerrada: cada lado pega o seu uma vez só e o último apaga o registro
+async function recolherTroca(t) {
+  const propus = souQuemPropos(t);
+  const meuCampo = propus ? 'pegouDe' : 'pegouPara';
+  const meu = t.situacao === 'feita' ? ladoDoOutro(t) : meuLado(t);
+  if (!meu) return; // desfeita antes de eu pôr um Pokémon: não há o que pegar
+  if (!t[meuCampo]) {
+    if (!estado.trocasRecebidas[t.id]) {
+      estado.trocasRecebidas[t.id] = true;
+      pokemonRecebido(meu, t.situacao === 'feita' ? 'Troca feita! Você recebeu' : 'Troca desfeita. Voltou para você');
+    }
+    await trocaNoBanco(t.id, 'PATCH', { [meuCampo]: true });
+  }
+  const atual = await lerTroca(t.id);
+  if (!atual?.[meuCampo]) return;
+  const outroPronto = propus ? atual.pegouPara || (atual.situacao === 'desfeita' && !atual.resposta) : atual.pegouDe;
+  if (outroPronto) await trocaNoBanco(t.id, 'DELETE');
+}
+
+// ---------- sincronia ----------
+
+const retratoDasTrocas = () => JSON.stringify([trocas, estado.pedidosDeTroca.length, erroDaTroca]);
+const trocasParaMim = () => trocas.filter(esperaPorMim).length;
+
+function sinalizarTrocas() {
+  document.querySelector('[data-aba=mercado]').classList.toggle('premio', trocasParaMim() > 0);
+}
+
+async function sincronizarTrocas() {
+  if (sincronizandoTrocas || !jogoIniciado || jogoPausado || (COM_LOGIN && !usuario)) return;
+  sincronizandoTrocas = true;
+  ultimaTroca = Date.now();
+  const antes = retratoDasTrocas();
+  try {
+    for (const pedido of [...estado.pedidosDeTroca]) await resolverPedidoDeTroca(pedido).catch(() => {});
+    const r = await trocaNoBanco('');
+    if (r.recusado) throw new Error('recusado');
+    const minhas = Object.values(r.dados ?? {}).filter(trocaValida)
+      .filter((t) => t.de === aparelho.id || t.para === aparelho.id);
+    for (const t of minhas.filter((x) => !trocaAberta(x))) {
+      if (!estado.pedidosDeTroca.some((x) => x.id === t.id)) await recolherTroca(t).catch(() => {});
+    }
+    trocas = minhas.filter(trocaAberta);
+    erroDaTroca = '';
+    for (const t of trocas.filter(esperaPorMim)) {
+      const chave = `${t.id} ${t.situacao}`;
+      if (trocasAvisadas.has(chave)) continue;
+      trocasAvisadas.add(chave);
+      const frase = `${nomeDoOutro(t)} ${t.situacao === 'proposta' ? 'quer trocar com você' : 'respondeu a sua troca'}! Veja em Mercado > Trocas`;
+      comemorar(frase);
+      avisar(`🔁 ${frase}.`);
+    }
+  } catch (erro) {
+    erroDaTroca = erro.message === 'recusado'
+      ? 'O banco recusou as trocas. Falta publicar as regras novas no Firebase.'
+      : 'Sem conexão com as trocas. Confira a internet.';
+  }
+  sincronizandoTrocas = false;
+  sinalizarTrocas();
+  if (antes !== retratoDasTrocas() && abaAtual === 'mercado') mudou();
+}
+
+// com a tela de trocas aberta, rápido; com troca pendente, médio; senão só para saber se chegou convite
+setInterval(() => {
+  if (!jogoIniciado) return;
+  let intervalo = 60000;
+  if (abaAtual === 'mercado' && secaoDoMercado === 'trocas') intervalo = 5000;
+  else if (trocas.length || estado.pedidosDeTroca.length) intervalo = 20000;
+  if (Date.now() - ultimaTroca > intervalo) sincronizarTrocas();
+}, 2000);
+
+// aceitar, recusar, cancelar
+async function mudarTroca(t, situacao) {
+  if (trocasOcupadas.has(t.id)) return;
+  trocasOcupadas.add(t.id);
+  mudou();
+  try {
+    const r = await trocaNoBanco(t.id, 'PATCH', { situacao });
+    if (r.recusado) janela('<p>Essa troca mudou antes do seu toque. Confira como ela ficou.</p>', [['Ok']]);
+  } catch {
+    janela('<p>Sem conexão. Tente de novo.</p>', [['Ok']]);
+  }
+  trocasOcupadas.delete(t.id);
+  ultimaTroca = 0;
+  await sincronizarTrocas();
+  mudou();
+}
+
+// ---------- escolher com quem e o quê ----------
+
+// janela com um nome que veio da rede: entra no <b></b> como texto
+function perguntarComNome(html, nome, aoConfirmar) {
+  perguntar(html, aoConfirmar);
+  $('#aviso b').textContent = nome;
+}
+
+function abrirNaJanela(titulo, corpo) {
+  const cabecalho = el('h3');
+  cabecalho.textContent = titulo;
+  $('#ficha .caixa').replaceChildren(cabecalho, corpo, botao('Fechar', fecharFicha));
+  $('#ficha').classList.remove('hidden');
+}
+
+function escolherPokemon(titulo, aoEscolher) {
+  const corpo = el('div');
+  const livres = estado.caixa.filter(podeVender)
+    .sort((a, b) => a.id - b.id || ivPct(b) - ivPct(a) || b.nivel - a.nivel);
+  if (!livres.length) {
+    corpo.append(el('p', null, 'Você não tem Pokémon fora do time para trocar.'));
+    return abrirNaJanela(titulo, corpo);
+  }
+  const campo = el('input');
+  campo.type = 'search';
+  campo.placeholder = 'Buscar pelo nome';
+  const grade = el('div', 'grade escolhas');
+  for (const p of livres) {
+    const c = carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel}<br>IV ${ivPct(p)}%`, {
+      shiny: p.shiny,
+      aoClicar: () => aoEscolher(p),
+    });
+    c.dataset.nome = ESPECIES[p.id].nome.toLowerCase();
+    c.querySelector('img').loading = 'lazy';
+    grade.append(c);
+  }
+  campo.oninput = () => {
+    const q = campo.value.trim().toLowerCase();
+    for (const c of grade.children) c.classList.toggle('hidden', !c.dataset.nome.includes(q));
+  };
+  corpo.append(el('p', null, 'Quem está no time não aparece.'), campo, grade);
+  abrirNaJanela(titulo, corpo);
+}
+
+const avisoDeBom = (p) => (ehBom(p) ? '<p class="alerta">⚠ Esse é um Pokémon bom.</p>' : '');
+
+function irParaTrocas() {
+  secaoDoMercado = 'trocas';
+  if (abaAtual !== 'mercado') document.querySelector('[data-aba=mercado]').click();
+  else mudou();
+}
+
+function novaTrocaCom(jogador) {
+  if (trocas.length + estado.pedidosDeTroca.length >= TROCAS_MAX) {
+    return janela(`<p>Você já tem ${TROCAS_MAX} trocas abertas. Encerre alguma antes.</p>`, [['Ok']]);
+  }
+  escolherPokemon(`Oferecer a ${jogador.nome}`, (p) => perguntarComNome(
+    `<p>Oferecer <i>${descreverPokemon(p)}</i> para <b></b>?</p>${avisoDeBom(p)}`, jogador.nome, () => {
+      fecharFicha();
+      pedirTroca(p.uid, { acao: 'propor', id: idAleatorio(), para: jogador.id, paraNome: jogador.nome });
+      irParaTrocas();
+    },
+  ));
+}
+
+function responderTroca(t) {
+  escolherPokemon('Qual você dá em troca?', (p) => perguntarComNome(
+    `<p>Colocar <i>${descreverPokemon(p)}</i> na troca com <b></b>?</p>${avisoDeBom(p)}`, nomeDoOutro(t), () => {
+      fecharFicha();
+      pedirTroca(p.uid, { acao: 'responder', id: t.id });
+    },
+  ));
+}
+
+// quem já entrou nesta versão tem o time na arena: é a lista de com quem dá para trocar
+async function escolherJogador() {
+  const corpo = el('div', null, '<p>Carregando…</p>');
+  abrirNaJanela('Trocar com quem?', corpo);
+  let jogadores;
+  try {
+    jogadores = (await lerArena()).filter((j) => j.id !== aparelho.id)
+      .sort((a, b) => a.nome.localeCompare(b.nome));
+  } catch {
+    corpo.innerHTML = '<p class="alerta">Não consegui ler os jogadores. Tente de novo.</p>';
+    return;
+  }
+  if (!corpo.isConnected) return;
+  corpo.replaceChildren(...jogadores.map((j) => {
+    const bt = botao('', () => novaTrocaCom(j), 'jogador');
+    bt.textContent = j.nome;
+    return bt;
+  }));
+  if (!jogadores.length) corpo.innerHTML = '<p>Ninguém mais entrou no jogo atualizado ainda.</p>';
+}
+
+// ---------- tela ----------
+
+function quadroDoPokemon(p, rotulo) {
+  if (!p) return el('div', 'carta vaga', `<small>${rotulo}</small><b>?</b>`);
+  return el('div', 'carta', `<small>${rotulo}</small><img alt="" src="${retrato(p.id, p.shiny)}">
+    <span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel} · ${estrelinhas(p)}<br>IV ${ivPct(p)}%</span>`);
+}
+
+function cartaoDaTroca(t) {
+  const propus = souQuemPropos(t);
+  const cartao = el('div', `troca ${esperaPorMim(t) ? 'pronto' : ''}`, '<p>Troca com <b></b></p>');
+  cartao.querySelector('b').textContent = nomeDoOutro(t);
+  const lados = el('div', 'troca-lados');
+  lados.append(quadroDoPokemon(meuLado(t), 'Você dá'), el('span', null, '⇄'), quadroDoPokemon(ladoDoOutro(t), 'Você recebe'));
+
+  const situacao = {
+    proposta: propus ? 'Esperando a outra pessoa escolher.' : 'Escolha o que você dá em troca.',
+    respondida: propus ? 'Confira e aceite, se gostar.' : 'Esperando a outra pessoa aceitar.',
+  }[t.situacao];
+  const botoes = el('div', 'linha');
+  const acao = (texto, aoClicar, classe) => {
+    const bt = botao(texto, aoClicar, classe);
+    bt.disabled = trocasOcupadas.has(t.id) || estado.pedidosDeTroca.some((x) => x.id === t.id);
+    botoes.append(bt);
+  };
+  if (t.situacao === 'proposta' && !propus) acao('Escolher o meu', () => responderTroca(t), 'comprar');
+  if (t.situacao === 'respondida' && propus) {
+    acao('Aceitar troca', () => perguntar(
+      `<p>Trocar <i>${descreverPokemon(t.oferta)}</i> por <i>${descreverPokemon(t.resposta)}</i>?</p><p>Não dá para desfazer.</p>`,
+      () => mudarTroca(t, 'feita'),
+    ), 'comprar');
+  }
+  const desistir = t.situacao === 'proposta' ? (propus ? 'Cancelar' : 'Recusar') : (propus ? 'Recusar' : 'Desistir');
+  acao(desistir, () => mudarTroca(t, 'desfeita'));
+  cartao.append(lados, el('p', null, situacao), botoes);
+  return cartao;
+}
+
+function abaTrocas(aba) {
+  if (Date.now() - ultimaTroca > 3000) sincronizarTrocas();
+  aba.append(
+    el('p', null, 'Você oferece um Pokémon, a outra pessoa põe o dela e você confirma. Também dá para propor tocando no nome de alguém no chat.'),
+    botao('➕ Nova troca', escolherJogador, 'comprar lutar'),
+  );
+  if (erroDaTroca) aba.append(el('p', 'alerta', erroDaTroca));
+  const enviando = estado.pedidosDeTroca.length;
+  if (enviando) aba.append(el('p', null, `${enviando} troca(s) sendo enviada(s)…`));
+  if (!trocas.length && !enviando) aba.append(el('p', null, 'Nenhuma troca aberta.'));
+  // primeiro as que esperam por você
+  aba.append(...[...trocas].sort((a, b) => esperaPorMim(b) - esperaPorMim(a)).map(cartaoDaTroca));
 }
 </script>
 <script>
