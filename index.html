@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202105756">
+<meta name="versao" content="20261202114315">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -25,6 +25,8 @@ header .topo { display: flex; gap: 14px; }
 header .nick { display: flex; align-items: center; min-width: 0; }
 header strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 header .grana { margin-left: auto; }
+#engrenagem { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; margin-left: 2px; }
+#engrenagem svg { width: 20px; height: 20px; fill: currentColor; }
 /* barra da conta: dourada, para não confundir com a azul do Pokémon */
 #xpconta { height: 7px; margin-top: 4px; background: #505860; border-radius: 4px; overflow: hidden; }
 #xpconta i { display: block; height: 100%; width: 0; background: #f0b020; transition: width .3s; }
@@ -74,6 +76,11 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .anuncio { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .anuncio img { width: 56px; height: 56px; image-rendering: pixelated; }
 .anuncio span { margin-right: auto; }
+.anuncio.escolhivel { cursor: pointer; padding: 2px 4px; border-radius: 6px; }
+.anuncio.escolhido { background: #c8f0b0; }
+.menu-engrenagem { display: grid; gap: 8px; margin: 8px 0; }
+.menu-engrenagem button { display: grid; gap: 2px; text-align: left; padding: 8px 10px; }
+.menu-engrenagem small { font-weight: 400; color: #606870; }
 .insignias { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin: 6px 0; }
 .insignia { width: 30px; height: 30px; object-fit: contain; vertical-align: middle; }
 .insignia.falta { filter: grayscale(1) brightness(.6); opacity: .35; }
@@ -183,6 +190,8 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 .envio input[type=text] { flex: 1; min-width: 0; }
 .fala.brilhante { background: #e8d0ff; border-radius: 4px; padding: 2px 4px; }
 .fala.conquista { background: #c8e8ff; border-radius: 4px; padding: 2px 4px; }
+.fala.ovo { background: #ffe8c8; border-radius: 4px; padding: 2px 4px; }
+.fala.ovo.lendario { background: #ffd8f0; font-weight: 700; }
 #batalha-lista b.bicho, .fala b.bicho { display: inline-block; padding: 0 5px; cursor: pointer; color: #7040a0; text-decoration: underline; background: #f0e8ff; border-radius: 4px; }
 
 /* o Sistema no chat: plaquinha escura com a borda colorida girando */
@@ -308,6 +317,7 @@ input, select, textarea { font-size: 16px !important; }
     <span class="nick"><strong id="apelido" title="Toque para ver o seu perfil">Idle de Kanto</strong><em id="selo" class="adm hidden">ADM</em></span>
     <span id="nivel"></span>
     <span class="grana">₽ <b id="dinheiro">0</b></span>
+    <button type="button" id="engrenagem" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.21 4.82 L10.44 2.12 L13.56 2.12 L13.79 4.82 L15.81 5.66 L17.88 3.91 L20.09 6.12 L18.34 8.19 L19.18 10.21 L21.88 10.44 L21.88 13.56 L19.18 13.79 L18.34 15.81 L20.09 17.88 L17.88 20.09 L15.81 18.34 L13.79 19.18 L13.56 21.88 L10.44 21.88 L10.21 19.18 L8.19 18.34 L6.12 20.09 L3.91 17.88 L5.66 15.81 L4.82 13.79 L2.12 13.56 L2.12 10.44 L4.82 10.21 L5.66 8.19 L3.91 6.12 L6.12 3.91 L8.19 5.66 Z M15.2 12 a3.2 3.2 0 1 0 -6.4 0 a3.2 3.2 0 1 0 6.4 0 Z"/></svg></button>
   </div>
   <div id="xpconta" title="Experiência da conta"><i></i></div>
 </header>
@@ -327,16 +337,15 @@ input, select, textarea { font-size: 16px !important; }
   <section id="lado">
     <nav>
       <button type="button" data-aba="hunt" class="on">Hunt</button>
-      <button type="button" data-aba="bot">Bot</button>
       <button type="button" data-aba="caixa">Pokémon</button>
       <button type="button" data-aba="dex">Dex</button>
       <button type="button" data-aba="missoes">Missões</button>
       <button type="button" data-aba="loja">Loja</button>
       <button type="button" data-aba="mercado">Mercado</button>
+      <button type="button" data-aba="raides">Raides</button>
       <button type="button" data-aba="chat">Chat</button>
       <button type="button" data-aba="arena">Arena</button>
       <button type="button" data-aba="ranking">Ranking</button>
-      <button type="button" data-aba="save">Save</button>
     </nav>
     <div id="aba" class="caixa"></div>
   </section>
@@ -2899,7 +2908,6 @@ function painelDoces() {
   for (const [id, n] of com) {
     const linha = el('div', 'anuncio',
       `<img alt="" loading="lazy" src="${retrato(Number(id))}"><span>🍬 ${ESPECIES[id].nome}: <b>${n}</b></span>`);
-    linha.append(botao('Anunciar', () => abrirAnuncioDeDoces(Number(id))));
     d.append(linha);
   }
   return d;
@@ -3156,9 +3164,8 @@ function abrirFicha(uid) {
     : botao('Pôr no time', () => { fecharFicha(); mandarParaOTime(uid); });
   time.disabled = noTime(uid) && estado.time.length <= 1;
   const venda = botao(`Vender ${dinheiro(preco(p))}`, () => { fecharFicha(); venderComAviso([p]); });
-  const anuncio = botao('Anunciar', () => { fecharFicha(); abrirAnuncio(uid); });
-  venda.disabled = anuncio.disabled = !podeVender(p);
-  acoes.append(lutar, time, venda, anuncio, botao('📣 Mostrar no chat', () => { fecharFicha(); mostrarNoChat(uid); }));
+  venda.disabled = !podeVender(p);
+  acoes.append(lutar, time, venda, botao('📣 Mostrar no chat', () => { fecharFicha(); mostrarNoChat(uid); }));
   if (noTime(uid)) acoes.append(...acoesDoLugar(uid));
   acoes.append(botao('Fechar', fecharFicha));
   const evolucoes = el('div', 'linha');
@@ -3581,50 +3588,115 @@ function descricao(a) {
 }
 
 // ---------- anunciar ----------
+// O botão "Anunciar" do Mercado: você escolhe Pokémon ou doces, o que vender e o preço, que começa vazio.
+const PRECO_MAXIMO = 999999999;
+const novoAnuncio = { tipo: 'pokemon', uid: null, familia: null, busca: '' };
 
-function janelaDeAnuncio(html, campos, aoAnunciar) {
-  const entradas = campos.map(([rotulo, valor, max]) =>
-    `<label>${rotulo}<input type="number" min="1" max="${max}" value="${valor}"></label>`).join('');
-  janela(`${html}<div class="controles">${entradas}</div>`, [
-    ['Anunciar', () => {
-      const valores = [...$('#aviso').querySelectorAll('input')].map((i) => Math.floor(Number(i.value)));
-      if (valores.every((v, i) => inteiro(v, 1, campos[i][2]))) aoAnunciar(valores);
-      else janela('<p>Valor inválido.</p>', [['Ok']]);
-    }],
-    ['Cancelar'],
-  ]);
-}
+function abrirAnunciar() {
+  Object.assign(novoAnuncio, { tipo: 'pokemon', uid: null, familia: null, busca: '' });
+  const tipos = el('div', 'linha');
+  const campoBusca = el('input');
+  campoBusca.type = 'text';
+  campoBusca.placeholder = 'Buscar pelo nome';
+  campoBusca.autocomplete = 'off';
+  const campoQtd = el('input');
+  campoQtd.type = 'number';
+  campoQtd.min = 1;
+  const rotuloQtd = el('label', null, 'Quantidade de doces');
+  rotuloQtd.append(campoQtd);
+  const campoPreco = el('input');
+  campoPreco.type = 'number';
+  campoPreco.inputMode = 'numeric';
+  campoPreco.min = 1;
+  campoPreco.max = PRECO_MAXIMO;
+  campoPreco.placeholder = 'Quanto você quer cobrar';
+  const rotuloPreco = el('label', null, 'Preço total (₽)');
+  rotuloPreco.append(campoPreco);
+  const escolha = el('div');
+  const resumo = el('p', 'faltam');
 
-function abrirAnuncio(uid) {
-  const p = doUid(uid);
-  if (!p || !podeVender(p)) return;
-  const aviso = ehBom(p) ? '<p class="alerta">⚠ Esse é um Pokémon bom.</p>' : '';
-  janelaDeAnuncio(
-    `<p>Anunciar <b>${ESPECIES[p.id].nome}</b> com IV ${ivPct(p)}%</p>${aviso}`,
-    [['Preço (₽)', preco(p) * 3, 999999999]],
-    ([valor]) => {
-      if (!doUid(uid) || !podeVender(p)) return;
-      estado.caixa = estado.caixa.filter((x) => x.uid !== uid);
-      const { id, nivel, xp, a, d, s, shiny } = p;
-      pedir('anunciar', { id: idAleatorio(), tipo: 'pokemon', preco: valor, pokemon: { id, nivel, xp, a, d, s, shiny: !!shiny } });
-      mudou();
-    },
-  );
-}
+  const avisar_ = (texto, erro = false) => { resumo.className = erro ? 'alerta' : 'faltam'; resumo.textContent = texto; };
 
-function abrirAnuncioDeDoces(familiaId) {
-  const tem = estado.doces[familiaId] ?? 0;
-  if (!tem) return;
-  janelaDeAnuncio(
-    `<p>Anunciar doces de <b>${ESPECIES[familiaId].nome}</b> (você tem ${tem})</p>`,
-    [['Quantidade', tem, Math.min(tem, 99999)], ['Preço total (₽)', tem * 5, 999999999]],
-    ([qtd, valor]) => {
-      if ((estado.doces[familiaId] ?? 0) < qtd) return;
-      estado.doces[familiaId] -= qtd;
-      pedir('anunciar', { id: idAleatorio(), tipo: 'doces', preco: valor, familia: familiaId, qtd });
-      mudou();
-    },
-  );
+  function desenharEscolha() {
+    const doces = novoAnuncio.tipo === 'doces';
+    campoBusca.classList.toggle('hidden', doces);
+    rotuloQtd.classList.toggle('hidden', !doces || !novoAnuncio.familia);
+    if (!doces) {
+      const busca = novoAnuncio.busca.trim().toLowerCase();
+      const todos = estado.caixa.filter((p) => podeVender(p) && ESPECIES[p.id].nome.toLowerCase().includes(busca))
+        .sort((a, b) => ivPct(b) - ivPct(a) || b.nivel - a.nivel);
+      const grade = el('div', 'grade');
+      for (const p of todos.slice(0, 18)) {
+        grade.append(carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel} · IV ${ivPct(p)}%`, {
+          shiny: p.shiny, classe: p.uid === novoAnuncio.uid ? 'marcado' : '', aoClicar: () => { novoAnuncio.uid = p.uid; desenharEscolha(); },
+        }));
+      }
+      escolha.replaceChildren(todos.length ? grade : el('p', null, 'Nenhum Pokémon livre para anunciar.'));
+      if (todos.length > 18) escolha.append(el('p', 'faltam', `Mostrando 18 de ${todos.length}. Busque pelo nome para achar outro.`));
+      const p = doUid(novoAnuncio.uid);
+      avisar_(p ? `Escolhido: ${descricao({ tipo: 'pokemon', pokemon: p })}${ehBom(p) ? ' ⚠ Esse é um Pokémon bom.' : ''}` : 'Toque no Pokémon que quer vender.');
+    } else {
+      const com = Object.entries(estado.doces).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+      escolha.replaceChildren(...(com.length ? com.map(([id, n]) => {
+        const linha = el('div', `anuncio escolhivel${Number(id) === novoAnuncio.familia ? ' escolhido' : ''}`,
+          `<img alt="" src="${retrato(Number(id))}"><span>🍬 ${ESPECIES[id].nome}: <b>${n}</b></span>`);
+        linha.onclick = () => {
+          novoAnuncio.familia = Number(id);
+          campoQtd.max = Math.min(n, 99999);
+          campoQtd.value = Math.min(n, 99999);
+          desenharEscolha();
+        };
+        return linha;
+      }) : [el('p', null, 'Você não tem doces para anunciar.')]));
+      avisar_(novoAnuncio.familia ? `Escolhido: doces de ${ESPECIES[novoAnuncio.familia].nome}` : 'Toque na família de doces que quer vender.');
+    }
+  }
+
+  function desenharTipos() {
+    tipos.replaceChildren(
+      botao('Pokémon', () => { novoAnuncio.tipo = 'pokemon'; desenharTipos(); }, novoAnuncio.tipo === 'pokemon' ? 'on' : ''),
+      botao('Doces', () => { novoAnuncio.tipo = 'doces'; desenharTipos(); }, novoAnuncio.tipo === 'doces' ? 'on' : ''),
+    );
+    desenharEscolha();
+  }
+  campoBusca.oninput = () => { novoAnuncio.busca = campoBusca.value; desenharEscolha(); };
+
+  function confirmar() {
+    const valor = Math.floor(Number(campoPreco.value));
+    if (novoAnuncio.tipo === 'pokemon') {
+      const p = doUid(novoAnuncio.uid);
+      if (!p || !podeVender(p)) return avisar_('Toque no Pokémon que quer vender.', true);
+      if (!inteiro(valor, 1, PRECO_MAXIMO)) return avisar_('Digite o preço que quer cobrar.', true);
+      perguntar(`<p>Anunciar <b>${descricao({ tipo: 'pokemon', pokemon: p })}</b> por <b>${dinheiro(valor)}</b>?</p>`, () => {
+        if (!doUid(p.uid) || !podeVender(p)) return;
+        estado.caixa = estado.caixa.filter((x) => x.uid !== p.uid);
+        const { id, nivel, xp, a, d, s, shiny } = p;
+        pedir('anunciar', { id: idAleatorio(), tipo: 'pokemon', preco: valor, pokemon: { id, nivel, xp, a, d, s, shiny: !!shiny } });
+        mudou();
+      });
+    } else {
+      const familiaId = novoAnuncio.familia;
+      const tem = estado.doces[familiaId] ?? 0;
+      const qtd = Math.floor(Number(campoQtd.value));
+      if (!familiaId || !inteiro(qtd, 1, Math.min(tem, 99999))) return avisar_('Escolha a família e a quantidade de doces.', true);
+      if (!inteiro(valor, 1, PRECO_MAXIMO)) return avisar_('Digite o preço que quer cobrar.', true);
+      perguntar(`<p>Anunciar <b>${qtd} doces de ${ESPECIES[familiaId].nome}</b> por <b>${dinheiro(valor)}</b>?</p>`, () => {
+        if ((estado.doces[familiaId] ?? 0) < qtd) return;
+        estado.doces[familiaId] -= qtd;
+        pedir('anunciar', { id: idAleatorio(), tipo: 'doces', preco: valor, familia: familiaId, qtd });
+        mudou();
+      });
+    }
+  }
+
+  desenharTipos();
+  $('#aviso .caixa').replaceChildren(el('h3', null, 'Anunciar no mercado'), tipos, campoBusca, escolha, rotuloQtd, rotuloPreco, resumo,
+    (() => {
+      const acoes = el('div', 'linha');
+      acoes.append(botao('Anunciar', confirmar, 'comprar'), botao('Cancelar', () => $('#aviso').classList.add('hidden')));
+      return acoes;
+    })());
+  $('#aviso').classList.remove('hidden');
 }
 
 // ---------- aba ----------
@@ -3691,6 +3763,7 @@ function abaMercado(aba) {
   aba.append(secoes);
   if (secaoDoMercado === 'trocas') return abaTrocas(aba);
   if (Date.now() - ultimaSincronia > 3000) sincronizar();
+  aba.append(botao('Anunciar', abrirAnunciar, 'comprar'));
 
   if (erroMercado) aba.append(el('p', 'alerta', erroMercado));
   if (estado.pendentes.length) aba.append(el('p', null, `${estado.pendentes.length} pedido(s) aguardando resposta.`));
@@ -3842,12 +3915,11 @@ function fraseDaFaixa(m) {
   return p ? frase.replace(ESPECIES[p.id].nome, `${ESPECIES[p.id].nome} shiny`) : frase;
 }
 
-// laranja com mensagem nova no Global ou com algo a fazer numa raide
+// o Chat fica laranja com mensagem nova no Global; a aba Raides, com algo a fazer numa raide
 function marcarBotaoDoChat() {
   const lendo = abaAtual === 'chat' && canalDoChat === 'global';
-  const raide = !vendoRaides() && raidePedeAtencao();
-  document.querySelector('[data-aba=chat]').classList.toggle('premio', (!lendo && temMensagemNova()) || raide);
-  document.querySelector('#canal-raide')?.classList.toggle('premio', raide);
+  document.querySelector('[data-aba=chat]').classList.toggle('premio', !lendo && temMensagemNova());
+  document.querySelector('[data-aba=raides]')?.classList.toggle('premio', !vendoRaides() && raidePedeAtencao());
 }
 
 const AVISOS_DO_SISTEMA = { venda: 'venda', shiny: 'brilhante', elo: 'conquista' };
@@ -3857,7 +3929,9 @@ function desenharMensagens() {
   const lista = document.querySelector('#chat-lista');
   if (!lista) return;
   // a leitura vem de 4 em 4 segundos: sem mensagem nova, não mexe na lista (refazer tudo trava e reinicia as animações)
-  const assinatura = mensagens.map((m) => m.id).join();
+  // os avisos de ovo de raide entram no meio das mensagens, na hora certa
+  const exibidas = [...mensagens, ...avisosDeRaide()].sort((a, b) => a.quando - b.quando);
+  const assinatura = exibidas.map((m) => m.id).join();
   if (lista.dataset.assinatura === assinatura && lista.children.length) {
     if (abaAtual === 'chat') marcarComoLido();
     return;
@@ -3865,14 +3939,19 @@ function desenharMensagens() {
   lista.dataset.assinatura = assinatura;
   const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
   // a borda só gira nas últimas do Sistema: as mais antigas ficam paradas, que é bem mais leve
-  const girando = new Set(mensagens.filter((m) => AVISOS_DO_SISTEMA[m.tipo]).slice(-6).map((m) => m.id));
-  lista.replaceChildren(...mensagens.map((m) => {
+  const girando = new Set(exibidas.filter((m) => AVISOS_DO_SISTEMA[m.tipo]).slice(-6).map((m) => m.id));
+  lista.replaceChildren(...exibidas.map((m) => {
     const quem = el('b', 'quem');
     quem.textContent = m.nome.slice(0, 20);
     quem.title = 'Ver o perfil';
     quem.onclick = () => abrirPerfil(m.autor, m.nome.slice(0, 20));
     const hora = el('small');
     hora.textContent = new Date(m.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    if (m.tipo === 'ovo') { // aviso de ovo de raide: só o Sistema fala
+      const linha = el('div', `fala ovo${m.lendario ? ' lendario' : ''}`);
+      linha.append(el('b', 'sistema parado', '★ Sistema'), ' ', document.createTextNode(m.texto), ' ', hora);
+      return linha;
+    }
     // venda, shiny e elo são avisos do jogo: quem fala é o Sistema, e o nome de quem fez vem no texto
     const classe = AVISOS_DO_SISTEMA[m.tipo];
     if (classe) {
@@ -3884,7 +3963,7 @@ function desenharMensagens() {
     linha.append(quem, seloAdm(m.autor), ': ', ...falaDe(m), ' ', hora);
     return linha;
   }));
-  if (!mensagens.length) lista.textContent = 'Ninguém falou nada ainda.';
+  if (!exibidas.length) lista.textContent = 'Ninguém falou nada ainda.';
   if (noFim) lista.scrollTop = lista.scrollHeight;
   const aviso = document.querySelector('#chat-erro');
   if (aviso) aviso.textContent = erroDoChat;
@@ -3979,18 +4058,17 @@ function anunciarVendaNoChat(turma, anuncio) {
     .catch(() => {});
 }
 
-let canalDoChat = 'global'; // ou 'batalha', 'raide' ou 'atualizacoes'
+let canalDoChat = 'global'; // ou 'batalha' ou 'atualizacoes'
 
 function abaChat(aba) {
   const canais = el('div', 'linha');
-  for (const [chave, texto] of [['global', 'Global'], ['batalha', 'Batalha'], ['raide', 'Raides'], ['atualizacoes', 'Atualizações']]) {
+  for (const [chave, texto] of [['global', 'Global'], ['batalha', 'Batalha'], ['atualizacoes', 'Atualizações']]) {
     const b = botao(texto, () => { canalDoChat = chave; mudou(); }, canalDoChat === chave ? 'on' : '');
     b.id = `canal-${chave}`;
     canais.append(b);
   }
   aba.append(canais);
   marcarBotaoDoChat();
-  if (canalDoChat === 'raide') return canalDeRaides(aba);
   if (canalDoChat === 'atualizacoes') return canalDeAtualizacoes(aba);
   if (canalDoChat === 'batalha') {
     const caixa = el('div');
@@ -6046,7 +6124,7 @@ function quadroDaRaide() {
 }
 </script>
 <script>
-// As raides dentro do Chat: o que está no banco, o card de cada uma, confirmar presença e o time.
+// A aba Raides: o que está no banco, o card de cada uma, confirmar presença e o time.
 // A cada hora cheia nascem 2 ovos sozinhos (raideDaHora, em raide-luta.js). Quem lança uma extra é o dono do jogo
 // (as regras do banco só deixam essa conta criar em /raides).
 const RAIDE_PRAZO = 7 * 24 * 3600 * 1000; // até aqui fica no banco: quem estava fora ainda recebe o resultado
@@ -6067,7 +6145,7 @@ const danosAbertos = new Set(); // o placar fica fechado, para não encher a tel
 
 const urlDasRaides = (caminho = '') => `${BANCO}/raides${caminho}.json`;
 const estrelasDaRaide = (n) => '★'.repeat(n);
-const vendoRaides = () => abaAtual === 'chat' && canalDoChat === 'raide';
+const vendoRaides = () => abaAtual === 'raides';
 
 // A luta só é calculada com uma leitura feita depois da hora marcada: antes disso alguém ainda podia
 // entrar, e o seu aparelho daria um resultado diferente do dos outros.
@@ -6321,6 +6399,30 @@ function juntarRaides() {
 const esperando = () => raides.filter((r) => faseDaRaide(r) === 'espera' && Date.now() < r.comeca);
 const chaveDasEsperas = () => esperando().map((r) => r.id).sort().join();
 
+// Os avisos de ovo no Global do chat. Saem das próprias raides, que são iguais em todo aparelho: ninguém escreve
+// nada no banco e a mesma linha aparece para todo mundo. Ficam as últimas 3 horas, uma linha por rodada.
+function avisosDeRaide() {
+  const hm = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const aviso = (id, quando, niveis, comeca) => {
+    const ordem = [...niveis].sort((a, b) => b - a).map((n) => `${n}★`);
+    const chegou = ordem.length > 1 ? `Chegaram ${ordem.length} ovos de raide: ${ordem.join(' e ')}` : `Chegou um ovo de raide de ${ordem[0]}`;
+    const lendario = Math.max(...niveis) === 5;
+    return { id: `ovo-${id}`, tipo: 'ovo', nome: 'Sistema', autor: '', quando, lendario,
+      texto: `${lendario ? '⭐' : '🥚'} ${chegou}. A luta é às ${hm(comeca)}. Vá até a aba Raides e confira!` };
+  };
+  const avisos = [];
+  for (let hora = horaAtual() - 2; hora <= horaAtual(); hora++) {
+    if (hora * RODADA_MS < TEMPORADA_COMECA) continue;
+    const ovos = Array.from({ length: OVOS_POR_RODADA }, (_, vaga) => raideDaHora(hora, vaga));
+    avisos.push(aviso(`h${hora}`, hora * RODADA_MS, ovos.map((o) => o.nivel), ovos[0].comeca));
+  }
+  for (const r of manuais) {
+    if (r.comeca < Date.now() - 3 * RODADA_MS) continue;
+    avisos.push(aviso(r.id, Math.min(r.comeca - 30 * 60000, Date.now()), [r.nivel], r.comeca));
+  }
+  return avisos;
+}
+
 // uma faixa por rodada de ovos, em cada aparelho
 function anunciarRaide() {
   const novas = esperando();
@@ -6329,12 +6431,12 @@ function anunciarRaide() {
   aparelho.raideVista = chave;
   guardarAparelho();
   const min = Math.max(1, Math.round((Math.min(...novas.map((r) => r.comeca)) - Date.now()) / 60000));
-  const frase = `Ovos de raide: ${novas.map((r) => `nível ${r.nivel}`).join(' e ')}. A luta é em ${min} min! Confirme no Chat, em Raides`;
+  const frase = `Ovos de raide: ${novas.map((r) => `nível ${r.nivel}`).join(' e ')}. A luta é em ${min} min! Vá até a aba Raides e confirme`;
   avisar(`🥚 ${frase}`);
   comemorar(`🥚 ${frase}`);
 }
 
-// o Chat fica laranja quando há o que fazer: confirmar (até você abrir as raides) ou assistir
+// a aba Raides fica laranja quando há o que fazer: confirmar (até você abrir as raides) ou assistir
 const raidePedeAtencao = () => raides.some((r) => {
   const fase = faseDaRaide(r);
   if (fase === 'espera') return Date.now() < r.comeca && !confirmei(r) && turmaDaRaide(r).length < RAIDE_VAGAS && aparelho.raideAberta !== chaveDasEsperas();
@@ -6582,7 +6684,7 @@ function desenharCartoesDaRaide() {
   lugar.replaceChildren(...cartoes);
 }
 
-// o canal "Raides" do Chat
+// a aba Raides
 function canalDeRaides(aba) {
   const cartoes = el('div');
   cartoes.id = 'raide-cartoes';
@@ -6653,7 +6755,7 @@ const DICAS = {
   ],
   caixa: () => [
     ['Captura', [
-      'Toque em um Pokémon para abrir a ficha: lutar, evoluir, vender, anunciar ou mostrar no chat.',
+      'Toque em um Pokémon para abrir a ficha: lutar, evoluir, vender ou mostrar no chat.',
       'A chance depende da espécie e da bola.',
       'Na tabela, Poké, Great e Ultra são para um normal; a última coluna, para um shiny.',
     ], tabelaDeCaptura()],
@@ -6694,7 +6796,7 @@ const DICAS = {
     ['Bolas', [
       `Comparada com a Poké Ball, a Great vale ${String(BOLAS.great.mult).replace('.', ',')}x e a Ultra ${String(BOLAS.ultra.mult).replace('.', ',')}x.`,
       'A Shiny Ball só é gasta em shiny.',
-      'Com a compra automática ligada (aba Bot), o jogo repõe o que acabar.',
+      'Com a compra automática ligada (engrenagem ao lado do dinheiro, em Bot), o jogo repõe o que acabar.',
     ]],
     ['Dinheiro', [
       'Vem de derrubar selvagens (mais quanto maior o nível deles), de vender Pokémon e do Mercado.',
@@ -6710,7 +6812,7 @@ const DICAS = {
   ],
   mercado: () => [
     ['Compra e venda', [
-      'Para anunciar: aba Pokémon, toque no Pokémon (ou abra "Doces").',
+      'Para anunciar: botão Anunciar, aqui no Mercado. Escolha Pokémon ou doces, o que vender e digite o preço que quiser cobrar.',
       'O que você anuncia sai da sua caixa. Se cancelar, volta.',
       'O dinheiro da venda entra quando o seu jogo estiver aberto.',
     ]],
@@ -6730,7 +6832,7 @@ const DICAS = {
       'Toque no nome de alguém para ver o perfil e propor uma troca.',
       'Para mostrar um Pokémon seu, abra o card dele e toque em "Mostrar no chat". Toque no nome do Pokémon para ver.',
       'O ★ Sistema avisa ali shiny, lendários de raide, elos novos da Arena e vendas do Mercado. Toque no nome do Pokémon para ver o IV. Mensagens somem depois de 7 dias.',
-      '"Raides" mostra os ovos de agora e os resultados das que você entrou. O botão Chat fica laranja quando há ovo novo para confirmar ou uma luta sua para assistir.',
+      'A cada rodada de ovos de raide o Global avisa quais chegaram. Vá até a aba Raides para confirmar.',
     ]],
   ],
   arena: () => [
@@ -6742,7 +6844,7 @@ const DICAS = {
     ['Pontos', [
       'Vitória: de 10 a 35 pontos (mais contra quem está acima de você).',
       `Derrota: menos ${PERDA_NA_DERROTA} pontos. Fechar o jogo no meio também conta como derrota.`,
-      'Você só ganha ou perde nas batalhas que você começa (ou que a arena automática da aba Bot começa por você).',
+      'Você só ganha ou perde nas batalhas que você começa (ou que a arena automática do Bot, na engrenagem, começa por você).',
       `O time todo ganha XP: ${emPct(XP_DA_ARENA.vitoria * TAXA_DE_XP)} da barra do nível na vitória e ${emPct(XP_DA_ARENA.derrota * TAXA_DE_XP)} na derrota.`,
       `A vitória também dá XP de treinador: ${String(Math.round(XP_DA_ARENA.treinador * TAXA_DE_XP * 1000) / 10).replace('.', ',')}% da barra da conta.`,
       `Na arena automática, todo esse XP vale ${emPct(XP_NA_AUTOMATICA)}.`,
@@ -6755,6 +6857,7 @@ const DICAS = {
   ],
   raide: () => [
     ['Como é', [
+      'A aba Raides fica laranja quando há ovo novo para confirmar ou uma luta sua para assistir.',
       'A cada hora cheia nascem 2 ovos, de nível sorteado (1 a 5). A luta é meia hora depois; no resto da hora é pausa.',
       `Confirme antes da luta (até ${RAIDE_VAGAS} pessoas por ovo). Luta o time que aparece no card ao confirmar.`,
       '"Editar time" monta um time só para raides, sem mexer no da caçada.',
@@ -6799,6 +6902,15 @@ function painelDeDicas(chave) {
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '02.12.26.3',
+    itens: [
+      '⚙ <b>Menu de engrenagem:</b> fica no topo, ao lado do dinheiro. O Bot foi para lá, e a barra de baixo ficou com 10 botões.',
+      '🥚 <b>Raides com botão próprio:</b> não ficam mais escondidas dentro do Chat. O botão fica laranja quando há ovo novo para confirmar.',
+      '📢 <b>Aviso de ovo no chat:</b> a cada rodada o Global avisa quais ovos de raide chegaram e a que horas é a luta.',
+      '🛒 <b>Anunciar no mercado:</b> botão novo no Mercado. Você escolhe Pokémon ou doces, o que vender e digita o preço que quiser cobrar. O botão Anunciar saiu do card do Pokémon.',
+    ],
+  },
   {
     versao: '02.12.26.2',
     itens: [
@@ -7022,6 +7134,9 @@ const retrato = (id, shiny) =>
   imagem(`${SPRITES}/pokemon/versions/generation-iii/firered-leafgreen/${shiny ? 'shiny/' : ''}${id}.png`).src;
 
 let abaAtual = 'hunt';
+// o que não tem botão na barra fica na engrenagem; o "Voltar" leva de volta à última aba da barra
+const ABAS_DA_ENGRENAGEM = new Set(['bot', 'save']);
+let ultimaDaBarra = 'hunt';
 let ultimaAba = 0;
 
 // o relatório das batalhas fica guardado aqui e aparece na aba Chat, em "Batalha"
@@ -7478,7 +7593,7 @@ function abaSave(aba) {
   aba.append(linha);
 }
 
-const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaMissoes, loja: abaLoja, mercado: abaMercado, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave };
+const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaMissoes, loja: abaLoja, mercado: abaMercado, raides: canalDeRaides, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave };
 
 function desenharAba() {
   const aba = $('#aba');
@@ -7490,6 +7605,7 @@ function desenharAba() {
   const tela = abaAtual === 'mercado' && secaoDoMercado === 'trocas' ? 'trocas' : vendoRaides() ? 'raide'
     : abaAtual === 'chat' && canalDoChat === 'atualizacoes' ? 'atualizacoes' : abaAtual;
   if (DICAS[tela]) aba.prepend(painelDeDicas(tela));
+  if (ABAS_DA_ENGRENAGEM.has(abaAtual)) aba.prepend(botao('← Voltar', () => irParaAba(ultimaDaBarra)));
   aba.scrollTop = rolagem;
   aba.style.minHeight = '';
   if (window.scrollY !== pagina) window.scrollTo(window.scrollX, pagina);
@@ -7659,16 +7775,30 @@ function reiniciar(novo) {
   mudou();
 }
 
-for (const bt of document.querySelectorAll('nav button')) {
-  bt.onclick = () => {
-    document.querySelector('nav .on').classList.remove('on');
-    bt.classList.add('on');
-    abaAtual = bt.dataset.aba;
-    trocandoLugar = null;
-    $('#aba').scrollTop = 0;
-    desenharAba();
-  };
+function irParaAba(chave) {
+  abaAtual = chave;
+  if (!ABAS_DA_ENGRENAGEM.has(chave)) ultimaDaBarra = chave;
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.aba === chave);
+  trocandoLugar = null;
+  $('#aba').scrollTop = 0;
+  desenharAba();
 }
+
+for (const bt of document.querySelectorAll('nav button')) bt.onclick = () => irParaAba(bt.dataset.aba);
+
+// a engrenagem, ao lado do dinheiro: o que não precisa de botão na barra
+function menuDaEngrenagem() {
+  const itens = [['Bot', 'Compra, poção e arena automáticas', () => irParaAba('bot')]];
+  if (!COM_LOGIN) itens.push(['Salvar / Carregar', 'Levar o progresso para outro aparelho', () => irParaAba('save')]);
+  itens.push(['Meu perfil', 'Nickname, time e insígnias', meuPerfil]);
+  const lista = el('div', 'menu-engrenagem');
+  for (const [titulo, detalhe, acao] of itens) {
+    lista.append(botao(`<b>${titulo}</b><small>${detalhe}</small>`, () => { fecharFicha(); acao(); }));
+  }
+  $('#ficha .caixa').replaceChildren(el('h3', null, 'Menu'), lista, botao('Fechar', fecharFicha));
+  $('#ficha').classList.remove('hidden');
+}
+$('#engrenagem').onclick = menuDaEngrenagem;
 
 for (const id of [1, 4, 7]) {
   $('#iniciais').append(carta(id, ESPECIES[id].nome, {
@@ -7889,8 +8019,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) conf
 conferirVersao();
 
 if (COM_LOGIN) {
-  // com o save na conta, copiar e colar o progresso deixa de existir
-  $('[data-aba=save]').remove();
+  // com o save na conta, copiar e colar o progresso deixa de existir (o Salvar / Carregar some da engrenagem)
   iniciarConta();
 } else {
   iniciarJogo(carregar());
