@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202102310">
+<meta name="versao" content="20261202103049">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -7783,7 +7783,17 @@ async function lerPresentes() {
       const p = { id: g.id, nivel: g.nivel, xp: 0, a: g.a, d: g.d, s: g.s, shiny: g.shiny };
       guardar(p);
       const noTime = porNoTime(p.uid);
-      if (p.shiny) estado.shinyDex[p.id] = true;
+      if (p.shiny) {
+        estado.shinyDex[p.id] = true;
+        estado.shinyPegos++;
+      }
+      // o chat avisa como se fosse uma captura: shiny com a faixa e o aviso, os outros só com o aviso
+      if (p.shiny) aoCapturarShiny(p, Date.now());
+      else {
+        publicarNoChat(turmaAtual(), 'elo', `capturou um ${ESPECIES[p.id].nome}`, undefined,
+          { pokemon: { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: false } }).catch(() => {});
+      }
+      ultimaLeitura = 0; // o chat relê logo
       escrever(`🎁 Presente: ${ESPECIES[p.id].nome}${p.shiny ? ' shiny' : ''}${noTime ? ' · entrou no time' : ''}`,
         { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: p.shiny });
       janela(`<p>🎁 Você ganhou um presente: <b>${ESPECIES[p.id].nome}${p.shiny ? ' shiny' : ''}</b> nível ${p.nivel}!</p>`, [['Ok']]);
