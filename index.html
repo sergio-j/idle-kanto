@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202140636">
+<meta name="versao" content="20261202131809">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -101,8 +101,7 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .amuleto img { width: 24px; height: 24px; vertical-align: middle; image-rendering: pixelated; }
 .toque { cursor: pointer; }
 .anuncio small.info { display: inline; opacity: .6; }
-/* no computador a lista lateral ocupa o resto da tela; --ocupado (o que fica acima dela) é medido pelo jogo */
-#aba { height: calc(100vh - var(--ocupado, 179px)); min-height: 380px; overflow-y: auto; }
+#aba { height: calc(100vh - 117px); min-height: 380px; overflow-y: auto; }
 
 .controles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
 label { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-width: 0; }
@@ -183,8 +182,6 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 /* chat da turma */
 #chat-lista, #batalha-lista { height: 320px; overflow-y: auto; border: 3px solid #404850; border-radius: 6px; padding: 6px; background: #fff; }
 #batalha-lista { line-height: 1.4; height: 378px; }
-#chat-lista { height: max(320px, calc(100vh - var(--ocupado, 179px) - 175px)); }
-@media (max-width: 760px) { #chat-lista { height: 320px; } }
 #raide-cartoes { min-height: 372px; }
 .fala { margin-bottom: 5px; overflow-wrap: anywhere; }
 .fala small { color: #808080; }
@@ -1156,8 +1153,6 @@ for (const [de, [para]] of Object.entries(EVOLUCOES)) {
     if (Number(de) <= 151 || id > 151) ANTERIOR[id] = Number(de);
   }
 }
-// quem é evolução de outro (Raticate, Pidgeotto...): na caçada ele aparece para dar XP, mas não é capturado; para ter um, evolua com doces
-const ehEvolucao = (id) => !!ANTERIOR[id];
 const BEBE_DE = { 172: 25, 173: 35, 174: 39, 238: 124, 239: 125, 240: 126 }; // o bebê usa o doce da família
 
 function familia(id) {
@@ -1498,9 +1493,8 @@ function novaOnda() {
   for (let i = 0; i < TAMANHO_DA_ONDA; i++) mundo.selvagens.push(criarSelvagem());
 }
 
-// o shiny é sempre capturado; as formas evoluídas não (a Pokédex se completa evoluindo, não caçando)
 const querCapturar = (s) =>
-  s.shiny || (!ehEvolucao(s.id) && (estado.capturar === 'tudo' || (estado.capturar === 'novos' && !estado.capturados[s.id])));
+  s.shiny || estado.capturar === 'tudo' || (estado.capturar === 'novos' && !estado.capturados[s.id]);
 
 // ---------- movimento livre ----------
 
@@ -6788,7 +6782,6 @@ const DICAS = {
       'Os selvagens vêm em ondas de 5.',
       `O selvagem luta com o nível da área, mas chega na sua caixa com ${Math.round(NIVEL_NA_CAPTURA * 100)}% dele (Nv 89 vira ${nivelCapturado(89)}). Para ele ficar forte, é treinar.`,
       'Lendários não aparecem na caçada: só dá para pegar nas raides.',
-      'Quem é evolução de outro Pokémon aparece na caçada marcado "só XP": rende XP e doce, mas não é capturado (só se for shiny). Para ter um, evolua com doces.',
       'Na Rota 1 e na Rota 29 eles são mansos; nas outras áreas atacam.',
       'Kanto e Johto têm áreas próprias, com os mesmos níveis.',
       'Cada área libera quando um Pokémon seu chega, lutando, ao primeiro nível dela.',
@@ -6963,12 +6956,6 @@ function painelDeDicas(chave) {
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
-  {
-    versao: '02.12.26.8',
-    itens: [
-      '🧬 <b>Evoluções na caçada:</b> Pokémon que são evolução de outro (como Raticate e Machoke) agora aparecem marcados "só XP". Eles rendem XP e doce, mas não são mais capturados (shiny ainda é). Para completar a Pokédex, é preciso evoluir com doces.',
-    ],
-  },
   {
     versao: '02.12.26.7',
     itens: [
@@ -7538,7 +7525,7 @@ function abaHunt(aba) {
       `<h4>${rota.nome} · Nv${rota.niveis.join('-')}${aberta ? '' : ` · 🔒 chegue ao nível ${rota.niveis[0]}`}</h4>`);
     const grade = el('div', 'grade');
     for (const e of ESPECIES.slice(1).filter((x) => AREA[x.id] === area)) {
-      const c = carta(e.id, `${e.nome}<br>${confronto(e.id)}${ehEvolucao(e.id) ? '<br><small>só XP</small>' : ''}`, {
+      const c = carta(e.id, `${e.nome}<br>${confronto(e.id)}`, {
         // silhueta enquanto nunca capturou
         classe: `${estado.hunt.includes(e.id) ? 'ativo' : ''} ${liberada(e.id) ? '' : 'bloqueada'} ${estado.capturados[e.id] ? '' : 'oculto'}`,
         aoClicar: () => escolherHunt(e.id),
@@ -7876,18 +7863,6 @@ function reiniciar(novo) {
   $('#inicio').classList.toggle('hidden', !!ativo());
   mudou();
 }
-
-// mede o que fica acima da lista lateral (topo e botões, que mudam de altura com a largura da tela), para ela caber na janela
-function ajustarAlturaDaAba() {
-  const aba = $('#aba');
-  if (!aba) return;
-  const acima = aba.getBoundingClientRect().top + window.scrollY;
-  document.documentElement.style.setProperty('--ocupado', `${Math.ceil(acima) + 8}px`);
-}
-window.addEventListener('resize', ajustarAlturaDaAba);
-new ResizeObserver(ajustarAlturaDaAba).observe(document.querySelector('header'));
-new ResizeObserver(ajustarAlturaDaAba).observe(document.querySelector('nav'));
-ajustarAlturaDaAba();
 
 function irParaAba(chave) {
   abaAtual = chave;
