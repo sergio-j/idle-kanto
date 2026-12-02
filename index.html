@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202083259">
+<meta name="versao" content="20261202085518">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -74,6 +74,8 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .anuncio { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .anuncio img { width: 56px; height: 56px; image-rendering: pixelated; }
 .anuncio span { margin-right: auto; }
+.toque { cursor: pointer; }
+.anuncio small.info { display: inline; opacity: .6; }
 #aba { height: calc(100vh - 117px); min-height: 380px; overflow-y: auto; }
 
 .controles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
@@ -95,6 +97,8 @@ h4 { margin: 12px 0 6px; }
 .item { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
 .item span { margin-right: auto; }
 .item img { width: 30px; height: 30px; image-rendering: pixelated; }
+.item .toque { cursor: pointer; }
+.item small { opacity: .6; }
 textarea { width: 100%; height: 170px; }
 
 .modal { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 12px; background: #0009; }
@@ -3619,6 +3623,14 @@ function linhaDeAnuncio(a, comVendedor, acao) {
   const info = el('span');
   // textContent: o nome do vendedor vem da rede
   info.textContent = `${a.tipo === 'doces' ? '🍬 ' : ''}${descricao(a)} · ${dinheiro(a.preco)}`;
+  if (a.tipo === 'pokemon') {
+    // tocar na foto ou no texto abre o card, para ver o IV de cada atributo antes de comprar
+    info.append(el('small', 'info', ' ⓘ'));
+    for (const alvo of [linha.querySelector('img'), info]) {
+      alvo.onclick = () => verPokemon(a.pokemon, nomeDoVendedor(a));
+      alvo.classList.add('toque');
+    }
+  }
   if (comVendedor) {
     const vendedor = el('small', 'vendedor', 'Vendedor: <b></b>');
     vendedor.querySelector('b').textContent = nomeDoVendedor(a);
@@ -4921,10 +4933,12 @@ async function escolherJogador() {
 
 // ---------- tela ----------
 
-function quadroDoPokemon(p, rotulo) {
+function quadroDoPokemon(p, rotulo, dono) {
   if (!p) return el('div', 'carta vaga', `<small>${rotulo}</small><b>?</b>`);
-  return el('div', 'carta', `<small>${rotulo}</small><img alt="" src="${retrato(p.id, p.shiny)}">
-    <span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel} · ${estrelinhas(p)}<br>IV ${ivPct(p)}%</span>`);
+  const quadro = el('div', 'carta toque', `<small>${rotulo}</small><img alt="" src="${retrato(p.id, p.shiny)}">
+    <span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel} · ${estrelinhas(p)}<br>IV ${ivPct(p)}% ⓘ</span>`);
+  quadro.onclick = () => verPokemon(p, dono); // o card mostra o IV de cada atributo
+  return quadro;
 }
 
 function cartaoDaTroca(t) {
@@ -4933,7 +4947,7 @@ function cartaoDaTroca(t) {
   cartao.querySelector('b').textContent = nomeDoOutro(t);
   cartao.querySelector('p').append(seloAdm(propus ? t.para : t.de));
   const lados = el('div', 'troca-lados');
-  lados.append(quadroDoPokemon(meuLado(t), 'Você dá'), el('span', null, '⇄'), quadroDoPokemon(ladoDoOutro(t), 'Você recebe'));
+  lados.append(quadroDoPokemon(meuLado(t), 'Você dá', meuNome()), el('span', null, '⇄'), quadroDoPokemon(ladoDoOutro(t), 'Você recebe', nomeDoOutro(t)));
 
   const situacao = {
     proposta: propus ? 'Esperando a outra pessoa escolher.' : 'Escolha o que você dá em troca.',
@@ -4997,10 +5011,10 @@ const RAIDES = {
   1: { chefes: [10, 13, 129, 16, 187, 191], nivel: 15, hp: 1500, def: 93, golpe: 2500, premio: 10, chance: 0.6, shiny: 1 / 30, reforco: { hp: 6000, golpe: 5000 } },
   2: { chefes: [25, 58, 66, 133, 175, 246], nivel: 35, hp: 4000, def: 72, golpe: 12000, premio: 20, chance: 0.4, shiny: 1 / 30, reforco: { hp: 8000, golpe: 15600 } },
   3: { chefes: [65, 94, 59, 68, 181, 214], nivel: 60, hp: 9000, def: 54, golpe: 26000, premio: 35, chance: 0.25, shiny: 1 / 30, reforco: { hp: 15750 } },
-  4: { chefes: [149, 143, 131, 130, 248, 208], nivel: 80, hp: 18000, def: 118, golpe: 34000, premio: 50, chance: 0.15, shiny: 1 / 10 },
+  4: { chefes: [149, 143, 131, 130, 248, 208], nivel: 80, hp: 18000, def: 118, golpe: 34000, premio: 50, chance: 0.15, shiny: 1 / 50 },
   // Lendários: hp é o das raides antigas. Nas novas, cada um tem a vida ajustada pelo que o tipo dá (`vida`): o alvo é
   // 3 ou 4 pessoas com 6 Pokémon nível 100 de tipo forte contra ele. Sem vantagem de tipo ninguém ganha.
-  5: { chefes: [150, 144, 145, 146, 151, 243, 244, 245, 249, 250, 251], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1, shiny: 1 / 10,
+  5: { chefes: [150, 144, 145, 146, 151, 243, 244, 245, 249, 250, 251], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1, shiny: 1 / 50,
     vida: { 150: 50000, 151: 50000, 144: 35000, 145: 32000, 146: 47000, 243: 60000, 244: 60000, 245: 37500, 249: 35000, 250: 46000, 251: 34500 } },
 };
 
@@ -6381,7 +6395,7 @@ function painelDeDicas(chave) {
 // Painel do dono do jogo: liga e desliga os eventos. O botão só aparece para a conta ADM, mas quem
 // garante de verdade são as regras do banco, que só deixam essa conta escrever em /evento.
 const DURACOES = [[30, '30 minutos'], [60, '1 hora'], [180, '3 horas'], [360, '6 horas'], [720, '12 horas'], [1380, '23 horas']];
-const escolhaDoEvento = { nome: 'Evento', bonus: 0, xp: 0, doces: 2, shiny: 1, minutos: 60 };
+const escolhaDoEvento = { nome: 'Evento', bonus: 0, xp: 0, doces: 1, shiny: 1, minutos: 60 };
 
 // como o opcao() das abas, mas só guarda a escolha, sem redesenhar o jogo
 function escolhaDeEvento(rotulo, chave, opcoes) {
@@ -6416,25 +6430,76 @@ function ligarEvento() {
     () => gravarEvento('PUT', { nome: nome.trim().slice(0, 30) || 'Evento', bonus, xp, doces, shiny, fim: Date.now() + minutos * 60000 }));
 }
 
-// para testar: o dono dá um Pokémon para si mesmo (a conta ADM; o save de cada um é só dele)
-const presente = { id: 7, nivel: 5, shiny: true, perfeito: true };
+// o dono dá um Pokémon para si (direto no save) ou para outra pessoa (pela caixa de presentes, que ela abre ao jogar)
+const presente = { id: 7, nivel: 5, shiny: true, perfeito: true, para: '' };
+let jogadoresDoPresente = []; // { id, nome }, tirados do ranking da turma
+
+const textoSeguro = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function lerJogadores() {
+  try {
+    const resposta = await fetch(await comToken(urlDoRanking(turmaAtual())), { cache: 'no-store' });
+    if (!resposta.ok) return;
+    const dados = (await resposta.json()) ?? {};
+    jogadoresDoPresente = Object.entries(dados)
+      .filter(([id, r]) => id !== aparelho.id && r && typeof r.nome === 'string')
+      .map(([id, r]) => ({ id, nome: r.nome.slice(0, 20) }))
+      .sort((a, b) => a.nome.localeCompare(b.nome));
+  } catch {
+    // sem rede: fica só "para mim"
+  }
+}
+
+function descricaoDoPresente(p) {
+  return `${ESPECIES[p.id].nome}${p.shiny ? ' shiny' : ''} nível ${p.nivel} (IV ${ivPct(p)}%)`;
+}
+
+async function enviarPresente(p) {
+  const alvo = jogadoresDoPresente.find((j) => j.id === presente.para) ?? { id: presente.para, nome: 'essa pessoa' };
+  try {
+    const chave = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const resposta = await fetch(await comToken(`${BANCO}/presentes/${alvo.id}/${chave}.json`), {
+      method: 'PUT', body: JSON.stringify({ id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: p.shiny, quando: Date.now() }),
+    });
+    if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+  } catch (erro) {
+    return janela(`<p class="alerta">${erro.message === 'recusado'
+      ? 'O banco recusou. Confira se as regras novas foram publicadas no Firebase.'
+      : 'Não consegui falar com o banco. Tente de novo.'}</p>`, [['Ok']]);
+  }
+  janela(`<p>🎁 ${descricaoDoPresente(p)} enviado para <b>${textoSeguro(alvo.nome)}</b>. Chega quando a pessoa estiver com o jogo aberto, em até 1 minuto.</p>`, [['Ok']]);
+}
 
 function darPresente() {
   const { id, shiny, perfeito } = presente;
   if (!Number.isInteger(id) || !ESPECIES[id]) return janela('<p>Esse número não existe.</p>', [['Ok']]);
-  if (estado.caixa.length >= CAIXA_MAX) return janela('<p>Caixa cheia.</p>', [['Ok']]);
   const p = criar(id, Math.max(1, Math.min(NIVEL_MAX, Math.round(presente.nivel) || 1)), shiny);
   if (perfeito) p.a = p.d = p.s = 15;
+  if (presente.para) return enviarPresente(p);
+  if (estado.caixa.length >= CAIXA_MAX) return janela('<p>Caixa cheia.</p>', [['Ok']]);
   guardar(p);
   const noTime = porNoTime(p.uid);
   if (shiny) estado.shinyDex[id] = true;
   salvar();
   enviarSave();
   mudou();
-  janela(`<p>${ESPECIES[id].nome}${shiny ? ' shiny' : ''} nível ${p.nivel} (IV ${ivPct(p)}%) ${noTime ? 'entrou no time' : 'foi para a caixa'}.</p>`, [['Ok']]);
+  janela(`<p>${descricaoDoPresente(p)} ${noTime ? 'entrou no time' : 'foi para a caixa'}.</p>`, [['Ok']]);
 }
 
 function secaoDePresente() {
+  const quem = el('select');
+  const encher = () => {
+    quem.replaceChildren(new Option('Para mim', ''));
+    const repetidos = new Set(jogadoresDoPresente.map((j) => j.nome).filter((n, i, todos) => todos.indexOf(n) !== i));
+    for (const j of jogadoresDoPresente) quem.add(new Option(repetidos.has(j.nome) ? `${j.nome} (${j.id.slice(0, 4)})` : j.nome, j.id));
+    if (!jogadoresDoPresente.some((j) => j.id === presente.para)) presente.para = '';
+    quem.value = presente.para;
+  };
+  quem.onchange = () => { presente.para = quem.value; };
+  encher();
+  lerJogadores().then(encher);
+  const rotuloQuem = el('label', null, 'Para quem ');
+  rotuloQuem.append(quem);
   const numero = el('input');
   numero.type = 'number';
   numero.min = 1;
@@ -6461,8 +6526,8 @@ function secaoDePresente() {
     l.prepend(c);
     return l;
   };
-  return [el('h4', null, '🎁 Dar Pokémon para mim'), rotuloNumero, rotuloNivel, caixa('Shiny', 'shiny'), caixa('IV 100%', 'perfeito'),
-    botao('Dar para mim', darPresente, 'comprar lutar')];
+  return [el('h4', null, '🎁 Dar Pokémon'), rotuloQuem, rotuloNumero, rotuloNivel, caixa('Shiny', 'shiny'), caixa('IV 100%', 'perfeito'),
+    botao('Dar presente', darPresente, 'comprar lutar')];
 }
 
 function painelDeEventos() {
@@ -6887,9 +6952,36 @@ function confirmarCompra(img, nome, preco, estoque, k, qtd) {
   ]);
 }
 
-// uma linha da loja, com os botões de comprar 1, 10 ou 50
-function itemDaLoja(img, nome, detalhe, preco, estoque, k) {
-  const linha = el('div', 'item', `<img alt="" src="${SPRITES}/items/${img}.png"><span>${nome} (${estoque[k]})<br>${detalhe}</span>`);
+// o card que abre ao tocar numa bola ou poção: curto, com a chance de captura vinda das regras do jogo
+const EXEMPLOS_DE_CAPTURA = [[16, 'Fácil (Pidgey)'], [95, 'Difícil (Onix)']];
+
+function cardDaBola(k) {
+  const b = BOLAS[k];
+  const shiny = !!b.multShiny;
+  const vezes = (v) => `${String(v).replace('.', ',')}x`;
+  const frase = shiny
+    ? `Só é gasta em shiny: ${vezes(b.multShiny)} a chance de uma Poké Ball.`
+    : `${b.mult === 1 ? 'A bola básica.' : `${vezes(b.mult)} a chance da Poké Ball.`} Shiny tem o dobro.`;
+  // na Shiny Ball mostra o antes e o depois: com a Poké Ball comum → com ela
+  const linhas = EXEMPLOS_DE_CAPTURA.map(([id, rotulo]) => (shiny
+    ? `<span>Shiny · ${rotulo}</span><b>${emPct(chanceDeCaptura(id, 'poke', true))} → ${emPct(chanceDeCaptura(id, k, true))}</b>`
+    : `<span>${rotulo}</span><b>${emPct(chanceDeCaptura(id, k))}</b>`)).join('');
+  return `<p>${frase}</p><div class="recibo">${linhas}</div>`;
+}
+
+function cardDaPocao(p) {
+  const cura = p.cura === Infinity ? 'Enche todo o HP.' : `Cura ${p.cura} HP.`;
+  return `<p>${cura}</p><p>O Bot usa sozinho quando o HP do Pokémon em campo cai.</p>`;
+}
+
+// uma linha da loja, com os botões de comprar 1, 10 ou 50; tocar na foto ou no nome abre o card
+function itemDaLoja(img, nome, detalhe, preco, estoque, k, card) {
+  const linha = el('div', 'item', `<img alt="" src="${SPRITES}/items/${img}.png"><span>${nome} <small>ⓘ</small> (${estoque[k]})<br>${detalhe}</span>`);
+  const abrir = () => janela(`<img class="grande" alt="" src="${SPRITES}/items/${img}.png"><h3>${nome}</h3>${card()}`, [['Fechar']]);
+  for (const alvo of [linha.querySelector('img'), linha.querySelector('span')]) {
+    alvo.onclick = abrir;
+    alvo.classList.add('toque');
+  }
   for (const qtd of preco ? [1, 10, 50] : []) {
     const bt = botao(`+${qtd}`, () => confirmarCompra(img, nome, preco, estoque, k, qtd));
     bt.disabled = estado.dinheiro < preco * qtd;
@@ -6901,14 +6993,12 @@ function itemDaLoja(img, nome, detalhe, preco, estoque, k) {
 function abaLoja(aba) {
   aba.append(el('h4', null, 'Bolas'));
   for (const [k, b] of Object.entries(BOLAS)) {
-    const detalhe = b.multShiny ? `${dinheiro(b.preco)} · só para shiny: ${b.multShiny}x a chance de uma Poké Ball`
-      : dinheiro(b.preco);
-    aba.append(itemDaLoja(b.img, b.nome, detalhe, b.preco, estado.bolas, k));
+    aba.append(itemDaLoja(b.img, b.nome, dinheiro(b.preco), b.preco, estado.bolas, k, () => cardDaBola(k)));
   }
   aba.append(el('h4', null, 'Poções'));
   for (const [k, p] of Object.entries(POCOES)) {
     const cura = p.cura === Infinity ? 'enche o HP' : `cura ${p.cura} HP`;
-    aba.append(itemDaLoja(p.img, p.nome, `₽${p.preco} · ${cura}`, p.preco, estado.pocoes, k));
+    aba.append(itemDaLoja(p.img, p.nome, `₽${p.preco} · ${cura}`, p.preco, estado.pocoes, k, () => cardDaPocao(p)));
   }
 }
 
@@ -7232,6 +7322,57 @@ function desenharEvento() {
 }
 
 setInterval(desenharEvento, 1000);
+
+// ---------- presentes ----------
+// o dono do jogo põe um Pokémon na sua caixa de presentes (só ele consegue escrever lá); aqui ele chega
+let lendoPresentes = false;
+let avisouCaixaDosPresentes = false;
+
+async function lerPresentes() {
+  if (lendoPresentes || !jogoIniciado || (COM_LOGIN && !usuario) || jogoPausado || !ativo()) return;
+  lendoPresentes = true;
+  try {
+    const endereco = (chave = '') => `${BANCO}/presentes/${usuario.uid}${chave ? `/${chave}` : ''}.json`;
+    const resposta = await fetch(await comToken(endereco()), { cache: 'no-store' });
+    if (!resposta.ok) return;
+    const caixa = (await resposta.json()) ?? {};
+    let chegou = 0;
+    for (const [chave, g] of Object.entries(caixa).slice(0, 10)) {
+      if (estado.caixa.length >= CAIXA_MAX) {
+        if (!avisouCaixaDosPresentes) avisar('🎁 Tem presente esperando, mas a caixa está cheia. Venda alguns Pokémon.');
+        avisouCaixaDosPresentes = true;
+        break;
+      }
+      avisouCaixaDosPresentes = false;
+      // sai da caixa de presentes antes de entrar no jogo: assim nunca vale duas vezes
+      const apagou = await fetch(await comToken(endereco(chave)), { method: 'DELETE' });
+      if (!apagou.ok) continue;
+      const valido = g && inteiro(g.id, 1, TOTAL_ESPECIES) && inteiro(g.nivel, 1, NIVEL_MAX)
+        && [g.a, g.d, g.s].every((v) => inteiro(v, 0, 15)) && typeof g.shiny === 'boolean';
+      if (!valido) continue;
+      const p = { id: g.id, nivel: g.nivel, xp: 0, a: g.a, d: g.d, s: g.s, shiny: g.shiny };
+      guardar(p);
+      const noTime = porNoTime(p.uid);
+      if (p.shiny) estado.shinyDex[p.id] = true;
+      escrever(`🎁 Presente: ${ESPECIES[p.id].nome}${p.shiny ? ' shiny' : ''}${noTime ? ' · entrou no time' : ''}`,
+        { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: p.shiny });
+      janela(`<p>🎁 Você ganhou um presente: <b>${ESPECIES[p.id].nome}${p.shiny ? ' shiny' : ''}</b> nível ${p.nivel}!</p>`, [['Ok']]);
+      chegou++;
+    }
+    if (chegou) {
+      salvar();
+      enviarSave();
+      mudou();
+    }
+  } catch {
+    // sem internet: tenta de novo daqui a pouco
+  } finally {
+    lendoPresentes = false;
+  }
+}
+
+setInterval(lerPresentes, 30000);
+setTimeout(lerPresentes, 8000);
 // voltando para o jogo, confere logo
 document.addEventListener('visibilitychange', () => { if (!document.hidden) ultimaLeituraDoEvento = 0; });
 
