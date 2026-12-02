@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202105506">
+<meta name="versao" content="20261202105756">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -6871,7 +6871,7 @@ function ligarEvento() {
 }
 
 // o dono dá um Pokémon para si (direto no save) ou para outra pessoa (pela caixa de presentes, que ela abre ao jogar)
-const presente = { id: 7, nivel: 5, shiny: true, perfeito: true, para: '' };
+const presente = { id: 7, nivel: 5, shiny: true, para: '' };
 let jogadoresDoPresente = []; // { id, nome }, tirados do ranking da turma
 
 const textoSeguro = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6914,10 +6914,9 @@ async function enviarPresente(p) {
 }
 
 function darPresente() {
-  const { id, shiny, perfeito } = presente;
+  const { id, shiny } = presente;
   if (!Number.isInteger(id) || !ESPECIES[id]) return janela('<p>Esse número não existe.</p>', [['Ok']]);
   const p = criar(id, Math.max(1, Math.min(NIVEL_MAX, Math.round(presente.nivel) || 1)), shiny);
-  if (perfeito) p.a = p.d = p.s = 15;
   if (presente.para) return enviarPresente(p);
   if (estado.caixa.length >= CAIXA_MAX) return janela('<p>Caixa cheia.</p>', [['Ok']]);
   guardar(p);
@@ -6974,7 +6973,7 @@ function secaoDePresente() {
     l.prepend(c);
     return l;
   };
-  return [el('h4', null, '🎁 Presente'), rotuloQuem, rotuloNumero, rotuloNivel, caixa('Shiny', 'shiny'), caixa('IV 100%', 'perfeito'),
+  return [el('h4', null, '🎁 Presente'), rotuloQuem, rotuloNumero, rotuloNivel, caixa('Shiny', 'shiny'),
     botao('Dar presente', darPresente, 'comprar lutar')];
 }
 
