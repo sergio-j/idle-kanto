@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202114315">
+<meta name="versao" content="20261202120525">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -78,6 +78,10 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .anuncio span { margin-right: auto; }
 .anuncio.escolhivel { cursor: pointer; padding: 2px 4px; border-radius: 6px; }
 .anuncio.escolhido { background: #c8f0b0; }
+.topo-modal { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 2px 0 6px; background: inherit; }
+.topo-modal h3 { flex: 1; margin: 0; text-align: center; }
+.topo-modal button.x-fechar { padding: 2px 10px; font-weight: 700; }
+.lista-rolavel { max-height: 34vh; overflow-y: auto; margin: 6px 0; }
 .menu-engrenagem { display: grid; gap: 8px; margin: 8px 0; }
 .menu-engrenagem button { display: grid; gap: 2px; text-align: left; padding: 8px 10px; }
 .menu-engrenagem small { font-weight: 400; color: #606870; }
@@ -3051,6 +3055,14 @@ function vantagens(especie) {
 }
 
 const fecharFicha = () => $('#ficha').classList.add('hidden');
+
+// o cabeçalho das janelas grandes: o X (e a seta de voltar, se houver) fica fixo no alto mesmo com a janela rolando
+function topoDoModal(titulo, aoFechar, aoVoltar) {
+  const topo = el('div', 'topo-modal');
+  if (aoVoltar) topo.append(botao('←', aoVoltar, 'x-fechar'));
+  topo.append(el('h3', null, titulo), botao('✕', aoFechar, 'x-fechar'));
+  return topo;
+}
 // tocar fora do cartão também fecha
 document.querySelector('#ficha').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget) fecharFicha(); });
 
@@ -3612,7 +3624,7 @@ function abrirAnunciar() {
   campoPreco.placeholder = 'Quanto você quer cobrar';
   const rotuloPreco = el('label', null, 'Preço total (₽)');
   rotuloPreco.append(campoPreco);
-  const escolha = el('div');
+  const escolha = el('div', 'lista-rolavel'); // rola sozinha: os botões de baixo não vão para longe
   const resumo = el('p', 'faltam');
 
   const avisar_ = (texto, erro = false) => { resumo.className = erro ? 'alerta' : 'faltam'; resumo.textContent = texto; };
@@ -3690,7 +3702,7 @@ function abrirAnunciar() {
   }
 
   desenharTipos();
-  $('#aviso .caixa').replaceChildren(el('h3', null, 'Anunciar no mercado'), tipos, campoBusca, escolha, rotuloQtd, rotuloPreco, resumo,
+  $('#aviso .caixa').replaceChildren(topoDoModal('Anunciar no mercado', () => $('#aviso').classList.add('hidden')), tipos, campoBusca, escolha, rotuloQtd, rotuloPreco, resumo,
     (() => {
       const acoes = el('div', 'linha');
       acoes.append(botao('Anunciar', confirmar, 'comprar'), botao('Cancelar', () => $('#aviso').classList.add('hidden')));
@@ -3755,13 +3767,6 @@ function linhaDeAnuncio(a, comVendedor, acao) {
 }
 
 function abaMercado(aba) {
-  const secoes = el('div', 'linha');
-  const paraMim = trocasParaMim();
-  for (const [chave, texto] of [['venda', 'Compra e venda'], ['trocas', `Trocas${paraMim ? ` (${paraMim})` : ''}`]]) {
-    secoes.append(botao(texto, () => { secaoDoMercado = chave; mudou(); }, secaoDoMercado === chave ? 'on' : ''));
-  }
-  aba.append(secoes);
-  if (secaoDoMercado === 'trocas') return abaTrocas(aba);
   if (Date.now() - ultimaSincronia > 3000) sincronizar();
   aba.append(botao('Anunciar', abrirAnunciar, 'comprar'));
 
@@ -4731,7 +4736,7 @@ async function abrirPerfil(id, nome) {
   titulo.textContent = jogador.nome;
   titulo.append(seloAdm(id));
   corpo.replaceChildren(...retratoDoJogador(jogador, conta));
-  corpo.append(botao('🔁 Propor troca', () => novaTrocaCom(jogador), 'comprar lutar'));
+  if (TROCAS_ATIVAS) corpo.append(botao('🔁 Propor troca', () => novaTrocaCom(jogador), 'comprar lutar'));
 }
 
 // ---------- aba ----------
@@ -5123,6 +5128,9 @@ function desenharGinasio() {
 // Cada passo só vale se o banco aceitar (regras em regras-firebase.json). O que está numa troca sai
 // da caixa e volta se ela for desfeita. Nomes vêm da rede: entram na tela só como texto.
 const TROCAS_MAX = 10; // abertas ao mesmo tempo
+// As trocas estão desligadas por enquanto (sem tela no Mercado nem botão no perfil). O código fica guardado para
+// quando voltarem. Enquanto isso, o que ainda estiver aberto é desfeito sozinho: cada Pokémon volta para o dono.
+const TROCAS_ATIVAS = false;
 const urlDasTrocas = (id = '') => `${BANCO}/salas/${SALA_GERAL}/trocas${id ? `/${id}` : ''}.json`;
 
 let trocas = []; // as minhas que ainda estão abertas
@@ -5241,7 +5249,7 @@ const retratoDasTrocas = () => JSON.stringify([trocas, estado.pedidosDeTroca.len
 const trocasParaMim = () => trocas.filter(esperaPorMim).length;
 
 function sinalizarTrocas() {
-  document.querySelector('[data-aba=mercado]').classList.toggle('premio', trocasParaMim() > 0);
+  document.querySelector('[data-aba=mercado]').classList.toggle('premio', TROCAS_ATIVAS && trocasParaMim() > 0);
 }
 
 async function sincronizarTrocas() {
@@ -5262,9 +5270,12 @@ async function sincronizarTrocas() {
     for (const t of minhas.filter((x) => !trocaAberta(x))) {
       if (!estado.pedidosDeTroca.some((x) => x.id === t.id)) await recolherTroca(t).catch(() => {});
     }
+    if (!TROCAS_ATIVAS) { // desligadas: desfaz o que estava aberto; na próxima volta cada lado pega o seu Pokémon de volta
+      for (const t of minhas.filter(trocaAberta)) await trocaNoBanco(t.id, 'PATCH', { situacao: 'desfeita' }).catch(() => {});
+    }
     trocas = minhas.filter(trocaAberta);
     erroDaTroca = '';
-    for (const t of trocas.filter(esperaPorMim)) {
+    for (const t of TROCAS_ATIVAS ? trocas.filter(esperaPorMim) : []) {
       const chave = `${t.id} ${t.situacao}`;
       if (trocasAvisadas.has(chave)) continue;
       trocasAvisadas.add(chave);
@@ -5285,7 +5296,7 @@ async function sincronizarTrocas() {
 // com a tela de trocas aberta, rápido; com troca pendente, médio; senão só para saber se chegou convite
 setInterval(() => {
   if (!jogoIniciado) return;
-  let intervalo = 60000;
+  let intervalo = TROCAS_ATIVAS ? 60000 : 180000;
   if (abaAtual === 'mercado' && secaoDoMercado === 'trocas') intervalo = 5000;
   else if (trocas.length || estado.pedidosDeTroca.length) intervalo = 20000;
   if (Date.now() - ultimaTroca > intervalo) sincronizarTrocas();
@@ -6781,7 +6792,7 @@ const DICAS = {
       'Quem você captura entra direto no time enquanto houver vaga (até 6); depois, vai para a caixa.',
       'Quem está no banco recupera HP aos poucos. Quem desmaia volta em 30 segundos.',
       'Se não sobrar ninguém de pé, o time descansa 10 segundos e volta cheio.',
-      'Quem está no time não pode ser vendido, anunciado nem trocado.',
+      'Quem está no time não pode ser vendido nem anunciado.',
       `A caixa guarda até ${CAIXA_MAX}. O preço de venda sobe principalmente com o IV.`,
     ]],
   ],
@@ -6811,7 +6822,7 @@ const DICAS = {
     ]],
   ],
   mercado: () => [
-    ['Compra e venda', [
+    ['Mercado', [
       'Para anunciar: botão Anunciar, aqui no Mercado. Escolha Pokémon ou doces, o que vender e digite o preço que quiser cobrar.',
       'O que você anuncia sai da sua caixa. Se cancelar, volta.',
       'O dinheiro da venda entra quando o seu jogo estiver aberto.',
@@ -6829,7 +6840,7 @@ const DICAS = {
   chat: () => [
     ['Chat', [
       '"Global" é a conversa da turma; "Batalha" é o diário do seu jogo. Toque no nome de um Pokémon capturado para ver o nível e o IV.',
-      'Toque no nome de alguém para ver o perfil e propor uma troca.',
+      'Toque no nome de alguém para ver o perfil.',
       'Para mostrar um Pokémon seu, abra o card dele e toque em "Mostrar no chat". Toque no nome do Pokémon para ver.',
       'O ★ Sistema avisa ali shiny, lendários de raide, elos novos da Arena e vendas do Mercado. Toque no nome do Pokémon para ver o IV. Mensagens somem depois de 7 dias.',
       'A cada rodada de ovos de raide o Global avisa quais chegaram. Vá até a aba Raides para confirmar.',
@@ -6902,6 +6913,14 @@ function painelDeDicas(chave) {
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '02.12.26.4',
+    itens: [
+      '🛒 <b>Mercado mais limpo:</b> agora é só o mercado, com o botão Anunciar. As trocas saíram por enquanto e devem voltar de outro jeito.',
+      '↩ <b>Trocas que estavam abertas</b> foram desfeitas, e cada Pokémon volta para o dono.',
+      '⚙ <b>Bot na engrenagem:</b> as opções abrem por cima do jogo, no próprio menu. O Anunciar ganhou um X para fechar.',
+    ],
+  },
   {
     versao: '02.12.26.3',
     itens: [
@@ -7134,9 +7153,6 @@ const retrato = (id, shiny) =>
   imagem(`${SPRITES}/pokemon/versions/generation-iii/firered-leafgreen/${shiny ? 'shiny/' : ''}${id}.png`).src;
 
 let abaAtual = 'hunt';
-// o que não tem botão na barra fica na engrenagem; o "Voltar" leva de volta à última aba da barra
-const ABAS_DA_ENGRENAGEM = new Set(['bot', 'save']);
-let ultimaDaBarra = 'hunt';
 let ultimaAba = 0;
 
 // o relatório das batalhas fica guardado aqui e aparece na aba Chat, em "Batalha"
@@ -7192,6 +7208,10 @@ function mudou() {
   salvar();
   desenharTopo();
   desenharAba();
+  if (painelDaEngrenagem) { // o painel aberto por cima do jogo acompanha, enquanto continuar na tela
+    if ($('#topo-painel') && !$('#ficha').classList.contains('hidden')) desenharPainelDaEngrenagem();
+    else painelDaEngrenagem = null;
+  }
 }
 
 function opcao(rotulo, valor, escolhas, aoMudar) {
@@ -7605,7 +7625,6 @@ function desenharAba() {
   const tela = abaAtual === 'mercado' && secaoDoMercado === 'trocas' ? 'trocas' : vendoRaides() ? 'raide'
     : abaAtual === 'chat' && canalDoChat === 'atualizacoes' ? 'atualizacoes' : abaAtual;
   if (DICAS[tela]) aba.prepend(painelDeDicas(tela));
-  if (ABAS_DA_ENGRENAGEM.has(abaAtual)) aba.prepend(botao('← Voltar', () => irParaAba(ultimaDaBarra)));
   aba.scrollTop = rolagem;
   aba.style.minHeight = '';
   if (window.scrollY !== pagina) window.scrollTo(window.scrollX, pagina);
@@ -7777,7 +7796,6 @@ function reiniciar(novo) {
 
 function irParaAba(chave) {
   abaAtual = chave;
-  if (!ABAS_DA_ENGRENAGEM.has(chave)) ultimaDaBarra = chave;
   for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.aba === chave);
   trocandoLugar = null;
   $('#aba').scrollTop = 0;
@@ -7787,16 +7805,37 @@ function irParaAba(chave) {
 for (const bt of document.querySelectorAll('nav button')) bt.onclick = () => irParaAba(bt.dataset.aba);
 
 // a engrenagem, ao lado do dinheiro: o que não precisa de botão na barra
+let painelDaEngrenagem = null; // { chave, titulo }: o Bot ou o Salvar abertos por cima do jogo, no lugar do menu
+
 function menuDaEngrenagem() {
-  const itens = [['Bot', 'Compra, poção e arena automáticas', () => irParaAba('bot')]];
-  if (!COM_LOGIN) itens.push(['Salvar / Carregar', 'Levar o progresso para outro aparelho', () => irParaAba('save')]);
-  itens.push(['Meu perfil', 'Nickname, time e insígnias', meuPerfil]);
+  painelDaEngrenagem = null;
+  const itens = [['Bot', 'Compra, poção e arena automáticas', () => abrirPainelDaEngrenagem('bot', 'Bot')]];
+  if (!COM_LOGIN) itens.push(['Salvar / Carregar', 'Levar o progresso para outro aparelho', () => abrirPainelDaEngrenagem('save', 'Salvar / Carregar')]);
+  itens.push(['Meu perfil', 'Nickname, time e insígnias', () => { fecharFicha(); meuPerfil(); }]);
   const lista = el('div', 'menu-engrenagem');
-  for (const [titulo, detalhe, acao] of itens) {
-    lista.append(botao(`<b>${titulo}</b><small>${detalhe}</small>`, () => { fecharFicha(); acao(); }));
-  }
-  $('#ficha .caixa').replaceChildren(el('h3', null, 'Menu'), lista, botao('Fechar', fecharFicha));
+  for (const [titulo, detalhe, acao] of itens) lista.append(botao(`<b>${titulo}</b><small>${detalhe}</small>`, acao));
+  $('#ficha .caixa').replaceChildren(topoDoModal('Menu', fecharFicha), lista);
   $('#ficha').classList.remove('hidden');
+}
+
+// as opções abrem aqui mesmo, cobrindo o jogo, e não na lista de baixo
+function abrirPainelDaEngrenagem(chave, titulo) {
+  painelDaEngrenagem = { chave, titulo };
+  desenharPainelDaEngrenagem();
+}
+
+function desenharPainelDaEngrenagem() {
+  const { chave, titulo } = painelDaEngrenagem;
+  const caixa = $('#ficha .caixa');
+  const rolagem = caixa.scrollTop;
+  const conteudo = el('div');
+  ABAS[chave](conteudo);
+  if (DICAS[chave]) conteudo.prepend(painelDeDicas(chave));
+  const topo = topoDoModal(titulo, fecharFicha, menuDaEngrenagem);
+  topo.id = 'topo-painel';
+  caixa.replaceChildren(topo, conteudo);
+  $('#ficha').classList.remove('hidden');
+  caixa.scrollTop = rolagem;
 }
 $('#engrenagem').onclick = menuDaEngrenagem;
 
