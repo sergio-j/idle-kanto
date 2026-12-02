@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202094843">
+<meta name="versao" content="20261202101059">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -75,8 +75,10 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .anuncio img { width: 56px; height: 56px; image-rendering: pixelated; }
 .anuncio span { margin-right: auto; }
 .insignias { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin: 6px 0; }
-.insignia { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #404850; background: var(--cor); color: #fff; font-size: 12px; text-shadow: 0 0 2px #000; }
-.insignia.falta { background: #d8d8d8; border-color: #a8a8a8; color: #999; text-shadow: none; }
+.insignia { width: 30px; height: 30px; object-fit: contain; vertical-align: middle; }
+.insignia.falta { filter: grayscale(1) brightness(.6); opacity: .35; }
+.lider { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 8px; text-align: left; font-size: 13px; }
+.lider i { width: 32px; height: 64px; background-size: auto 64px; background-position: 0 0; background-repeat: no-repeat; image-rendering: pixelated; }
 .missao { border: 3px solid #404850; border-radius: 6px; padding: 6px 8px; margin: 8px 0; text-align: center; }
 .missao h4 { margin: 2px 0 6px; }
 .missao .faltam { font-size: 13px; }
@@ -2178,9 +2180,9 @@ function desenharObstaculo(x, y, mx, my, { gba }) {
 // folha do FireRed: 9 quadros de 16x32 (parado sul/norte/oeste, depois os passos)
 const QUADROS = { baixo: [0, 3, 0, 4], cima: [1, 5, 1, 6], esquerda: [2, 7, 2, 8], direita: [2, 7, 2, 8] };
 
-function desenharTreinador(x, y, { dir, andando, andado }) {
+function desenharTreinador(x, y, { dir, andando, andado, folha }) {
   pixel('#00000040', x, y, 2, 13, 12, 2);
-  const img = imagem(TREINADOR);
+  const img = imagem(folha ?? TREINADOR);
   if (!img.complete || !img.naturalWidth) return;
   const quadro = QUADROS[dir][andando ? Math.floor(andado * 3) % 4 : 0];
   ctx.save();
@@ -4708,15 +4710,19 @@ const recompensaDaParte = (i) => ({ xp: Math.round(xpDaConta(estado.conta.nivel)
 const NIVEIS_DOS_LIDERES = [20, 30, 40, 50, 60, 70, 80, 90];
 const IV_DOS_LIDERES = [5, 6, 7, 8, 9, 10, 10, 11];
 const GINASIOS = [
-  { cidade: 'Pewter', lider: 'Brock', cor: '#a88860', time: [74, 95, 111] },
-  { cidade: 'Cerulean', lider: 'Misty', cor: '#4898d8', time: [120, 55, 121, 62] },
-  { cidade: 'Vermilion', lider: 'Lt. Surge', cor: '#e8c020', time: [26, 125, 82, 101] },
-  { cidade: 'Celadon', lider: 'Erika', cor: '#58b048', time: [114, 71, 45, 103, 3] },
-  { cidade: 'Fuchsia', lider: 'Koga', cor: '#a050c0', time: [49, 110, 89, 42, 24] },
-  { cidade: 'Saffron', lider: 'Sabrina', cor: '#e060a0', time: [65, 122, 97, 80, 124, 121] },
-  { cidade: 'Cinnabar', lider: 'Blaine', cor: '#e85830', time: [38, 59, 78, 126, 136, 6] },
-  { cidade: 'Viridian', lider: 'Giovanni', cor: '#887058', time: [51, 53, 34, 31, 112, 115] },
+  { cidade: 'Pewter', lider: 'Brock', sprite: 'brock', cor: '#a88860', time: [74, 95, 111] },
+  { cidade: 'Cerulean', lider: 'Misty', sprite: 'misty', cor: '#4898d8', time: [120, 55, 121, 62] },
+  { cidade: 'Vermilion', lider: 'Lt. Surge', sprite: 'lt_surge', cor: '#e8c020', time: [26, 125, 82, 101] },
+  { cidade: 'Celadon', lider: 'Erika', sprite: 'erika', cor: '#58b048', time: [114, 71, 45, 103, 3] },
+  { cidade: 'Fuchsia', lider: 'Koga', sprite: 'koga', cor: '#a050c0', time: [49, 110, 89, 42, 24] },
+  { cidade: 'Saffron', lider: 'Sabrina', sprite: 'sabrina', cor: '#e060a0', time: [65, 122, 97, 80, 124, 121] },
+  { cidade: 'Cinnabar', lider: 'Blaine', sprite: 'blaine', cor: '#e85830', time: [38, 59, 78, 126, 136, 6] },
+  { cidade: 'Viridian', lider: 'Giovanni', sprite: 'giovanni', cor: '#887058', time: [51, 53, 34, 31, 112, 115] },
 ];
+
+// as insígnias vêm da PokeAPI (1 a 8 são as de Kanto); cada líder usa o desenho dele no FireRed, da mesma fonte do nosso treinador
+const insigniaDe = (n) => `${SPRITES}/badges/${n}.png`;
+const folhaDoLider = (i) => `https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/${GINASIOS[i].sprite}.png`;
 
 const timeDoLider = (i) => GINASIOS[i].time.map((id, k, todos) => ({
   id,
@@ -4730,8 +4736,9 @@ function faixaDeInsignias(mascara) {
   const faixa = el('div', 'insignias');
   GINASIOS.forEach((g, i) => {
     const tem = !!(mascara & (1 << i));
-    const b = el('span', `insignia ${tem ? '' : 'falta'}`, String(i + 1));
-    b.style.setProperty('--cor', g.cor);
+    const b = el('img', `insignia ${tem ? '' : 'falta'}`);
+    b.alt = '';
+    b.src = insigniaDe(i + 1);
     b.title = `${g.cidade} · ${g.lider}${tem ? '' : ' (falta)'}`;
     faixa.append(b);
   });
@@ -4760,7 +4767,7 @@ function cartaoDaMissao(i) {
   const tenho = parte.filter((id) => estado.capturados[id]);
   const completa = tenho.length === parte.length;
   const paga = !!estado.partesPagas[i + 1];
-  const cartao = el('div', 'missao', `<h4>Parte ${i + 1} · ${g.cidade}</h4>`);
+  const cartao = el('div', 'missao', `<h4><img class="insignia ${estado.insignias[i + 1] ? '' : 'falta'}" alt="" src="${insigniaDe(i + 1)}"> Parte ${i + 1} · ${g.cidade}</h4>`);
   const barra = el('div', 'progresso', '<i></i>');
   barra.firstChild.style.width = `${(100 * tenho.length) / parte.length}%`;
   cartao.append(barra, el('p', null, `Pokédex #${String(parte[0]).padStart(3, '0')} a #${String(parte.at(-1)).padStart(3, '0')}: <b>${tenho.length}/${parte.length}</b>`));
@@ -4780,7 +4787,9 @@ function cartaoDaMissao(i) {
     const { xp, dinheiro: ganho } = recompensaDaParte(i);
     cartao.append(el('p', null, `Recompensa: ${numero(xp)} XP da conta e ${dinheiro(ganho)}`), botao('Resgatar', () => resgatarParte(i), 'comprar lutar'));
   } else {
-    cartao.append(el('p', 'faltam', `Time do líder: ${g.time.length} Pokémon, Nv ${NIVEIS_DOS_LIDERES[i]} a ${NIVEIS_DOS_LIDERES[i] + 3}`));
+    const lider = el('div', 'lider', `<i></i><span><b>${g.lider}</b><br>${g.time.length} Pokémon, Nv ${NIVEIS_DOS_LIDERES[i]} a ${NIVEIS_DOS_LIDERES[i] + 3}</span>`);
+    lider.firstChild.style.backgroundImage = `url(${folhaDoLider(i)})`; // o quadro de frente do desenho dele
+    cartao.append(lider);
     cartao.append(botao(estado.insignias[i + 1] ? `⚔ Revanche com ${g.lider}` : `⚔ Desafiar ${g.lider}`, () => abrirGinasio(i), 'comprar lutar'));
   }
   return cartao;
@@ -4976,7 +4985,7 @@ function desenharGinasio() {
   ctx.imageSmoothingEnabled = false;
   desenharCampo();
   desenharTreinador(0, 220, { dir: 'direita', andando: false, andado: 0 });
-  desenharTreinador(672, 220, { dir: 'esquerda', andando: false, andado: 0 });
+  desenharTreinador(672, 220, { dir: 'esquerda', andando: false, andado: 0, folha: folhaDoLider(gi.i) });
   const { luta } = gi;
   if (luta) {
     for (const u of [...luta.unidades].sort((a, b) => (a.vida > 0) - (b.vida > 0) || a.y - b.y)) {
@@ -5003,6 +5012,8 @@ function desenharGinasio() {
   }
   placaDoGinasio(8, meuNome(), `${vivosDoGinasio().length} de pé`, '#68a8f0', false);
   placaDoGinasio(442, gi.g.lider, `${Math.max(0, gi.inimigos.length - gi.indice)} restam`, gi.g.cor, true);
+  const insignia = imagem(insigniaDe(gi.i + 1));
+  if (insignia.complete && insignia.naturalWidth) ctx.drawImage(insignia, 448, 14, 48, 48);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#f8e060';
   ctx.font = "34px 'DotGothic16', monospace";
@@ -6776,6 +6787,13 @@ function painelDeDicas(chave) {
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '02.12.26.2',
+    itens: [
+      '🏅 <b>Insígnias de verdade:</b> agora são os desenhos das insígnias de Kanto (Boulder, Cascade, Thunder, Rainbow, Soul, Marsh, Volcano e Earth), no perfil e nas missões.',
+      '⚔ <b>Líderes com identidade:</b> cada líder aparece com o visual dele (o mesmo dos jogos de Kanto) na missão e na arena da luta, com a insígnia na plaquinha.',
+    ],
+  },
   {
     versao: '02.12.26.1',
     itens: [
