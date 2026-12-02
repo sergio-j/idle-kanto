@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202081513">
+<meta name="versao" content="20261202083259">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -883,7 +883,7 @@ function estrelas(p) {
 
 const sorteio = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 // Quanto do XP de antes vale hoje (caçada, arena e conta do treinador). Um número só para ajustar o ritmo do jogo.
-const TAXA_DE_XP = 0.5;
+const TAXA_DE_XP = 0.4;
 const xpParaSubir = (nivel) => Math.round(20 + 4 * nivel * nivel + 0.08 * nivel ** 3);
 
 function estadoNovo() {
