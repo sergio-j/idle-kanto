@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202103049">
+<meta name="versao" content="20261202105506">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -95,6 +95,7 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .controles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
 label { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-width: 0; }
 label.marca { flex-direction: row; justify-content: flex-start; align-items: center; gap: 8px; padding: 4px 0; }
+#ficha label.marca { justify-content: center; }
 select { width: 100%; padding: 4px; }
 .linha { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0; }
 
@@ -3955,6 +3956,16 @@ function comemorarDosOutros(lista) {
   guardarAparelho();
 }
 
+// um presente conta como captura: shiny com a faixa e o aviso no chat, os outros só com o aviso
+function anunciarPresenteNoChat(p) {
+  if (p.shiny) aoCapturarShiny(p, Date.now());
+  else {
+    publicarNoChat(turmaAtual(), 'elo', `capturou um ${ESPECIES[p.id].nome}`, undefined,
+      { pokemon: { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: false } }).catch(() => {});
+  }
+  ultimaLeitura = 0; // o chat relê logo
+}
+
 // chamado pela arena na primeira vez em cada elo; vai para a sala geral, como a própria arena
 function anunciarEloNoChat(elo) {
   const frase = `alcançou o elo ${elo} na Arena! Parabéns!!`;
@@ -6875,7 +6886,7 @@ async function lerJogadores() {
       .map(([id, r]) => ({ id, nome: r.nome.slice(0, 20) }))
       .sort((a, b) => a.nome.localeCompare(b.nome));
   } catch {
-    // sem rede: fica só "para mim"
+    // sem rede: fica só "Selecione" (que vale para você)
   }
 }
 
@@ -6896,6 +6907,9 @@ async function enviarPresente(p) {
       ? 'O banco recusou. Confira se as regras novas foram publicadas no Firebase.'
       : 'Não consegui falar com o banco. Tente de novo.'}</p>`, [['Ok']]);
   }
+  presente.para = ''; // o próximo volta a "Selecione", para não mandar de novo sem querer
+  const campo = document.querySelector('#presente-para');
+  if (campo) campo.value = '';
   janela(`<p>🎁 ${descricaoDoPresente(p)} enviado para <b>${textoSeguro(alvo.nome)}</b>. Chega quando a pessoa estiver com o jogo aberto, em até 1 minuto.</p>`, [['Ok']]);
 }
 
@@ -6908,7 +6922,11 @@ function darPresente() {
   if (estado.caixa.length >= CAIXA_MAX) return janela('<p>Caixa cheia.</p>', [['Ok']]);
   guardar(p);
   const noTime = porNoTime(p.uid);
-  if (shiny) estado.shinyDex[id] = true;
+  if (shiny) {
+    estado.shinyDex[id] = true;
+    estado.shinyPegos++;
+  }
+  anunciarPresenteNoChat(p); // para você também: avisa no chat como uma captura
   salvar();
   enviarSave();
   mudou();
@@ -6917,8 +6935,9 @@ function darPresente() {
 
 function secaoDePresente() {
   const quem = el('select');
+  quem.id = 'presente-para';
   const encher = () => {
-    quem.replaceChildren(new Option('Para mim', ''));
+    quem.replaceChildren(new Option('Selecione', ''));
     const repetidos = new Set(jogadoresDoPresente.map((j) => j.nome).filter((n, i, todos) => todos.indexOf(n) !== i));
     for (const j of jogadoresDoPresente) quem.add(new Option(repetidos.has(j.nome) ? `${j.nome} (${j.id.slice(0, 4)})` : j.nome, j.id));
     if (!jogadoresDoPresente.some((j) => j.id === presente.para)) presente.para = '';
@@ -6951,11 +6970,11 @@ function secaoDePresente() {
     c.type = 'checkbox';
     c.checked = presente[chave];
     c.onchange = () => { presente[chave] = c.checked; };
-    const l = el('label', null, ' ' + texto);
+    const l = el('label', 'marca', ' ' + texto); // a caixinha e o texto na mesma linha, como nas opções do Bot
     l.prepend(c);
     return l;
   };
-  return [el('h4', null, '🎁 Dar Pokémon'), rotuloQuem, rotuloNumero, rotuloNivel, caixa('Shiny', 'shiny'), caixa('IV 100%', 'perfeito'),
+  return [el('h4', null, '🎁 Presente'), rotuloQuem, rotuloNumero, rotuloNivel, caixa('Shiny', 'shiny'), caixa('IV 100%', 'perfeito'),
     botao('Dar presente', darPresente, 'comprar lutar')];
 }
 
@@ -7787,13 +7806,7 @@ async function lerPresentes() {
         estado.shinyDex[p.id] = true;
         estado.shinyPegos++;
       }
-      // o chat avisa como se fosse uma captura: shiny com a faixa e o aviso, os outros só com o aviso
-      if (p.shiny) aoCapturarShiny(p, Date.now());
-      else {
-        publicarNoChat(turmaAtual(), 'elo', `capturou um ${ESPECIES[p.id].nome}`, undefined,
-          { pokemon: { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: false } }).catch(() => {});
-      }
-      ultimaLeitura = 0; // o chat relê logo
+      anunciarPresenteNoChat(p);
       escrever(`🎁 Presente: ${ESPECIES[p.id].nome}${p.shiny ? ' shiny' : ''}${noTime ? ' · entrou no time' : ''}`,
         { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: p.shiny });
       janela(`<p>🎁 Você ganhou um presente: <b>${ESPECIES[p.id].nome}${p.shiny ? ' shiny' : ''}</b> nível ${p.nivel}!</p>`, [['Ok']]);
