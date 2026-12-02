@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201233950">
+<meta name="versao" content="20261202081513">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -815,7 +815,7 @@ const NIVEL_MAX = 100;
 const POTENCIA = 40; // força base dos golpes
 const FORCA_DO_SEU_GOLPE = 0.55; // só o seu lado: de igual para igual são uns 4 ou 5 golpes para derrubar
 const CAIXA_MAX = 600;
-const CHANCE_SHINY = 1 / 4096; // raro de encontrar...
+const CHANCE_SHINY = 1 / 10240; // raro de encontrar...
 const SHINY_CAPTURA = 2; // ...mas com o dobro da chance de ser capturado
 const MAPA_L = 30;
 const MAPA_A = 22;
@@ -947,11 +947,15 @@ const total = () => Object.keys(estado.capturados).length;
 const doUid = (uid) => estado.caixa.find((p) => p.uid === uid);
 const ativo = () => doUid(estado.ativo);
 
+// o IV sai torto para baixo (a média cai de 50% para uns 40%): os altos ficam uns 3x mais raros e valem a raide
+const IV_TORTO = 1.5;
+const sorteioDeIV = () => Math.min(15, Math.floor(16 * Math.random() ** IV_TORTO));
+
 function criar(id, nivel, shiny) {
   const p = { id, nivel, xp: 0, a: 0, d: 0, s: 0, shiny: !!shiny };
-  p.a = sorteio(0, 15);
-  p.d = sorteio(0, 15);
-  p.s = sorteio(0, 15);
+  p.a = sorteioDeIV();
+  p.d = sorteioDeIV();
+  p.s = sorteioDeIV();
   return melhorarShiny(p);
 }
 
@@ -6246,6 +6250,7 @@ const DICAS = {
     ], tabelaDeCaptura()],
     ['IV (de 0 a 100%)', [
       'É a qualidade de nascença do Pokémon e não muda: ataque, defesa e HP.',
+      'Na caçada os IVs altos são raros: a média fica perto de 40%. Quem quer um forte de verdade vai de raide.',
       'Estrelas: ★ a partir de 51%, ★★ de 67%, ★★★ de 82% e 💯 no perfeito.',
     ]],
     ['✨ Shiny', [
@@ -6411,6 +6416,55 @@ function ligarEvento() {
     () => gravarEvento('PUT', { nome: nome.trim().slice(0, 30) || 'Evento', bonus, xp, doces, shiny, fim: Date.now() + minutos * 60000 }));
 }
 
+// para testar: o dono dá um Pokémon para si mesmo (a conta ADM; o save de cada um é só dele)
+const presente = { id: 7, nivel: 5, shiny: true, perfeito: true };
+
+function darPresente() {
+  const { id, shiny, perfeito } = presente;
+  if (!Number.isInteger(id) || !ESPECIES[id]) return janela('<p>Esse número não existe.</p>', [['Ok']]);
+  if (estado.caixa.length >= CAIXA_MAX) return janela('<p>Caixa cheia.</p>', [['Ok']]);
+  const p = criar(id, Math.max(1, Math.min(NIVEL_MAX, Math.round(presente.nivel) || 1)), shiny);
+  if (perfeito) p.a = p.d = p.s = 15;
+  guardar(p);
+  const noTime = porNoTime(p.uid);
+  if (shiny) estado.shinyDex[id] = true;
+  salvar();
+  enviarSave();
+  mudou();
+  janela(`<p>${ESPECIES[id].nome}${shiny ? ' shiny' : ''} nível ${p.nivel} (IV ${ivPct(p)}%) ${noTime ? 'entrou no time' : 'foi para a caixa'}.</p>`, [['Ok']]);
+}
+
+function secaoDePresente() {
+  const numero = el('input');
+  numero.type = 'number';
+  numero.min = 1;
+  numero.max = ESPECIES.length - 1;
+  numero.value = presente.id;
+  const nome = el('span', null, ESPECIES[presente.id].nome);
+  numero.oninput = () => { presente.id = Number(numero.value); nome.textContent = ESPECIES[presente.id]?.nome ?? '?'; };
+  const rotuloNumero = el('label', null, 'Número do Pokémon ');
+  rotuloNumero.append(numero, ' ', nome);
+  const nivel = el('input');
+  nivel.type = 'number';
+  nivel.min = 1;
+  nivel.max = NIVEL_MAX;
+  nivel.value = presente.nivel;
+  nivel.oninput = () => { presente.nivel = Number(nivel.value); };
+  const rotuloNivel = el('label', null, 'Nível ');
+  rotuloNivel.append(nivel);
+  const caixa = (texto, chave) => {
+    const c = el('input');
+    c.type = 'checkbox';
+    c.checked = presente[chave];
+    c.onchange = () => { presente[chave] = c.checked; };
+    const l = el('label', null, ' ' + texto);
+    l.prepend(c);
+    return l;
+  };
+  return [el('h4', null, '🎁 Dar Pokémon para mim'), rotuloNumero, rotuloNivel, caixa('Shiny', 'shiny'), caixa('IV 100%', 'perfeito'),
+    botao('Dar para mim', darPresente, 'comprar lutar')];
+}
+
 function painelDeEventos() {
   if (aparelho.id !== CONTA_ADM) return;
   const titulo = el('h3', null, '🎉 Eventos');
@@ -6442,7 +6496,7 @@ function painelDeEventos() {
   );
 
   partes.push(el('h4', null, eventoAtivo() ? 'Trocar por outro' : 'Novo evento'), rotulo, controles,
-    botao('Ligar evento', ligarEvento, 'comprar lutar'), ...secaoDeRaideDoDono(), botao('Fechar', fecharFicha, 'fechar-painel'));
+    botao('Ligar evento', ligarEvento, 'comprar lutar'), ...secaoDeRaideDoDono(), ...secaoDePresente(), botao('Fechar', fecharFicha, 'fechar-painel'));
   $('#ficha .caixa').replaceChildren(...partes);
   $('#ficha').classList.remove('hidden');
 }
