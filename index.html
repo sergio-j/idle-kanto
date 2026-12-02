@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202183423">
+<meta name="versao" content="20261202190452">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -6698,7 +6698,7 @@ function cartaoDeEspera(raide) {
   const lotada = turma.length >= RAIDE_VAGAS;
   const vagas = `${turma.length}/${RAIDE_VAGAS}`;
   let gente = `${vagas}${turma.length ? ` · ${turma.map((j) => j.nome).join(', ')}` : ''}`;
-  if (eu) gente = `✔ Você vai · ${vagas}`;
+  if (eu) gente = `✔ Você vai · ${gente}`; // continua mostrando quem vai com você
   else if (confirmei(raide)) gente = 'A raide lotou antes de você';
   else if (lotada) gente = `Raide lotada · ${vagas}`;
 
@@ -6722,7 +6722,8 @@ function cartaoDeEspera(raide) {
 function cartaoDeLuta(raide) {
   return cardDaRaide(figuraDoChefe(raide),
     `Raide nível ${raide.nivel} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`,
-    [linhaDoCard('Acontecendo agora!', 'forte'), linhaDoCard(`${ESPECIES[raide.chefe].nome} · ${turmaDaRaide(raide).length} participando`)],
+    [linhaDoCard('Acontecendo agora!', 'forte'), linhaDoCard(`${ESPECIES[raide.chefe].nome} · ${turmaDaRaide(raide).length} participando`),
+      linhaDoCard(turmaDaRaide(raide).map((j) => j.nome).join(', '))],
     [botao('Assistir', () => abrirCenaDaRaide(raide), 'comprar')], 'pronto');
 }
 
@@ -6995,6 +6996,12 @@ function painelDeDicas(chave) {
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '02.12.26.11',
+    itens: [
+      '👥 <b>Quem vai na raide:</b> depois de entrar, o card continua mostrando o nome de quem vai com você. Durante a luta também.',
+    ],
+  },
   {
     versao: '02.12.26.10',
     itens: [
