@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261201200345">
+<meta name="versao" content="20261201233950">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -667,7 +667,6 @@ const BOLAS = {
   poke: { nome: 'Poké Ball', mult: 1, preco: 8, img: 'poke-ball', cor: '#ff5848' },
   great: { nome: 'Great Ball', mult: 1.5, preco: 25, img: 'great-ball', cor: '#4898ff' },
   ultra: { nome: 'Ultra Ball', mult: 2.2, preco: 60, img: 'ultra-ball', cor: '#ffd020' },
-  master: { nome: 'Master Ball', mult: Infinity, preco: null, img: 'master-ball', cor: '#c060f0' },
   // só é gasta em shiny: contra eles vale 5 vezes uma Poké Ball
   shiny: { nome: 'Shiny Ball', mult: 1, multShiny: 5, preco: 100000, img: 'luxury-ball', cor: '#ffe040' },
 };
@@ -808,11 +807,15 @@ for (const e of ESPECIES.slice(1)) {
 <script>
 // Regras do jogo. Não toca na tela: roda igual com o jogo aberto ou calculando o tempo fora.
 const CHAVE = 'idle-kanto-v2';
+// Cada wipe sobe este número: o save de outra temporada não é carregado (fica guardado, mas não volta a valer).
+const TEMPORADA = 3;
+// Quando esta temporada começou. Raides e entradas de antes disso não contam, e o primeiro dia tem só raide de nível 1 a 3.
+const TEMPORADA_COMECA = 1796179300000;
 const NIVEL_MAX = 100;
 const POTENCIA = 40; // força base dos golpes
 const FORCA_DO_SEU_GOLPE = 0.55; // só o seu lado: de igual para igual são uns 4 ou 5 golpes para derrubar
 const CAIXA_MAX = 600;
-const CHANCE_SHINY = 1 / 999; // raro de encontrar...
+const CHANCE_SHINY = 1 / 4096; // raro de encontrar...
 const SHINY_CAPTURA = 2; // ...mas com o dobro da chance de ser capturado
 const MAPA_L = 30;
 const MAPA_A = 22;
@@ -879,12 +882,15 @@ function estrelas(p) {
 }
 
 const sorteio = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+// Quanto do XP de antes vale hoje (caçada, arena e conta do treinador). Um número só para ajustar o ritmo do jogo.
+const TAXA_DE_XP = 0.5;
 const xpParaSubir = (nivel) => Math.round(20 + 4 * nivel * nivel + 0.08 * nivel ** 3);
 
 function estadoNovo() {
   return {
+    temporada: TEMPORADA,
     dinheiro: 500,
-    bolas: { poke: 30, great: 0, ultra: 0, master: 0, shiny: 0 },
+    bolas: { poke: 30, great: 0, ultra: 0, shiny: 0 },
     usarShinyBall: true, // gasta a Shiny Ball sozinho quando cair um shiny
     shinyDex: {}, // espécies que você já teve em shiny
     liga: { pontos: 0, vitorias: 0, derrotas: 0, ultima: 0 }, // arena
@@ -912,13 +918,9 @@ function estadoNovo() {
     bolaComum: 'poke',
     bolaRara: 'poke',
     autoComprar: true,
-    ganhouMaster: false,
     apelido: '', // nickname do jogador, mostrado no topo e no mercado
     shinyPegos: 0, // quantos shiny já capturou, para o ranking
     conta: { nivel: 1, xp: 0 }, // nível da conta: sem limite
-    codex: {}, // capturas por tipo
-    codexResgatado: {}, // quantos prêmios de cada tipo já foram pegos
-    codexEncerrado: false, // os prêmios que faltavam já foram entregues
     nivelRecorde: 1, // maior nível alcançado lutando; é o que libera as áreas
     pocoes: { pocao: 10, super: 0, hiper: 0, max: 0 },
     autoPocao: true,
@@ -964,54 +966,7 @@ function guardar(p) {
   estado.capturados[p.id] = true;
   estado.vistos[p.id] = true;
   if (p.shiny) estado.shinyDex[p.id] = true;
-  if (!estado.ganhouMaster && total() >= 100) {
-    estado.ganhouMaster = true;
-    estado.bolas.master++;
-    escrever('100 espécies! Você ganhou uma Master Ball.');
-  }
   sujo = true;
-}
-
-// ---------- codex ----------
-// capturas por tipo (quem tem dois tipos conta nos dois); cada meta dá um prêmio em Master Balls
-const CODEX_METAS = [1000, 5000, 10000];
-const CODEX_PREMIOS = [1, 3, 5];
-
-function codexDaCaixa(caixa) {
-  const contagem = {};
-  for (const p of caixa) for (const t of ESPECIES[p.id].tipos) contagem[t] = (contagem[t] ?? 0) + 1;
-  return contagem;
-}
-
-function contarNoCodex(id) {
-  for (const t of ESPECIES[id].tipos) {
-    estado.codex[t] = (estado.codex[t] ?? 0) + 1;
-  }
-  sujo = true;
-}
-
-const codexPegos = (tipo) => estado.codexResgatado[tipo] ?? 0;
-
-// há prêmio esperando neste tipo?
-const codexTemPremio = (tipo) => codexPegos(tipo) < CODEX_METAS.length
-  && (estado.codex[tipo] ?? 0) >= CODEX_METAS[codexPegos(tipo)];
-
-function resgatarCodex(tipo) {
-  if (!codexTemPremio(tipo)) return 0;
-  const premio = CODEX_PREMIOS[codexPegos(tipo)];
-  estado.bolas.master += premio;
-  estado.codexResgatado[tipo] = codexPegos(tipo) + 1;
-  sujo = true;
-  return premio;
-}
-
-// o Codex saiu do jogo: o que já tinha sido ganho e não resgatado vai para a mochila, uma vez só
-function encerrarCodex() {
-  if (estado.codexEncerrado) return 0;
-  let soma = 0;
-  for (const tipo of Object.keys(NOMES_TIPOS)) while (codexTemPremio(tipo)) soma += resgatarCodex(tipo);
-  estado.codexEncerrado = true;
-  return soma;
 }
 
 // ---------- nível da conta ----------
@@ -1020,7 +975,7 @@ const xpDaConta = (nivel) => 200 + 100 * (nivel - 1);
 
 function ganharXpDaConta(quanto) {
   const { conta } = estado;
-  conta.xp += quanto;
+  conta.xp += Math.max(1, Math.round(quanto * TAXA_DE_XP));
   while (conta.xp >= xpDaConta(conta.nivel)) {
     conta.xp -= xpDaConta(conta.nivel);
     conta.nivel++;
@@ -1200,8 +1155,8 @@ function bolasEmFalta() {
     && !(estado.autoComprar && BOLAS[k].preco && estado.dinheiro >= BOLAS[k].preco));
 }
 
-// sem a escolhida, a Poké Ball entra no lugar (menos no da própria Poké Ball ou da Master)
-const temReserva = (k) => k !== 'poke' && k !== 'master' && estado.bolas.poke > 0;
+// sem a escolhida, a Poké Ball entra no lugar (menos no da própria Poké Ball)
+const temReserva = (k) => k !== 'poke' && estado.bolas.poke > 0;
 
 function vender(uids) {
   const saem = new Set(uids);
@@ -1791,9 +1746,8 @@ function ganharXp(p, xp) {
 }
 
 function escolherBola(rara, shiny) {
-  // a Shiny Ball só sai da mochila para shiny (e a Master escolhida na mão vem antes, porque não falha)
-  const comMaster = estado.bolaRara === 'master' && estado.bolas.master > 0;
-  if (shiny && estado.usarShinyBall && estado.bolas.shiny > 0 && !comMaster) return 'shiny';
+  // a Shiny Ball só sai da mochila para shiny
+  if (shiny && estado.usarShinyBall && estado.bolas.shiny > 0) return 'shiny';
   const preferida = rara ? estado.bolaRara : estado.bolaComum;
   const { preco } = BOLAS[preferida];
   if (estado.autoComprar && preco && estado.bolas[preferida] === 0) {
@@ -1803,7 +1757,7 @@ function escolherBola(rara, shiny) {
   }
   // nunca troca sozinho para uma bola melhor do que a escolhida
   if (estado.bolas[preferida] > 0) return preferida;
-  return preferida !== 'poke' && preferida !== 'master' && estado.bolas.poke > 0 ? 'poke' : null;
+  return preferida !== 'poke' && estado.bolas.poke > 0 ? 'poke' : null;
 }
 
 function removerSelvagem(s) {
@@ -1818,7 +1772,7 @@ function derrotar(p, s) {
   mundo.vidas[p.uid] = Math.min(max, vidaDe(p) + Math.round(max * 0.1));
   // em ondas se derruba bem mais por minuto, então cada um vale um pouco menos de XP
   const xp = (Math.round((s.nivel * ESPECIES[s.id].base) / 45) + 4) * (p.shiny ? SHINY_XP : 1);
-  ganharXp(p, Math.max(1, Math.round(xp * xpPorDiferenca(p.nivel, s.nivel))));
+  ganharXp(p, Math.max(1, Math.round(xp * xpPorDiferenca(p.nivel, s.nivel) * TAXA_DE_XP)));
   s.caido = true;
   s.destino = null;
   if (querCapturar(s)) mundo.fila.push(s);
@@ -1863,10 +1817,9 @@ const vezesShiny = () => (eventoAtivo() && !silencioso ? evento.shiny || 1 : 1);
 // quantos doces vêm quando cai doce
 const docesPorVez = () => (eventoAtivo() && !silencioso ? evento.doces || 1 : 1);
 
-// dos difíceis (taxa até 45) fica a taxa do jogo; o que passa disso conta bem menos, e só a Master garante
+// dos difíceis (taxa até 45) fica a taxa do jogo; o que passa disso conta bem menos
 function chanceDeCaptura(id, tipo, shiny = false) {
   const { mult, multShiny = 1 } = BOLAS[tipo];
-  if (mult === Infinity) return 1;
   const { taxa } = ESPECIES[id];
   const ajustada = Math.min(taxa, 45) + Math.max(0, taxa - 45) * 0.4;
   const chance = Math.min(0.9, (ajustada / 255) * 0.6 * mult + 0.02);
@@ -1885,7 +1838,6 @@ function resolverCaptura({ s, bola: tipo }) {
   const bola = BOLAS[tipo];
   if (Math.random() >= chance) return textoNoMapa(s, 'Escapou!', '#ffffff', true); // já aparece no mapa
   textoNoMapa(s, 'Capturou!', bola.cor, true);
-  contarNoCodex(s.id);
   const novo = !estado.capturados[s.id];
   ganharXpDaConta(20 + (novo ? 100 : 0) + (s.shiny ? 500 : 0));
   const p = { id: s.id, nivel: nivelCapturado(s.nivel), xp: 0, a: s.a, d: s.d, s: s.s, shiny: s.shiny };
@@ -2057,19 +2009,6 @@ function passo(dt) {
 
 // ---------- save ----------
 
-// traz o progresso da primeira versão (um registro por espécie, sem IVs)
-function migrar(antigo) {
-  const novo = { ...estadoNovo(), dinheiro: antigo.dinheiro, bolas: antigo.bolas };
-  estado = novo;
-  for (const [id, m] of Object.entries(antigo.meus ?? {})) {
-    const p = criar(Number(id), Math.min(NIVEL_MAX, m.nivel), m.shiny);
-    guardar(p);
-    if (Number(id) === antigo.ativo) novo.ativo = p.uid;
-  }
-  for (const p of novo.caixa) novo.doces[familia(p.id)] = (novo.doces[familia(p.id)] ?? 0) + 3;
-  return novo;
-}
-
 // completa um save de versão anterior (carregado ou colado na aba Save)
 function atualizarSave(salvo) {
   const novo = { ...estadoNovo(), ...salvo };
@@ -2084,7 +2023,6 @@ function atualizarSave(salvo) {
   novo.caixa.forEach(ajustarIV); // guardados antes das regras de IV
   novo.caixa.forEach(zerarXpNoMaximo);
   novo.limiteBom = Math.min(novo.limiteBom, 100);
-  if (!salvo.codex) novo.codex = codexDaCaixa(novo.caixa); // save antigo: conta quem está guardado
   if (salvo.shinyPegos === undefined) novo.shinyPegos = novo.caixa.filter((p) => p.shiny).length;
   novo.bolas = { ...estadoNovo().bolas, ...novo.bolas }; // bolas que não existiam no save
   // save de antes da Pokédex shiny: vale quem ainda está guardado
@@ -2104,9 +2042,7 @@ function carregar() {
   try {
     const salvo = JSON.parse(localStorage.getItem(CHAVE));
     // save sem hunt: continua caçando os Pokémon da área em que estava
-    if (salvo?.caixa) return atualizarSave({ hunt: [...ROTAS[salvo.rota ?? 0].ids], ...salvo });
-    const antigo = JSON.parse(localStorage.getItem('idle-kanto-v1'));
-    if (antigo?.meus) return migrar(antigo);
+    if (salvo?.caixa && salvo.temporada === TEMPORADA) return atualizarSave({ hunt: [...ROTAS[salvo.rota ?? 0].ids], ...salvo });
   } catch {
     // save corrompido: começa do zero sem apagar o texto guardado
   }
@@ -3284,21 +3220,28 @@ function lerTexto(texto) {
   }
 }
 
+// o save é da temporada de agora? Os de antes do wipe ficam guardados, mas não voltam a valer
+const daTemporada = (salvo) => (salvo?.temporada === TEMPORADA ? salvo : null);
+
 async function abrirConta() {
   telaDeConta('<p>Carregando o seu progresso…</p>');
   let nuvem;
   try {
     sessaoAtual = idAleatorio();
     await naMinhaPasta('sessao', 'PUT', sessaoAtual); // este aparelho passa a ser o da vez
-    nuvem = lerTexto((await naMinhaPasta('save'))?.dados);
+    const guardado = await naMinhaPasta('save');
+    nuvem = lerTexto(guardado?.dados);
+    // temporada nova: o progresso antigo vai para "anterior" antes de o save novo tomar o lugar dele
+    if (nuvem && !daTemporada(nuvem)) await naMinhaPasta('anterior', 'PUT', { dados: guardado.dados, quando: { '.sv': 'timestamp' } });
   } catch {
     // sem ler a nuvem não se começa nada: evita gravar um jogo vazio por cima do salvo
     return telaDeConta('<p class="alerta">Não consegui ler o seu progresso. Confira a internet.</p>',
       [['Tentar de novo', abrirConta]]);
   }
   const daqui = lerTexto(localStorage.getItem(chaveDaConta()));
+  if (daqui && !daTemporada(daqui)) localStorage.setItem(`${chaveDaConta()}-anterior`, JSON.stringify(daqui));
   // o mais recente vence (o do aparelho pode estar à frente se faltou internet na hora de enviar)
-  const salvo = [nuvem, daqui].filter(Boolean).sort((a, b) => b.ultimo - a.ultimo)[0];
+  const salvo = [daTemporada(nuvem), daTemporada(daqui)].filter(Boolean).sort((a, b) => b.ultimo - a.ultimo)[0];
   usarChaveDoSave(chaveDaConta());
   aparelho.id = usuario.uid; // no mercado, no chat e no ranking você é a sua conta
   fecharTelaDeConta();
@@ -3413,8 +3356,8 @@ function lerAparelho() {
 
 const aparelho = lerAparelho();
 const guardarAparelho = () => localStorage.setItem('idle-kanto-aparelho', JSON.stringify(aparelho));
-// onde todo mundo entra sem digitar nada; com o login começa uma temporada nova, vazia
-const SALA_GERAL = COM_LOGIN ? 'kantotemporada2' : 'kantogeral';
+// onde todo mundo entra sem digitar nada; com o login, cada temporada tem a sua sala (ranking, mercado, chat e arena vazios)
+const SALA_GERAL = COM_LOGIN ? `kantotemporada${TEMPORADA}` : 'kantogeral';
 const turmaAtual = () => SALA_GERAL; // todo mundo na mesma sala
 let anuncios = [];
 let erroMercado = '';
@@ -4171,7 +4114,7 @@ function darXpDaArena(uids, venceu, peso = 1) {
   for (const p of uids.map(doUid)) {
     if (!p || p.nivel >= NIVEL_MAX) continue;
     const antes = p.nivel;
-    ganharXp(p, Math.round(xpParaSubir(p.nivel) * parte * (p.shiny ? SHINY_XP : 1)));
+    ganharXp(p, Math.max(1, Math.round(xpParaSubir(p.nivel) * parte * (p.shiny ? SHINY_XP : 1) * TAXA_DE_XP)));
     if (p.nivel > antes) subiram.push(`${ESPECIES[p.id].nome} Nv${p.nivel}`);
   }
   return subiram;
@@ -5034,7 +4977,6 @@ const RAIDE_BOLAS = 5; // Premier Balls para cada um se o chefe cair; quem deu m
 const RAIDE_OVO_S = 3; // o ovo ainda balança um instante depois da hora marcada
 const RAIDE_LIMITE_S = 300; // se o chefe não cair até aqui, ele vence
 const RAIDE_PASSO = 0.1;
-const RAIDE_SHINY = 1 / 10; // chance de o seu vir shiny, sorteada para cada pessoa
 const RAIDE_SOMA_MIN = 36; // IV de 80% para cima (o shiny já começa em 91%)
 const RAIDE_REGRAS = {
   forca: 34, // força dos golpes dos jogadores
@@ -5048,13 +4990,13 @@ const RAIDE_REGRAS = {
 // A força é do nível da raide, não da espécie: assim nenhum ovo sai muito mais fácil que outro (só o tipo muda).
 const RAIDES = {
   // reforco: os números de hoje nos níveis 1 a 3 (hp e golpe são os de antes); regraDaRaide escolhe por data
-  1: { chefes: [10, 13, 129, 16, 187, 191], nivel: 15, hp: 1500, def: 93, golpe: 2500, premio: 10, chance: 0.6, reforco: { hp: 6000, golpe: 5000 } },
-  2: { chefes: [25, 58, 66, 133, 175, 246], nivel: 35, hp: 4000, def: 72, golpe: 12000, premio: 20, chance: 0.4, reforco: { hp: 8000, golpe: 15600 } },
-  3: { chefes: [65, 94, 59, 68, 181, 214], nivel: 60, hp: 9000, def: 54, golpe: 26000, premio: 35, chance: 0.25, reforco: { hp: 15750 } },
-  4: { chefes: [149, 143, 131, 130, 248, 208], nivel: 80, hp: 18000, def: 118, golpe: 34000, premio: 50, chance: 0.15 },
+  1: { chefes: [10, 13, 129, 16, 187, 191], nivel: 15, hp: 1500, def: 93, golpe: 2500, premio: 10, chance: 0.6, shiny: 1 / 30, reforco: { hp: 6000, golpe: 5000 } },
+  2: { chefes: [25, 58, 66, 133, 175, 246], nivel: 35, hp: 4000, def: 72, golpe: 12000, premio: 20, chance: 0.4, shiny: 1 / 30, reforco: { hp: 8000, golpe: 15600 } },
+  3: { chefes: [65, 94, 59, 68, 181, 214], nivel: 60, hp: 9000, def: 54, golpe: 26000, premio: 35, chance: 0.25, shiny: 1 / 30, reforco: { hp: 15750 } },
+  4: { chefes: [149, 143, 131, 130, 248, 208], nivel: 80, hp: 18000, def: 118, golpe: 34000, premio: 50, chance: 0.15, shiny: 1 / 10 },
   // Lendários: hp é o das raides antigas. Nas novas, cada um tem a vida ajustada pelo que o tipo dá (`vida`): o alvo é
   // 3 ou 4 pessoas com 6 Pokémon nível 100 de tipo forte contra ele. Sem vantagem de tipo ninguém ganha.
-  5: { chefes: [150, 144, 145, 146, 151, 243, 244, 245, 249, 250, 251], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1,
+  5: { chefes: [150, 144, 145, 146, 151, 243, 244, 245, 249, 250, 251], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1, shiny: 1 / 10,
     vida: { 150: 50000, 151: 50000, 144: 35000, 145: 32000, 146: 47000, 243: 60000, 244: 60000, 245: 37500, 249: 35000, 250: 46000, 251: 34500 } },
 };
 
@@ -5083,12 +5025,15 @@ function regraDaRaide(raide) {
 const RODADA_MS = 3600000;
 const OVO_ABERTO_MS = 1800000;
 const OVOS_POR_RODADA = 2;
+const PRIMEIRO_DIA_MS = 24 * 3600000;
+// no primeiro dia da temporada só nascem ovos de nível 1 a 3: ninguém tem time para mais
+const nivelMaximoDaHora = (hora) => (hora * RODADA_MS < TEMPORADA_COMECA + PRIMEIRO_DIA_MS ? 3 : 5);
 
 function raideDaHora(hora, vaga) {
   const rng = sementeDaRaide((Math.imul(hora, 2654435761) ^ Math.imul(vaga + 7, 40503)) >>> 0);
   rng();
   rng();
-  const nivel = 1 + Math.floor(rng() * 5);
+  const nivel = 1 + Math.floor(rng() * nivelMaximoDaHora(hora));
   const { chefes } = RAIDES[nivel];
   return {
     id: `h${hora}-${vaga}`, auto: true, hora, vaga, nivel, chefe: chefes[Math.floor(rng() * chefes.length)],
@@ -5117,7 +5062,7 @@ function numeroDaConta(uid) {
 // o Pokémon que cabe a você: se é shiny e os IVs. Outro sorteio, separado do das bolas
 function premioDaRaide(raide, uid) {
   const rng = sementeDaRaide((raide.semente ^ numeroDaConta(uid) ^ 0x5f3759df) >>> 0);
-  const shiny = raide.shiny || rng() < RAIDE_SHINY; // raide.shiny: raides lançadas com o chefe já shiny
+  const shiny = raide.shiny || rng() < RAIDES[raide.nivel].shiny; // raide.shiny: raides lançadas com o chefe já shiny; o sorteio é de cada pessoa
   const minimo = shiny ? SHINY_SOMA_MIN : RAIDE_SOMA_MIN;
   const iv = () => Math.floor(rng() * 16);
   let a, d, s;
@@ -5151,7 +5096,7 @@ function timeDaRaide(lista) {
 function turmaDaRaide(raide) {
   return Object.entries(raide.jogadores ?? {})
     // quem aparece depois da hora marcada não entra (a conta ADM tem permissão para escrever a qualquer hora)
-    .filter(([, j]) => j && typeof j.nome === 'string' && typeof j.quando === 'number' && j.quando <= raide.comeca)
+    .filter(([, j]) => j && typeof j.nome === 'string' && typeof j.quando === 'number' && j.quando <= raide.comeca && j.quando >= TEMPORADA_COMECA)
     .map(([uid, j]) => ({ uid, nome: j.nome.slice(0, 20), quando: j.quando, time: timeDaRaide(j.time) }))
     .filter((j) => j.time.length)
     .sort((a, b) => a.quando - b.quando || (a.uid < b.uid ? -1 : 1))
@@ -5758,7 +5703,6 @@ function receberCaptura(raide) {
   const nome = nomeDoPremio(raide, d);
   if (d.pegou) {
     d.p = { id: raide.chefe, nivel: RAIDES[raide.nivel].premio, xp: 0, ...d.premio };
-    contarNoCodex(d.p.id);
     ganharXpDaConta(20 + (estado.capturados[d.p.id] ? 0 : 100) + (d.p.shiny ? 500 : 0));
     if (d.p.shiny) estado.shinyPegos++;
     guardar(d.p);
@@ -5766,8 +5710,8 @@ function receberCaptura(raide) {
     const hora = Math.min(resultadoDe(raide).fim, Date.now());
     avisar(`🔥 Capturou ${ESPECIES[d.p.id].nome} na raide.`, { id: d.p.id, nivel: d.p.nivel, a: d.p.a, d: d.p.d, s: d.p.s, shiny: d.p.shiny });
     if (d.p.shiny) aoCapturarShiny(d.p, hora, ` na raide nível ${raide.nivel}`);
-    else if (raide.nivel === 5) { // com raide de hora em hora, os outros níveis encheriam o chat
-      publicarNoChat(turmaAtual(), 'elo', `capturou um ${ESPECIES[d.p.id].nome} na raide nível 5`,
+    else if (raide.nivel >= 4) { // com raide de hora em hora, os níveis de baixo encheriam o chat
+      publicarNoChat(turmaAtual(), 'elo', `capturou um ${ESPECIES[d.p.id].nome} na raide nível ${raide.nivel}`,
         Date.now() - hora > ATRASO_QUE_CONTA ? hora : undefined,
         { pokemon: { id: d.p.id, nivel: d.p.nivel, a: d.p.a, d: d.p.d, s: d.p.s, shiny: false } }).catch(() => {});
     }
@@ -5923,7 +5867,7 @@ async function lerManuais(inicio) {
   const dados = (await pegarDoBanco(urlDasRaides())) ?? {};
   manuais = Object.entries(dados).filter(([, r]) => raideValida(r))
     .map(([id, r]) => ({ ...r, id, shiny: r.shiny === true, lidaEm: inicio }))
-    .filter((r) => !passouDoPrazo(r.comeca));
+    .filter((r) => !passouDoPrazo(r.comeca) && r.comeca >= TEMPORADA_COMECA);
   // o que você usou numa raide que já saiu do banco não precisa continuar no save
   for (const id of Object.keys(estado.raides)) {
     const hora = horaDoId(id);
@@ -6297,7 +6241,7 @@ const DICAS = {
   caixa: () => [
     ['Captura', [
       'Toque em um Pokémon para abrir a ficha: lutar, evoluir, vender, anunciar ou mostrar no chat.',
-      'A chance depende da espécie e da bola. A Master Ball nunca falha.',
+      'A chance depende da espécie e da bola.',
       'Na tabela, Poké, Great e Ultra são para um normal; a última coluna, para um shiny.',
     ], tabelaDeCaptura()],
     ['IV (de 0 a 100%)', [
@@ -6329,14 +6273,12 @@ const DICAS = {
       'O nome aparece quando você vê a espécie; a imagem acende quando você captura.',
       'Evoluir também conta como espécie nova.',
       'A aba ✨ Shiny marca os shiny que você capturou, evoluiu ou recebeu.',
-      'Com 100 espécies você ganha uma Master Ball.',
     ]],
   ],
   loja: () => [
     ['Bolas', [
       `Comparada com a Poké Ball, a Great vale ${String(BOLAS.great.mult).replace('.', ',')}x e a Ultra ${String(BOLAS.ultra.mult).replace('.', ',')}x.`,
       'A Shiny Ball só é gasta em shiny.',
-      'A Master Ball não se compra: vem como prêmio das 100 espécies.',
       'Com a compra automática ligada (aba Bot), o jogo repõe o que acabar.',
     ]],
     ['Dinheiro', [
@@ -6378,8 +6320,8 @@ const DICAS = {
       'Vitória: de 10 a 35 pontos (mais contra quem está acima de você).',
       `Derrota: menos ${PERDA_NA_DERROTA} pontos. Fechar o jogo no meio também conta como derrota.`,
       'Você só ganha ou perde nas batalhas que você começa (ou que a arena automática da aba Bot começa por você).',
-      `O time todo ganha XP: ${emPct(XP_DA_ARENA.vitoria)} da barra do nível na vitória e ${emPct(XP_DA_ARENA.derrota)} na derrota.`,
-      `A vitória também dá XP de treinador: ${emPct(XP_DA_ARENA.treinador)} da barra da conta.`,
+      `O time todo ganha XP: ${emPct(XP_DA_ARENA.vitoria * TAXA_DE_XP)} da barra do nível na vitória e ${emPct(XP_DA_ARENA.derrota * TAXA_DE_XP)} na derrota.`,
+      `A vitória também dá XP de treinador: ${String(Math.round(XP_DA_ARENA.treinador * TAXA_DE_XP * 1000) / 10).replace('.', ',')}% da barra da conta.`,
       `Na arena automática, todo esse XP vale ${emPct(XP_NA_AUTOMATICA)}.`,
     ]],
     ['Ligas', [
@@ -6404,10 +6346,10 @@ const DICAS = {
       `Se o chefe cair, cada um ganha ${RAIDE_BOLAS}, e quem deu mais dano ganha 1 a mais.`,
       'São jogadas sozinhas, uma de cada vez, até capturar ou acabar. Bônus de evento não vale aqui.',
       `Não precisa estar jogando: o resultado chega quando você abrir o jogo, em até ${RAIDE_PRAZO / 86400000} dias.`,
-      `O seu pode vir shiny: 1 chance em ${Math.round(1 / RAIDE_SHINY)}, sorteada para cada pessoa. Shiny tem o dobro da chance por bola.`,
+      'O seu pode vir shiny, sorteado para cada pessoa (veja a coluna Shiny). Shiny tem o dobro da chance por bola.',
       'Todo capturado em raide vem com IV de 80% para cima (shiny, de 91%).',
-    ], el('table', 'raides', `<tr><th>Nível</th><th>Pode sair</th><th>Por bola</th><th>Vem no Nv</th></tr>${Object.entries(RAIDES)
-      .map(([n, r]) => `<tr><td>${n}</td><td>${r.chefes.map((id) => ESPECIES[id].nome).join(', ')}</td><td>${emPct(r.chance)}</td><td>${r.premio}</td></tr>`).join('')}`)],
+    ], el('table', 'raides', `<tr><th>Nível</th><th>Pode sair</th><th>Por bola</th><th>Shiny</th><th>Vem no Nv</th></tr>${Object.entries(RAIDES)
+      .map(([n, r]) => `<tr><td>${n}</td><td>${r.chefes.map((id) => ESPECIES[id].nome).join(', ')}</td><td>${emPct(r.chance)}</td><td>1 em ${Math.round(1 / r.shiny)}</td><td>${r.premio}</td></tr>`).join('')}`)],
   ],
   ranking: () => [
     ['Ranking', [
@@ -6905,9 +6847,8 @@ function itemDaLoja(img, nome, detalhe, preco, estoque, k) {
 function abaLoja(aba) {
   aba.append(el('h4', null, 'Bolas'));
   for (const [k, b] of Object.entries(BOLAS)) {
-    const detalhe = !b.preco ? 'prêmio de 100 espécies'
-      : b.multShiny ? `${dinheiro(b.preco)} · só para shiny: ${b.multShiny}x a chance de uma Poké Ball`
-        : dinheiro(b.preco);
+    const detalhe = b.multShiny ? `${dinheiro(b.preco)} · só para shiny: ${b.multShiny}x a chance de uma Poké Ball`
+      : dinheiro(b.preco);
     aba.append(itemDaLoja(b.img, b.nome, detalhe, b.preco, estado.bolas, k));
   }
   aba.append(el('h4', null, 'Poções'));
@@ -6928,6 +6869,7 @@ function abaSave(aba) {
       try {
         const novo = JSON.parse($('#save-texto').value);
         if (!Array.isArray(novo.caixa) || !novo.bolas) throw new Error();
+        if (novo.temporada !== TEMPORADA) return alert('Esse save é de outra temporada e não pode ser carregado.');
         if (confirm('Substituir o progresso deste aparelho por esse texto?')) {
           reiniciar({ ...atualizarSave(novo), ultimo: Date.now() });
         }
@@ -7157,12 +7099,6 @@ let jogoIniciado = false;
 function iniciarJogo(salvo) {
   estado = salvo;
   jogoIniciado = true;
-  const doCodex = encerrarCodex();
-  if (doCodex) {
-    const frase = `O Codex saiu. Prêmios que faltava resgatar, já na mochila: ${doCodex} Master Ball${doCodex > 1 ? 's' : ''}`;
-    avisar(frase);
-    comemorar(frase);
-  }
   entrarNaRota();
   $('#inicio').classList.toggle('hidden', !!ativo());
   // quem já usava um nome no mercado fica com ele
