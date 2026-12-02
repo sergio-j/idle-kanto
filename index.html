@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202120525">
+<meta name="versao" content="20261202123918">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -6141,6 +6141,7 @@ function quadroDaRaide() {
 const RAIDE_PRAZO = 7 * 24 * 3600 * 1000; // até aqui fica no banco: quem estava fora ainda recebe o resultado
 const RAIDE_NA_TELA = 48 * 3600 * 1000; // os cards somem antes, para não empilhar
 const RAIDE_ESPERAS = [[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']];
+const DOCES_DA_RAIDE = 10; // de quem captura o Pokémon da raide: doces dele, só aqui e só se capturar
 
 let raides = []; // as lançadas pelo dono e as automáticas; mais nova primeiro
 let manuais = [];
@@ -6208,9 +6209,10 @@ function receberCaptura(raide) {
     ganharXpDaConta(20 + (estado.capturados[d.p.id] ? 0 : 100) + (d.p.shiny ? 500 : 0));
     if (d.p.shiny) estado.shinyPegos++;
     guardar(d.p);
+    ganharDoces(d.p.id, DOCES_DA_RAIDE);
     // o chat leva a hora em que a raide acabou, não a hora em que você abriu o jogo
     const hora = Math.min(resultadoDe(raide).fim, Date.now());
-    avisar(`🔥 Capturou ${ESPECIES[d.p.id].nome} na raide.`, { id: d.p.id, nivel: d.p.nivel, a: d.p.a, d: d.p.d, s: d.p.s, shiny: d.p.shiny });
+    avisar(`🔥 Capturou ${ESPECIES[d.p.id].nome} na raide e ganhou ${DOCES_DA_RAIDE} doces dele.`, { id: d.p.id, nivel: d.p.nivel, a: d.p.a, d: d.p.d, s: d.p.s, shiny: d.p.shiny });
     if (d.p.shiny) aoCapturarShiny(d.p, hora, ` na raide nível ${raide.nivel}`);
     else if (raide.nivel >= 4) { // com raide de hora em hora, os níveis de baixo encheriam o chat
       publicarNoChat(turmaAtual(), 'elo', `capturou um ${ESPECIES[d.p.id].nome} na raide nível ${raide.nivel}`,
@@ -6231,7 +6233,7 @@ function janelaDaCaptura(raide, d) {
   janela(`<img class="grande" alt="" src="${retrato(raide.chefe, d.premio.shiny)}">
     <h3>${d.pegou ? `Você capturou o ${nome}!` : `Você não capturou o ${nome}`}</h3>
     <p>Raide nível ${raide.nivel} · ${d.pegou ? `na ${d.usadas}ª de ${d.total} Premier Balls · IV ${ivPct(d.p)}%`
-    : `as ${d.total} Premier Balls quebraram`}</p>`,
+    : `as ${d.total} Premier Balls quebraram`}</p>${d.pegou ? `<p>🍬 +${DOCES_DA_RAIDE} doces de ${ESPECIES[familia(d.p.id)].nome}</p>` : ''}`,
   [['Ver a batalha', () => abrirCenaDaRaide(raide)], ['Ok', null, 'comprar']]);
 }
 
@@ -6885,6 +6887,7 @@ const DICAS = {
       `Não precisa estar jogando: o resultado chega quando você abrir o jogo, em até ${RAIDE_PRAZO / 86400000} dias.`,
       'O seu pode vir shiny, sorteado para cada pessoa (veja a coluna Shiny). Shiny tem o dobro da chance por bola.',
       'Todo capturado em raide vem com IV de 80% para cima (shiny, de 91%).',
+      `Quem captura ganha também ${DOCES_DA_RAIDE} doces do Pokémon capturado. Sem captura, sem doces.`,
     ], el('table', 'raides', `<tr><th>Nível</th><th>Pode sair</th><th>Por bola</th><th>Shiny</th><th>Vem no Nv</th></tr>${Object.entries(RAIDES)
       .map(([n, r]) => `<tr><td>${n}</td><td>${r.chefes.map((id) => ESPECIES[id].nome).join(', ')}</td><td>${emPct(r.chance)}</td><td>1 em ${Math.round(1 / r.shiny)}</td><td>${r.premio}</td></tr>`).join('')}`)],
   ],
@@ -6913,6 +6916,12 @@ function painelDeDicas(chave) {
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '02.12.26.5',
+    itens: [
+      '🍬 <b>Raides:</b> quem capturar o Pokémon da raide ganha também 10 doces dele. Se não capturar, não ganha.',
+    ],
+  },
   {
     versao: '02.12.26.4',
     itens: [
