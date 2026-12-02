@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202144455">
+<meta name="versao" content="20261202171139">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -670,30 +670,30 @@ const EVOLUCOES = {
 // as áreas liberam quando um Pokémon seu alcança, lutando, o primeiro nível da área
 const ROTAS = [
   { nome: 'Rota 1', mansa: true, niveis: [1, 3], ids: [16, 19, 10, 13] },
-  { nome: 'Floresta de Viridian', niveis: [6, 9], ids: [10, 11, 13, 14, 25, 21, 16, 29, 32] },
-  { nome: 'Monte Lua', niveis: [10, 14], ids: [41, 74, 46, 35, 39, 27, 23, 95] },
-  { nome: 'Cerulean', niveis: [15, 20], ids: [43, 69, 60, 54, 118, 129, 63, 52, 56, 1, 4, 7] },
-  { nome: 'Vermilion', niveis: [22, 28], ids: [96, 98, 100, 81, 84, 50, 83, 72, 116, 17, 20, 133] },
-  { nome: 'Torre de Lavender', niveis: [30, 36], ids: [92, 93, 104, 109, 88, 48, 37, 58, 122] },
-  { nome: 'Zona Safari', niveis: [40, 46], ids: [111, 102, 115, 123, 127, 128, 113, 108, 114, 30, 33, 147] },
-  { nome: 'Usina de Força', niveis: [50, 56], ids: [81, 82, 100, 101, 25, 125, 137, 66, 106, 107] },
-  { nome: 'Ilhas Seafoam', niveis: [60, 66], ids: [86, 87, 90, 120, 79, 124, 131, 138, 140] },
-  { nome: 'Ilha Cinnabar', niveis: [70, 76], ids: [77, 126, 4, 58, 37, 142, 132, 143] },
-  { nome: 'Victory Road', niveis: [80, 88], ids: [67, 75, 95, 112, 42, 57, 24, 148, 22, 28, 53] },
-  { nome: 'Caverna de Cerulean', niveis: [90, 100], ids: [132, 64, 47, 49, 97, 85, 40, 26] },
+  { nome: 'Floresta de Viridian', niveis: [6, 9], ids: [25, 21, 29, 32] },
+  { nome: 'Monte Lua', niveis: [10, 14], ids: [41, 74, 46, 35, 39, 27, 23] },
+  { nome: 'Cerulean', niveis: [15, 20], ids: [43, 69, 60, 54, 118, 52, 1, 4, 7] },
+  { nome: 'Vermilion', niveis: [22, 28], ids: [98, 84, 50, 83, 72, 116, 133] },
+  { nome: 'Torre de Lavender', niveis: [30, 36], ids: [92, 109, 88, 48, 37, 58] },
+  { nome: 'Zona Safari', niveis: [40, 46], ids: [102, 123, 127, 128, 114, 108] },
+  { nome: 'Usina de Força', niveis: [50, 56], ids: [100, 81, 125, 137, 66, 106] },
+  { nome: 'Ilhas Seafoam', niveis: [60, 66], ids: [86, 90, 120, 79, 124, 131, 129] },
+  { nome: 'Ilha Cinnabar', niveis: [70, 76], ids: [77, 126, 142, 143, 138, 140] },
+  { nome: 'Victory Road', niveis: [80, 88], ids: [95, 56, 111, 107, 147, 104] },
+  { nome: 'Caverna de Cerulean', niveis: [90, 100], ids: [63, 96, 122, 113, 132, 115] },
   // Johto (quem não diz a região é de Kanto)
   { nome: 'Rota 29', regiao: 'Johto', mansa: true, niveis: [1, 3], ids: [161, 163, 165, 167] },
   { nome: 'Floresta Ilex', regiao: 'Johto', niveis: [6, 9], ids: [172, 173, 174, 187, 191, 204] },
-  { nome: 'Caverna da União', regiao: 'Johto', niveis: [10, 14], ids: [194, 206, 201, 218, 231, 216] },
-  { nome: 'Goldenrod', regiao: 'Johto', niveis: [15, 20], ids: [152, 155, 158, 175, 209, 183, 193, 190, 179] },
-  { nome: 'Lago da Fúria', regiao: 'Johto', niveis: [22, 28], ids: [170, 223, 211, 222, 162, 166, 168, 180, 188, 195] },
-  { nome: 'Torre Queimada', regiao: 'Johto', niveis: [30, 36], ids: [198, 200, 228, 236, 153, 156, 159, 164, 177] },
-  { nome: 'Parque Nacional', regiao: 'Johto', niveis: [40, 46], ids: [203, 214, 213, 202, 234, 241, 185, 176, 178, 189, 192] },
-  { nome: 'Caminho Gelado', regiao: 'Johto', niveis: [50, 56], ids: [215, 220, 225, 238, 171, 205, 184, 210] },
-  { nome: 'Ilhas Redemoinho', regiao: 'Johto', niveis: [60, 66], ids: [224, 226, 186, 199, 221, 230] },
-  { nome: 'Rota 45', regiao: 'Johto', niveis: [70, 76], ids: [207, 227, 232, 235, 239, 240, 217, 219, 229] },
-  { nome: 'Monte Mortar', regiao: 'Johto', niveis: [80, 88], ids: [246, 247, 181, 154, 157, 160, 182, 196, 197, 237, 208, 212] },
-  { nome: 'Monte Prata', regiao: 'Johto', niveis: [90, 100], ids: [248, 169, 233, 242] },
+  { nome: 'Caverna da União', regiao: 'Johto', niveis: [10, 14], ids: [194, 206, 218, 216] },
+  { nome: 'Goldenrod', regiao: 'Johto', niveis: [15, 20], ids: [152, 155, 158, 175, 209] },
+  { nome: 'Lago da Fúria', regiao: 'Johto', niveis: [22, 28], ids: [170, 183, 193, 179] },
+  { nome: 'Torre Queimada', regiao: 'Johto', niveis: [30, 36], ids: [198, 228, 177, 190] },
+  { nome: 'Parque Nacional', regiao: 'Johto', niveis: [40, 46], ids: [203, 213, 202, 234, 241] },
+  { nome: 'Caminho Gelado', regiao: 'Johto', niveis: [50, 56], ids: [215, 220, 225, 238] },
+  { nome: 'Ilhas Redemoinho', regiao: 'Johto', niveis: [60, 66], ids: [226, 222, 223, 211] },
+  { nome: 'Rota 45', regiao: 'Johto', niveis: [70, 76], ids: [207, 235, 239, 240] },
+  { nome: 'Monte Mortar', regiao: 'Johto', niveis: [80, 88], ids: [246, 236, 214, 231] },
+  { nome: 'Monte Prata', regiao: 'Johto', niveis: [90, 100], ids: [201, 227, 200, 185] },
 ];
 
 // os lendários (144-146, 150, 151, 243-245, 249-251) não estão em nenhuma área: só saem nas raides
@@ -1372,23 +1372,14 @@ function caminho(d, ate) {
 
 // ---------- hunt ----------
 
-// área onde cada espécie vive; evoluções que não são selvagens ficam 2 áreas depois da anterior
+// área onde cada espécie vive (cada uma só em uma). As listas em ROTAS não têm evoluções, que não aparecem na caçada:
+// para ter o shiny de uma, cace o anterior e evolua
 const AREA = {};
-ROTAS.forEach((r, i) => r.ids.forEach((id) => { AREA[id] ??= i; }));
-// (os de Johto estão todos nas listas; aqui sobram só evoluções de Kanto, que ficam em Kanto)
-const ULTIMA_DE_KANTO = ROTAS.findIndex((r) => r.regiao) - 1;
-for (let volta = 0; volta < 3; volta++) {
-  for (const [de, [para]] of Object.entries(EVOLUCOES)) {
-    if (AREA[de] === undefined || de > 151) continue;
-    for (const id of [].concat(para)) AREA[id] ??= Math.min(ULTIMA_DE_KANTO, AREA[de] + 2);
-  }
-}
+ROTAS.forEach((r, i) => r.ids.forEach((id) => { AREA[id] = i; }));
 
-// quem é evolução de outro não aparece na caçada: para ter o shiny dele, cace o anterior e evolua
-for (const id of Object.keys(AREA)) if (ehEvolucao(Number(id))) delete AREA[id];
-
-// pelo nível da área, ou porque você já tem a espécie (uma evolução, por exemplo)
-const liberada = (id) => AREA[id] === 0 || estado.nivelRecorde >= ROTAS[AREA[id]].niveis[0] || !!estado.capturados[id];
+const areaAberta = (area) => area === 0 || estado.nivelRecorde >= ROTAS[area].niveis[0];
+// pelo nível da área, ou porque você já tem a espécie (um presente, por exemplo)
+const liberada = (id) => areaAberta(AREA[id]) || !!estado.capturados[id];
 
 const HUNT_MAX = 5; // o tamanho de uma onda
 
@@ -6967,6 +6958,12 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '02.12.26.9',
+    itens: [
+      '🗺 <b>Áreas reorganizadas:</b> sem as evoluções, os Pokémon foram redistribuídos para que todas as áreas, inclusive as de nível alto (Victory Road, Caverna de Cerulean, Monte Prata...), tenham de 4 a 9 Pokémon. Cada Pokémon continua em uma área só, e alguns mudaram de lugar.',
+    ],
+  },
+  {
     versao: '02.12.26.8',
     itens: [
       '🧬 <b>Evoluções fora da caçada:</b> Pokémon que são evolução de outro (como Raticate e Machoke) não aparecem mais nas hunts. Para ter um, cace o anterior e evolua com doces; para o shiny, cace o shiny do anterior e evolua.',
@@ -7537,8 +7534,7 @@ function abaHunt(aba) {
   regiaoDaHunt ??= ROTAS[estado.rota]?.regiao ?? 'Kanto';
   ROTAS.forEach((rota, area) => {
     const daArea = ESPECIES.slice(1).filter((x) => AREA[x.id] === area);
-    if (!daArea.length) return; // área que só tinha evoluções
-    const aberta = area === 0 || estado.nivelRecorde >= rota.niveis[0];
+    const aberta = areaAberta(area);
     const secao = el('div', null,
       `<h4>${rota.nome} · Nv${rota.niveis.join('-')}${aberta ? '' : ` · 🔒 chegue ao nível ${rota.niveis[0]}`}</h4>`);
     const grade = el('div', 'grade');
