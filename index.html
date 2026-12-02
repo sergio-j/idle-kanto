@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202171139">
+<meta name="versao" content="20261202183423">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -852,7 +852,7 @@ const NIVEL_MAX = 100;
 const POTENCIA = 40; // força base dos golpes
 const FORCA_DO_SEU_GOLPE = 0.55; // só o seu lado: de igual para igual são uns 4 ou 5 golpes para derrubar
 const CAIXA_MAX = 600;
-const CHANCE_SHINY = 1 / 10240; // raro de encontrar...
+const CHANCE_SHINY = 1 / 12500; // raro de encontrar...
 const SHINY_CAPTURA = 2; // ...mas com o dobro da chance de ser capturado
 const MAPA_L = 30;
 const MAPA_A = 22;
@@ -870,15 +870,15 @@ function cpm(nivel) {
   return PONTOS_CPM.at(-1)[1];
 }
 
-// shiny: IV de no mínimo 91% (41 de 45), +12% em todos os atributos e +50% de XP
+// shiny: IV de no mínimo 82% (37 de 45), +12% em todos os atributos e +50% de XP
 // normal: IV de 0 a 100%. Mesmo um 100% fica atrás de qualquer shiny da espécie, por causa dos +12%
-const SHINY_SOMA_MIN = 41;
+const SHINY_SOMA_MIN = 37;
 const SHINY_BONUS = 1.12;
 const SHINY_XP = 1.5;
 const bonusDe = (p) => (p.shiny ? SHINY_BONUS : 1);
 
-// abaixo do piso, sorteia de novo até passar: assim saem todas as notas de 91% a 100%
-// (completar ponto a ponto parava quase sempre em 91%)
+// abaixo do piso, sorteia de novo até passar: assim saem todas as notas de 82% a 100%
+// (completar ponto a ponto parava quase sempre no piso)
 function melhorarShiny(p) {
   if (!p.shiny) return p;
   while (p.a + p.d + p.s < SHINY_SOMA_MIN) {
@@ -5518,7 +5518,9 @@ const RAIDE_BOLAS = 5; // Premier Balls para cada um se o chefe cair; quem deu m
 const RAIDE_OVO_S = 3; // o ovo ainda balança um instante depois da hora marcada
 const RAIDE_LIMITE_S = 300; // se o chefe não cair até aqui, ele vence
 const RAIDE_PASSO = 0.1;
-const RAIDE_SOMA_MIN = 36; // IV de 80% para cima (o shiny já começa em 91%)
+const RAIDE_SOMA_MIN_ANTIGA = 36; // IV de 80% para cima: as raides por hora (as de antes da era de 10 minutos)
+const RAIDE_SOMA_MIN = 30; // IV de 67% para cima (o shiny já começa em 82%)
+const SHINY_SOMA_MIN_ANTIGA = 41; // o piso do IV do shiny nas raides por hora
 const RAIDE_REGRAS = {
   forca: 34, // força dos golpes dos jogadores
   ritmo: 1, // segundos entre golpes de cada Pokémon
@@ -5531,15 +5533,18 @@ const RAIDE_REGRAS = {
 // A força é do nível da raide, não da espécie: assim nenhum ovo sai muito mais fácil que outro (só o tipo muda).
 const RAIDES = {
   // reforco: os números de hoje nos níveis 1 a 3 (hp e golpe são os de antes); regraDaRaide escolhe por data
-  1: { chefes: [10, 13, 129, 16, 187, 191], nivel: 15, hp: 1500, def: 93, golpe: 2500, premio: 10, chance: 0.6, shiny: 1 / 30, reforco: { hp: 6000, golpe: 5000 } },
-  2: { chefes: [25, 58, 66, 133, 175, 246], nivel: 35, hp: 4000, def: 72, golpe: 12000, premio: 20, chance: 0.4, shiny: 1 / 30, reforco: { hp: 8000, golpe: 15600 } },
-  3: { chefes: [65, 94, 59, 68, 181, 214], nivel: 60, hp: 9000, def: 54, golpe: 26000, premio: 35, chance: 0.25, shiny: 1 / 30, reforco: { hp: 15750 } },
-  4: { chefes: [149, 143, 131, 130, 248, 208], nivel: 80, hp: 18000, def: 118, golpe: 34000, premio: 50, chance: 0.15, shiny: 1 / 50 },
+  1: { chefes: [10, 13, 129, 16, 187, 191], nivel: 15, hp: 1500, def: 93, golpe: 2500, premio: 10, chance: 0.6, shiny: 1 / 50, reforco: { hp: 6000, golpe: 5000 } },
+  2: { chefes: [25, 58, 66, 133, 175, 246], nivel: 35, hp: 4000, def: 72, golpe: 12000, premio: 20, chance: 0.4, shiny: 1 / 50, reforco: { hp: 8000, golpe: 15600 } },
+  3: { chefes: [65, 94, 59, 68, 181, 214], nivel: 60, hp: 9000, def: 54, golpe: 26000, premio: 35, chance: 0.25, shiny: 1 / 50, reforco: { hp: 15750 } },
+  4: { chefes: [149, 143, 131, 130, 248, 208], nivel: 80, hp: 18000, def: 118, golpe: 34000, premio: 50, chance: 0.15, shiny: 1 / 100 },
   // Lendários: hp é o das raides antigas. Nas novas, cada um tem a vida ajustada pelo que o tipo dá (`vida`): o alvo é
   // 3 ou 4 pessoas com 6 Pokémon nível 100 de tipo forte contra ele. Sem vantagem de tipo ninguém ganha.
-  5: { chefes: [150, 144, 145, 146, 151, 243, 244, 245, 249, 250, 251], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1, shiny: 1 / 50,
+  5: { chefes: [150, 144, 145, 146, 151, 243, 244, 245, 249, 250, 251], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1, shiny: 1 / 100,
     vida: { 150: 50000, 151: 50000, 144: 35000, 145: 32000, 146: 47000, 243: 60000, 244: 60000, 245: 37500, 249: 35000, 250: 46000, 251: 34500 } },
 };
+
+// A chance de shiny das raides por hora (as de antes da era de 10 minutos)
+const SHINY_ANTIGO = { 1: 1 / 30, 2: 1 / 30, 3: 1 / 30, 4: 1 / 50, 5: 1 / 50 };
 
 // Na raide a tipagem decide: vantagem vale 3x (a dupla também) e golpe resistido quase não faz cócega.
 function vantagemNaRaide(idAtacante, idChefe) {
@@ -5560,15 +5565,41 @@ function regraDaRaide(raide) {
 }
 
 // ---------- as raides automáticas ----------
-// A cada hora cheia nascem 2 ovos e a luta é meia hora depois; o resto da hora é a pausa. Não há servidor para
-// lançar nada: nível, chefe e semente saem do número da hora, iguais em todo aparelho.
+// Não há servidor para lançar nada: nível, chefe e semente saem de um número do relógio, iguais em todo aparelho.
 // (as listas de chefes entram nessa conta: mudar uma muda as raides já sorteadas, então só mexa nelas sem raide pendente)
-const RODADA_MS = 3600000;
-const OVO_ABERTO_MS = 1800000;
-const OVOS_POR_RODADA = 2;
+//
+// Agora nasce um ovo novo a cada 10 minutos e a luta é 20 minutos depois: sempre há 2 ovos esperando, as lutas começam de
+// 10 em 10 minutos e nunca juntas. Cada rodada (n = tempo / 10 min) tem um ovo, e o banco guarda quem confirmou em /raidesDaHora/n/0.
+const RODADA_MS = 600000;
+const OVO_ABERTO_MS = 1200000;
+// a era das raides de 10 minutos: de antes disto valem só as raides por hora, e o número novo de IV e de shiny é o de depois
+const NOVA_ERA_DAS_RAIDES_MS = Date.UTC(2026, 11, 2, 21, 0, 0);
+// peso de cada nível no sorteio, de 1 a 5 (soma 100): os lendários (4 e 5) saem uns 11 por dia
+const PESO_DOS_NIVEIS = [35, 25, 20, 12, 8];
+const regrasNovasDaRaide = (raide) => (raide.auto ? String(raide.id).startsWith('r') : raide.comeca >= NOVA_ERA_DAS_RAIDES_MS);
+
+function raideDaRodada(n) {
+  const rng = sementeDaRaide((Math.imul(n, 2654435761) ^ 0x9e3779b1) >>> 0);
+  rng();
+  rng();
+  let sorte = rng() * 100;
+  let nivel = 1;
+  while (nivel < 5 && sorte >= PESO_DOS_NIVEIS[nivel - 1]) sorte -= PESO_DOS_NIVEIS[nivel - 1], nivel++;
+  const { chefes } = RAIDES[nivel];
+  return {
+    id: `r${n}-0`, auto: true, hora: n, vaga: 0, nivel, chefe: chefes[Math.floor(rng() * chefes.length)],
+    shiny: false, semente: Math.floor(rng() * 4294967296), comeca: n * RODADA_MS + OVO_ABERTO_MS,
+  };
+}
+
+// As raides por hora (a cada hora cheia nasciam 2 ovos, e a luta era meia hora depois) ficam aqui só para quem entrou numa delas
+// receber o resultado: as regras dela não mudam.
+const HORA_MS = 3600000;
+const OVO_DA_HORA_MS = 1800000;
+const OVOS_POR_HORA = 2;
 const PRIMEIRO_DIA_MS = 24 * 3600000;
 // no primeiro dia da temporada só nascem ovos de nível 1 a 3: ninguém tem time para mais
-const nivelMaximoDaHora = (hora) => (hora * RODADA_MS < TEMPORADA_COMECA + PRIMEIRO_DIA_MS ? 3 : 5);
+const nivelMaximoDaHora = (hora) => (hora * HORA_MS < TEMPORADA_COMECA + PRIMEIRO_DIA_MS ? 3 : 5);
 
 function raideDaHora(hora, vaga) {
   const rng = sementeDaRaide((Math.imul(hora, 2654435761) ^ Math.imul(vaga + 7, 40503)) >>> 0);
@@ -5578,7 +5609,7 @@ function raideDaHora(hora, vaga) {
   const { chefes } = RAIDES[nivel];
   return {
     id: `h${hora}-${vaga}`, auto: true, hora, vaga, nivel, chefe: chefes[Math.floor(rng() * chefes.length)],
-    shiny: false, semente: Math.floor(rng() * 4294967296), comeca: hora * RODADA_MS + OVO_ABERTO_MS,
+    shiny: false, semente: Math.floor(rng() * 4294967296), comeca: hora * HORA_MS + OVO_DA_HORA_MS,
   };
 }
 
@@ -5603,8 +5634,9 @@ function numeroDaConta(uid) {
 // o Pokémon que cabe a você: se é shiny e os IVs. Outro sorteio, separado do das bolas
 function premioDaRaide(raide, uid) {
   const rng = sementeDaRaide((raide.semente ^ numeroDaConta(uid) ^ 0x5f3759df) >>> 0);
-  const shiny = raide.shiny || rng() < RAIDES[raide.nivel].shiny; // raide.shiny: raides lançadas com o chefe já shiny; o sorteio é de cada pessoa
-  const minimo = shiny ? SHINY_SOMA_MIN : RAIDE_SOMA_MIN;
+  const nova = regrasNovasDaRaide(raide);
+  const shiny = raide.shiny || rng() < (nova ? RAIDES[raide.nivel].shiny : SHINY_ANTIGO[raide.nivel]); // raide.shiny: raides lançadas com o chefe já shiny; o sorteio é de cada pessoa
+  const minimo = shiny ? (nova ? SHINY_SOMA_MIN : SHINY_SOMA_MIN_ANTIGA) : (nova ? RAIDE_SOMA_MIN : RAIDE_SOMA_MIN_ANTIGA);
   const iv = () => Math.floor(rng() * 16);
   let a, d, s;
   do [a, d, s] = [iv(), iv(), iv()];
@@ -6175,7 +6207,7 @@ function quadroDaRaide() {
 </script>
 <script>
 // A aba Raides: o que está no banco, o card de cada uma, confirmar presença e o time.
-// A cada hora cheia nascem 2 ovos sozinhos (raideDaHora, em raide-luta.js). Quem lança uma extra é o dono do jogo
+// A cada 10 minutos nasce um ovo sozinho (raideDaRodada, em raide-luta.js). Quem lança uma extra é o dono do jogo
 // (as regras do banco só deixam essa conta criar em /raides).
 const RAIDE_PRAZO = 7 * 24 * 3600 * 1000; // até aqui fica no banco: quem estava fora ainda recebe o resultado
 const RAIDE_NA_TELA = 48 * 3600 * 1000; // os cards somem antes, para não empilhar
@@ -6184,8 +6216,8 @@ const DOCES_DA_RAIDE = 10; // de quem captura o Pokémon da raide: doces dele, s
 
 let raides = []; // as lançadas pelo dono e as automáticas; mais nova primeiro
 let manuais = [];
-const horasLidas = new Map(); // hora -> { dados, lidaEm }: o que o banco tem de cada hora que importa para você
-let horaJuntada = 0;
+const horasLidas = new Map(); // 'r' + rodada (ou 'h' + hora, nas antigas) -> { dados, lidaEm }: o que o banco tem do que importa para você
+let rodadaJuntada = 0;
 let erroDasRaides = '';
 let leituraDasRaides = null; // a que está em andamento
 let ultimaLeituraDasRaides = 0;
@@ -6367,9 +6399,22 @@ function editarTimeDaRaide() {
 const raideValida = (r) => !!r && inteiro(r.nivel, 1, 5) && inteiro(r.chefe, 1, TOTAL_ESPECIES)
   && Number.isFinite(r.comeca) && Number.isInteger(r.semente);
 
-const horaDoId = (id) => Number(/^h(\d+)-\d$/.exec(id)?.[1] ?? 0); // 0 = não é uma raide da hora
+// 'r123-0' é a raide da rodada 123 (de 10 minutos); 'h123-1', a do ovo 1 da hora 123 (as antigas, só de quem entrou nelas)
+const autoDoId = (id) => {
+  const m = /^([hr])(\d+)-(\d)$/.exec(id);
+  if (!m) return null;
+  return m[1] === 'r' ? raideDaRodada(Number(m[2])) : raideDaHora(Number(m[2]), Number(m[3]));
+};
+const chaveDoId = (id) => /^([hr]\d+)-\d$/.exec(id)?.[1] ?? null;
+const autosDaChave = (chave) => {
+  const n = Number(chave.slice(1));
+  return chave[0] === 'r' ? [raideDaRodada(n)] : Array.from({ length: OVOS_POR_HORA }, (_, vaga) => raideDaHora(n, vaga));
+};
 const passouDoPrazo = (comeca) => comeca <= Date.now() - RAIDE_PRAZO;
-const horaAtual = () => Math.floor(Date.now() / RODADA_MS);
+const rodadaAtual = () => Math.floor(Date.now() / RODADA_MS);
+// os ovos que ainda esperam, estão lutando ou acabaram de lutar: a rodada de agora e as 3 de antes
+const rodadasQueImportam = () => Array.from({ length: 4 }, (_, i) => rodadaAtual() - 3 + i)
+  .filter((n) => n * RODADA_MS >= Math.max(NOVA_ERA_DAS_RAIDES_MS, TEMPORADA_COMECA));
 
 function lerRaides() {
   if (!podeSincronizar()) return Promise.resolve();
@@ -6413,35 +6458,36 @@ async function lerManuais(inicio) {
     .filter((r) => !passouDoPrazo(r.comeca) && r.comeca >= TEMPORADA_COMECA);
   // o que você usou numa raide que já saiu do banco não precisa continuar no save
   for (const id of Object.keys(estado.raides)) {
-    const hora = horaDoId(id);
-    if (hora ? passouDoPrazo(raideDaHora(hora, 0).comeca) : !dados[id]) delete estado.raides[id];
+    const auto = autoDoId(id);
+    if (auto ? passouDoPrazo(auto.comeca) : !dados[id]) delete estado.raides[id];
   }
 }
 
-// as automáticas: o ovo é sorteado, o banco só guarda quem confirmou. Lê a hora de agora e as em que você entrou
+// as automáticas: o ovo é sorteado, o banco só guarda quem confirmou. Lê as rodadas que importam e as em que você entrou
 async function lerHoras(inicio) {
-  const quais = new Set([horaAtual()]);
+  const quais = new Set(rodadasQueImportam().map((n) => `r${n}`));
   for (const id of Object.keys(estado.inscricoes)) {
-    const hora = horaDoId(id);
-    if (!hora || passouDoPrazo(raideDaHora(hora, 0).comeca)) delete estado.inscricoes[id];
-    else quais.add(hora);
+    const auto = autoDoId(id);
+    if (!auto || passouDoPrazo(auto.comeca)) delete estado.inscricoes[id];
+    else quais.add(chaveDoId(id));
   }
-  // depois que a turma fecha, o que o banco tem daquela hora não muda mais: não precisa ler de novo
-  const faltam = [...quais].filter((hora) => (horasLidas.get(hora)?.lidaEm ?? 0) < raideDaHora(hora, 0).comeca + FOLGA_DA_TURMA);
-  await Promise.all(faltam.map(async (hora) => {
-    horasLidas.set(hora, { dados: await pegarDoBanco(`${BANCO}/raidesDaHora/${hora}.json`), lidaEm: inicio });
+  // depois que a turma fecha, o que o banco tem daquele ovo não muda mais: não precisa ler de novo
+  const faltam = [...quais].filter((chave) => (horasLidas.get(chave)?.lidaEm ?? 0) < autosDaChave(chave)[0].comeca + FOLGA_DA_TURMA);
+  await Promise.all(faltam.map(async (chave) => {
+    horasLidas.set(chave, { dados: await pegarDoBanco(`${BANCO}/raidesDaHora/${chave.slice(1)}.json`), lidaEm: inicio });
   }));
-  for (const hora of horasLidas.keys()) if (!quais.has(hora)) horasLidas.delete(hora);
+  for (const chave of horasLidas.keys()) if (!quais.has(chave)) horasLidas.delete(chave);
 }
 
 function juntarRaides() {
-  horaJuntada = horaAtual();
-  const horas = new Set([...horasLidas.keys(), horaJuntada]); // o ovo de agora existe mesmo antes de qualquer leitura
+  rodadaJuntada = rodadaAtual();
+  // os ovos de agora existem mesmo antes de qualquer leitura
+  const chaves = new Set([...horasLidas.keys(), ...rodadasQueImportam().map((n) => `r${n}`)]);
   const autos = [];
-  for (const hora of horas) {
-    const lida = horasLidas.get(hora);
-    for (let vaga = 0; vaga < OVOS_POR_RODADA; vaga++) {
-      autos.push({ ...raideDaHora(hora, vaga), jogadores: lida?.dados?.[vaga] ?? {}, lidaEm: lida?.lidaEm ?? 0 });
+  for (const chave of chaves) {
+    const lida = horasLidas.get(chave);
+    for (const raide of autosDaChave(chave)) {
+      autos.push({ ...raide, jogadores: lida?.dados?.[raide.vaga] ?? {}, lidaEm: lida?.lidaEm ?? 0 });
     }
   }
   raides = [...manuais, ...autos].sort((a, b) => b.comeca - a.comeca);
@@ -6452,7 +6498,8 @@ const esperando = () => raides.filter((r) => faseDaRaide(r) === 'espera' && Date
 const chaveDasEsperas = () => esperando().map((r) => r.id).sort().join();
 
 // Os avisos de ovo no Global do chat. Saem das próprias raides, que são iguais em todo aparelho: ninguém escreve
-// nada no banco e a mesma linha aparece para todo mundo. Ficam as últimas 3 horas, uma linha por rodada.
+// nada no banco e a mesma linha aparece para todo mundo. Ficam as últimas 3 horas, e só dos ovos de 4★ e 5★:
+// com um ovo a cada 10 minutos, os de 1 a 3 encheriam o chat.
 function avisosDeRaide() {
   const hm = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const aviso = (id, quando, niveis, comeca) => {
@@ -6463,27 +6510,27 @@ function avisosDeRaide() {
       texto: `${lendario ? '⭐' : '🥚'} ${chegou}. A luta é às ${hm(comeca)}. Vá até a aba Raides e confira!` };
   };
   const avisos = [];
-  for (let hora = horaAtual() - 2; hora <= horaAtual(); hora++) {
-    if (hora * RODADA_MS < TEMPORADA_COMECA) continue;
-    const ovos = Array.from({ length: OVOS_POR_RODADA }, (_, vaga) => raideDaHora(hora, vaga));
-    avisos.push(aviso(`h${hora}`, hora * RODADA_MS, ovos.map((o) => o.nivel), ovos[0].comeca));
+  for (let n = rodadaAtual() - 18; n <= rodadaAtual(); n++) {
+    if (n * RODADA_MS < Math.max(NOVA_ERA_DAS_RAIDES_MS, TEMPORADA_COMECA)) continue;
+    const ovo = raideDaRodada(n);
+    if (ovo.nivel >= 4) avisos.push(aviso(`r${n}`, n * RODADA_MS, [ovo.nivel], ovo.comeca));
   }
   for (const r of manuais) {
-    if (r.comeca < Date.now() - 3 * RODADA_MS) continue;
+    if (r.comeca < Date.now() - 3 * HORA_MS) continue;
     avisos.push(aviso(r.id, Math.min(r.comeca - 30 * 60000, Date.now()), [r.nivel], r.comeca));
   }
   return avisos;
 }
 
-// uma faixa por rodada de ovos, em cada aparelho
+// uma faixa por ovo de 4★ ou 5★, em cada aparelho (um ovo a cada 10 minutos encheria a tela de faixas)
 function anunciarRaide() {
-  const novas = esperando();
-  const chave = chaveDasEsperas();
+  const novas = esperando().filter((r) => !r.auto || r.nivel >= 4);
+  const chave = novas.map((r) => r.id).sort().join();
   if (!novas.length || aparelho.raideVista === chave) return;
   aparelho.raideVista = chave;
   guardarAparelho();
   const min = Math.max(1, Math.round((Math.min(...novas.map((r) => r.comeca)) - Date.now()) / 60000));
-  const frase = `Ovos de raide: ${novas.map((r) => `nível ${r.nivel}`).join(' e ')}. A luta é em ${min} min! Vá até a aba Raides e confirme`;
+  const frase = `${novas.length > 1 ? 'Ovos' : 'Ovo'} de raide: ${novas.map((r) => `nível ${r.nivel}`).join(' e ')}. A luta é em ${min} min! Vá até a aba Raides e confirme`;
   avisar(`🥚 ${frase}`);
   comemorar(`🥚 ${frase}`);
 }
@@ -6502,7 +6549,7 @@ function atualizarRaides(forcar = false) {
   }
   marcarBotaoDoChat();
   if (!vendoRaides()) return;
-  const marca = JSON.stringify([erroDasRaides, estado.timeDaRaide, estado.time, horaAtual(),
+  const marca = JSON.stringify([erroDasRaides, estado.timeDaRaide, estado.time, rodadaAtual(),
     ...raides.map((r) => [r.id, faseDaRaide(r), turmaDaRaide(r).map((j) => [j.nome, j.time]), confirmei(r), desfechoDe(r), estado.caixa.length >= CAIXA_MAX])]);
   if (forcar || marca !== marcaDasRaides) {
     marcaDasRaides = marca;
@@ -6595,7 +6642,7 @@ function cancelarRaide(raide) {
 
 function secaoDeRaideDoDono() {
   const titulo = el('h3', 'titulo-raide', '🔥 Raide');
-  const aviso = el('p', null, 'De hora em hora nascem 2 ovos sozinhos. Aqui você lança uma extra.');
+  const aviso = el('p', null, 'A cada 10 minutos nasce um ovo sozinho. Aqui você lança uma extra.');
   const marcada = manuais.find((r) => faseDaRaide(r) === 'espera');
   if (marcada) {
     const falta = Math.max(0, Math.ceil((marcada.comeca - Date.now()) / 60000));
@@ -6729,8 +6776,8 @@ function desenharCartoesDaRaide() {
     .sort((a, b) => peso[faseDaRaide(a)] - peso[faseDaRaide(b)] || b.comeca - a.comeca);
   const cartoes = ordem.map((r) => por[faseDaRaide(r)](r));
   if (!esperando().some((r) => r.auto)) {
-    const hora = new Date((horaAtual() + 1) * RODADA_MS).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    cartoes.unshift(el('p', null, `🥚 Próximos ovos às ${hora}.`));
+    const hora = new Date((rodadaAtual() + 1) * RODADA_MS).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    cartoes.unshift(el('p', null, `🥚 Próximo ovo às ${hora}.`));
   }
   if (erroDasRaides) cartoes.push(el('p', 'alerta', erroDasRaides));
   lugar.replaceChildren(...cartoes);
@@ -6749,8 +6796,8 @@ function canalDeRaides(aba) {
 setInterval(() => {
   if (!podeSincronizar()) return;
   entregarCapturas();
-  // virou a hora: os ovos novos já existem, antes mesmo de ler o banco
-  if (horaAtual() !== horaJuntada) juntarRaides();
+  // virou a rodada: o ovo novo já existe, antes mesmo de ler o banco
+  if (rodadaAtual() !== rodadaJuntada) juntarRaides();
   // passou da hora: lê logo, para fechar a turma
   const fechando = raides.some((r) => !turmaFechada(r) && Date.now() >= r.comeca + FOLGA_DA_TURMA);
   // com os cards na tela confere a cada poucos segundos; com ovos abertos, de vez em quando; senão, a cada minuto
@@ -6816,12 +6863,12 @@ const DICAS = {
     ['IV (de 0 a 100%)', [
       'É a qualidade de nascença do Pokémon e não muda: ataque, defesa e HP.',
       `Na caçada os IVs altos são raros: 70% ou mais em 1 a cada ${numero(1 / FAIXAS_DE_IV_RARO[2][0])} selvagens, 80% ou mais em 1 a cada ${numero(1 / FAIXAS_DE_IV_RARO[1][0])} e 90% ou mais em 1 a cada ${numero(1 / FAIXAS_DE_IV_RARO[0][0])}. O resto fica abaixo de 70%.`,
-      'Quem quer um forte de verdade vai de raide: tudo que sai de lá tem 80% ou mais.',
+      'Quem quer um forte de verdade vai de raide: tudo que sai de lá tem 67% ou mais.',
       'Estrelas: ★ a partir de 51%, ★★ de 67%, ★★★ de 82% e 💯 no perfeito.',
     ]],
     ['✨ Shiny', [
       `Aparece em cerca de 1 a cada ${Math.round(1 / (CHANCE_SHINY * vezesShiny()))} selvagens${vezesShiny() > 1 ? ' (com o evento de agora)' : ''}.`,
-      `Tem IV de 91% para cima, +${Math.round((SHINY_BONUS - 1) * 100)}% em tudo, +${Math.round((SHINY_XP - 1) * 100)}% de XP e vale 10x na venda.`,
+      `Tem IV de 82% para cima, +${Math.round((SHINY_BONUS - 1) * 100)}% em tudo, +${Math.round((SHINY_XP - 1) * 100)}% de XP e vale 10x na venda.`,
       `É mais fácil de pegar: o dobro da chance nas bolas comuns, e a Shiny Ball ainda multiplica por ${BOLAS.shiny.multShiny}.`,
     ]],
     ['🍬 Doces e evolução', [
@@ -6844,16 +6891,6 @@ const DICAS = {
       'O nome aparece quando você vê a espécie; a imagem acende quando você captura.',
       'Evoluir também conta como espécie nova.',
       'A aba ✨ Shiny marca os shiny que você capturou, evoluiu ou recebeu.',
-    ]],
-  ],
-  loja: () => [
-    ['Bolas', [
-      `Comparada com a Poké Ball, a Great vale ${String(BOLAS.great.mult).replace('.', ',')}x e a Ultra ${String(BOLAS.ultra.mult).replace('.', ',')}x.`,
-      'A Shiny Ball só é gasta em shiny.',
-      'Com a compra automática ligada (engrenagem ao lado do dinheiro, em Bot), o jogo repõe o que acabar.',
-    ]],
-    ['Dinheiro', [
-      'Vem de derrubar selvagens (mais quanto maior o nível deles), de vender Pokémon e do Mercado.',
     ]],
   ],
   missoes: () => [
@@ -6912,7 +6949,8 @@ const DICAS = {
   raide: () => [
     ['Como é', [
       'A aba Raides fica laranja quando há ovo novo para confirmar ou uma luta sua para assistir.',
-      'A cada hora cheia nascem 2 ovos, de nível sorteado (1 a 5). A luta é meia hora depois; no resto da hora é pausa.',
+      'A cada 10 minutos nasce um ovo, de nível sorteado (1 a 5; os de nível alto são mais raros). A luta é 20 minutos depois, então sempre tem ovo esperando e as lutas começam em horários diferentes.',
+      'O chat e a faixa de cima só avisam os ovos de 4★ e 5★ (o 5★ é o dos lendários). Os outros você vê aqui na aba.',
       `Confirme antes da luta (até ${RAIDE_VAGAS} pessoas por ovo). Luta o time que aparece no card ao confirmar.`,
       '"Editar time" monta um time só para raides, sem mexer no da caçada.',
       'A luta é automática e acontece mesmo com o jogo fechado. Dá para assistir na hora ou depois.',
@@ -6927,7 +6965,7 @@ const DICAS = {
       'São jogadas sozinhas, uma de cada vez, até capturar ou acabar. Bônus de evento não vale aqui.',
       `Não precisa estar jogando: o resultado chega quando você abrir o jogo, em até ${RAIDE_PRAZO / 86400000} dias.`,
       'O seu pode vir shiny, sorteado para cada pessoa (veja a coluna Shiny). Shiny tem o dobro da chance por bola.',
-      'Todo capturado em raide vem com IV de 80% para cima (shiny, de 91%).',
+      'Todo capturado em raide vem com IV de 67% para cima (shiny, de 82%).',
       `Quem captura ganha também ${DOCES_DA_RAIDE} doces do Pokémon capturado. Sem captura, sem doces.`,
     ], el('table', 'raides', `<tr><th>Nível</th><th>Pode sair</th><th>Por bola</th><th>Shiny</th><th>Vem no Nv</th></tr>${Object.entries(RAIDES)
       .map(([n, r]) => `<tr><td>${n}</td><td>${r.chefes.map((id) => ESPECIES[id].nome).join(', ')}</td><td>${emPct(r.chance)}</td><td>1 em ${Math.round(1 / r.shiny)}</td><td>${r.premio}</td></tr>`).join('')}`)],
@@ -6957,6 +6995,15 @@ function painelDeDicas(chave) {
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '02.12.26.10',
+    itens: [
+      '🔥 <b>Raides o dia todo:</b> agora nasce um ovo novo a cada 10 minutos (eram 2 por hora), e a luta é 20 minutos depois. Sempre tem ovo esperando, e as lutas nunca começam juntas. Os níveis mais altos já saem: o 5★, com os lendários, uns 11 por dia. O chat e a faixa avisam só os ovos de 4★ e 5★.',
+      '🎯 <b>Raides:</b> o Pokémon capturado vem com IV a partir de 67% (era 80%) e o shiny ficou mais raro: 1 em 50 nos níveis 1 a 3 e 1 em 100 nos níveis 4 e 5.',
+      '✨ <b>Shiny:</b> agora vem com IV a partir de 82% (era 91%) e ficou mais raro na caçada: 1 em 12.500 (era 1 em 10.240).',
+      'Quem não recarregou o jogo precisa abrir de novo para ver os mesmos ovos que os outros.',
+    ],
+  },
   {
     versao: '02.12.26.9',
     itens: [
