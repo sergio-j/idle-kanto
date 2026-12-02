@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202085518">
+<meta name="versao" content="20261202094843">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -74,6 +74,18 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .anuncio { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .anuncio img { width: 56px; height: 56px; image-rendering: pixelated; }
 .anuncio span { margin-right: auto; }
+.insignias { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin: 6px 0; }
+.insignia { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #404850; background: var(--cor); color: #fff; font-size: 12px; text-shadow: 0 0 2px #000; }
+.insignia.falta { background: #d8d8d8; border-color: #a8a8a8; color: #999; text-shadow: none; }
+.missao { border: 3px solid #404850; border-radius: 6px; padding: 6px 8px; margin: 8px 0; text-align: center; }
+.missao h4 { margin: 2px 0 6px; }
+.missao .faltam { font-size: 13px; }
+.progresso { height: 10px; border: 2px solid #404850; border-radius: 6px; background: #d8d8d8; overflow: hidden; }
+.progresso i { display: block; height: 100%; background: #58b048; }
+.partes-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 2px; margin: 6px 0; }
+.partes-grade img { width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
+.partes-grade img.falta { filter: brightness(0); opacity: .3; }
+.amuleto img { width: 24px; height: 24px; vertical-align: middle; image-rendering: pixelated; }
 .toque { cursor: pointer; }
 .anuncio small.info { display: inline; opacity: .6; }
 #aba { height: calc(100vh - 117px); min-height: 380px; overflow-y: auto; }
@@ -926,6 +938,8 @@ function estadoNovo() {
     shinyPegos: 0, // quantos shiny já capturou, para o ranking
     conta: { nivel: 1, xp: 0 }, // nível da conta: sem limite
     nivelRecorde: 1, // maior nível alcançado lutando; é o que libera as áreas
+    partesPagas: {}, // missões da Pokédex (partes 1 a 8) com a recompensa já resgatada
+    insignias: {}, // ginásios de Kanto vencidos (1 a 8)
     pocoes: { pocao: 10, super: 0, hiper: 0, max: 0 },
     autoPocao: true,
     pocaoAbaixo: 50, // usa quando o HP cai abaixo desta porcentagem
@@ -951,15 +965,27 @@ const total = () => Object.keys(estado.capturados).length;
 const doUid = (uid) => estado.caixa.find((p) => p.uid === uid);
 const ativo = () => doUid(estado.ativo);
 
-// o IV sai torto para baixo (a média cai de 50% para uns 40%): os altos ficam uns 3x mais raros e valem a raide
+// IV da caçada: quase tudo sai abaixo de 70%, torto para baixo (média perto de 37%). Os altos são raros e o sorteio é
+// por aparição, como o shiny: 70% ou mais em 1 de 4000, 80% ou mais em 1 de 8000 e 90% ou mais em 1 de 12000.
+// [chance acumulada, soma mínima, soma máxima]: 90% = 41 de 45, 80% = 36, 70% = 32
 const IV_TORTO = 1.5;
+const FAIXAS_DE_IV_RARO = [[1 / 12000, 41, 45], [1 / 8000, 36, 40], [1 / 4000, 32, 35]];
+const SOMA_MAXIMA_DO_NORMAL = 31; // 69%
 const sorteioDeIV = () => Math.min(15, Math.floor(16 * Math.random() ** IV_TORTO));
+
+function sortearIVs(p) {
+  const r = Math.random();
+  const raro = FAIXAS_DE_IV_RARO.find(([chance]) => r < chance);
+  do {
+    if (raro) [p.a, p.d, p.s] = [sorteio(0, 15), sorteio(0, 15), sorteio(0, 15)];
+    else [p.a, p.d, p.s] = [sorteioDeIV(), sorteioDeIV(), sorteioDeIV()];
+  } while (raro ? p.a + p.d + p.s < raro[1] || p.a + p.d + p.s > raro[2] : p.a + p.d + p.s > SOMA_MAXIMA_DO_NORMAL);
+  return p;
+}
 
 function criar(id, nivel, shiny) {
   const p = { id, nivel, xp: 0, a: 0, d: 0, s: 0, shiny: !!shiny };
-  p.a = sorteioDeIV();
-  p.d = sorteioDeIV();
-  p.s = sorteioDeIV();
+  sortearIVs(p);
   return melhorarShiny(p);
 }
 
@@ -977,13 +1003,21 @@ function guardar(p) {
   sujo = true;
 }
 
+// ---------- ginásios ----------
+// com as 8 insígnias de Kanto vem o Amuleto de Doces
+const TOTAL_DE_GINASIOS = 8;
+const temAmuleto = () => Array.from({ length: TOTAL_DE_GINASIOS }, (_, i) => i + 1).every((n) => estado.insignias?.[n]);
+// as insígnias viram um número (um bit para cada), que vai no ranking para os outros verem
+const mascaraDeInsignias = () => Array.from({ length: TOTAL_DE_GINASIOS }, (_, i) => i + 1)
+  .reduce((m, n) => m | (estado.insignias?.[n] ? 1 << (n - 1) : 0), 0);
+
 // ---------- nível da conta ----------
 // sem limite: cada nível pede 100 de XP a mais que o anterior
 const xpDaConta = (nivel) => 200 + 100 * (nivel - 1);
 
-function ganharXpDaConta(quanto) {
+function ganharXpDaConta(quanto, semTaxa = false) {
   const { conta } = estado;
-  conta.xp += Math.max(1, Math.round(quanto * TAXA_DE_XP));
+  conta.xp += Math.max(1, Math.round(semTaxa ? quanto : quanto * TAXA_DE_XP));
   while (conta.xp >= xpDaConta(conta.nivel)) {
     conta.xp -= xpDaConta(conta.nivel);
     conta.nivel++;
@@ -1775,6 +1809,10 @@ function removerSelvagem(s) {
 function derrotar(p, s) {
   const premio = 12 + s.nivel * 3;
   estado.dinheiro += premio;
+  if (Math.random() < chanceDeDoce()) {
+    ganharDoces(s.id, docesPorVez());
+    textoNoMapa(s, '+doce', '#ff90d0');
+  }
   ganharXpDaConta(10 + s.nivel);
   const max = atributos(p).hp;
   mundo.vidas[p.uid] = Math.min(max, vidaDe(p) + Math.round(max * 0.1));
@@ -1795,7 +1833,9 @@ function derrotar(p, s) {
 
 // ---------- capturas (várias de uma vez, enquanto a luta continua) ----------
 
-const CHANCE_DOCE = 0.25; // de a captura render um doce
+const CHANCE_DOCE = 0.05; // de derrubar um selvagem render um doce (o amuleto dos ginásios soma mais)
+const BONUS_DO_AMULETO = 0.03; // 3 pontos: de 5% para 8%
+const chanceDeDoce = () => CHANCE_DOCE + (temAmuleto() ? BONUS_DO_AMULETO : 0);
 const TEMPO_CAPTURA = 0.85; // do arremesso ao resultado
 const ENTRE_ARREMESSOS = 0.12;
 
@@ -1854,19 +1894,15 @@ function resolverCaptura({ s, bola: tipo }) {
     aoCapturarShiny(p);
   }
   const paraOCard = { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: p.shiny }; // o que o toque no nome mostra
-  const doce = Math.random() < CHANCE_DOCE;
-  const quantos = docesPorVez();
-  if (doce) ganharDoces(p.id, quantos);
-  const premioDoce = doce ? ` · +${quantos} doce${quantos > 1 ? 's' : ''}` : '';
   if (!novo && !p.shiny && ivPct(p) < estado.vendaAbaixo) {
     estado.dinheiro += preco(p);
     estado.capturados[p.id] = true;
-    return escrever(`Capturou ${nome} e vendeu por ₽${preco(p)}${premioDoce}`, paraOCard);
+    return escrever(`Capturou ${nome} e vendeu por ₽${preco(p)}`, paraOCard);
   }
   guardar(p);
   // com vaga no time, o capturado entra direto nele; só vai ficar na caixa quando os 6 lugares já estiverem ocupados
   const entrouNoTime = porNoTime(p.uid);
-  escrever(`Capturou ${nome}${novo ? ' (novo!)' : ''}${entrouNoTime ? ' · entrou no time' : ''}${premioDoce}`, paraOCard);
+  escrever(`Capturou ${nome}${novo ? ' (novo!)' : ''}${entrouNoTime ? ' · entrou no time' : ''}`, paraOCard);
 }
 
 // resolve de uma vez as bolas no ar e quem está esperando a sua
@@ -3929,11 +3965,11 @@ function anunciarVendaNoChat(turma, anuncio) {
     .catch(() => {});
 }
 
-let canalDoChat = 'global'; // ou 'batalha' ou 'raide'
+let canalDoChat = 'global'; // ou 'batalha', 'raide' ou 'atualizacoes'
 
 function abaChat(aba) {
   const canais = el('div', 'linha');
-  for (const [chave, texto] of [['global', 'Global'], ['batalha', 'Batalha'], ['raide', 'Raides']]) {
+  for (const [chave, texto] of [['global', 'Global'], ['batalha', 'Batalha'], ['raide', 'Raides'], ['atualizacoes', 'Atualizações']]) {
     const b = botao(texto, () => { canalDoChat = chave; mudou(); }, canalDoChat === chave ? 'on' : '');
     b.id = `canal-${chave}`;
     canais.append(b);
@@ -3941,6 +3977,7 @@ function abaChat(aba) {
   aba.append(canais);
   marcarBotaoDoChat();
   if (canalDoChat === 'raide') return canalDeRaides(aba);
+  if (canalDoChat === 'atualizacoes') return canalDeAtualizacoes(aba);
   if (canalDoChat === 'batalha') {
     const caixa = el('div');
     caixa.id = 'batalha-lista';
@@ -4001,7 +4038,7 @@ const urlDoRanking = (turma, id = '') => `${BANCO}/salas/${turma}/ranking${id ? 
 async function publicarNoRanking() {
   const turma = turmaAtual();
   if (!podeSincronizar() || !ativo()) return;
-  const registro = { nome: meuNome(), shiny: estado.shinyPegos, dex: total(), nivel: estado.conta.nivel };
+  const registro = { nome: meuNome(), shiny: estado.shinyPegos, dex: total(), nivel: estado.conta.nivel, insignias: mascaraDeInsignias() };
   const marca = `${turma}|${JSON.stringify(registro)}`;
   if (marca === publicado) return;
   const resposta = await fetch(await comToken(urlDoRanking(turma, aparelho.id)), { method: 'PUT', body: JSON.stringify(registro) });
@@ -4547,7 +4584,8 @@ function retratoDoJogador(jogador, conta) {
   for (const p of jogador.time) {
     grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel}<br>IV ${ivPct(p)}%</span>`));
   }
-  return [resumo, el('h4', null, `Time · força ${numero(forcaDoTime(jogador.time))}`), grade];
+  const insignias = conta ? [faixaDeInsignias(Number.isInteger(conta.insignias) ? conta.insignias & 255 : 0)] : [];
+  return [resumo, ...insignias, el('h4', null, `Time · força ${numero(forcaDoTime(jogador.time))}`), grade];
 }
 
 // desenhado aqui (e não um emoji) para ser igual em qualquer aparelho
@@ -4567,7 +4605,7 @@ function meuPerfil() {
   lapis.setAttribute('aria-label', 'Trocar nickname');
   titulo.append(nome, seloAdm(aparelho.id), lapis);
   const corpo = el('div');
-  corpo.append(...retratoDoJogador({ pontos: estado.liga.pontos, time: timeDaArena() }, { nivel: estado.conta.nivel, dex: total() }));
+  corpo.append(...retratoDoJogador({ pontos: estado.liga.pontos, time: timeDaArena() }, { nivel: estado.conta.nivel, dex: total(), insignias: mascaraDeInsignias() }));
   const botoes = el('div', 'linha');
   botoes.append(botao('Fechar', fecharFicha));
   if (aparelho.id === CONTA_ADM) botoes.append(botao('🎉 Eventos', painelDeEventos, 'comprar'));
@@ -4643,6 +4681,340 @@ function abaArena(aba) {
 
   aba.append(cartao, lutar, erro, el('h4', null, `Seu time · força ${numero(forcaDoTime(time))}`), grade);
   atualizarBotaoDaArena();
+}
+</script>
+<script>
+// Missões da Pokédex e ginásios de Kanto.
+// A Pokédex de Kanto, sem os 5 lendários, vira 8 partes. Cada parte é uma missão: completar dá um pouco de XP da conta
+// e de dinheiro e libera o ginásio daquela parte. A missão seguinte só aparece depois de resgatar a anterior.
+// Vencer o líder dá a insígnia; com as 8, o Amuleto de Doces (+3 pontos na chance de doce).
+const LENDARIOS_DE_KANTO = new Set([144, 145, 146, 150, 151]);
+const TAMANHOS_DAS_PARTES = [19, 19, 18, 18, 18, 18, 18, 18];
+const PARTES_DA_DEX = (() => {
+  const ids = [];
+  for (let i = 1; i <= 151; i++) if (!LENDARIOS_DE_KANTO.has(i)) ids.push(i);
+  let inicio = 0;
+  return TAMANHOS_DAS_PARTES.map((tamanho) => {
+    const parte = ids.slice(inicio, inicio + tamanho);
+    inicio += tamanho;
+    return parte;
+  });
+})();
+
+// a recompensa é pequena de propósito
+const recompensaDaParte = (i) => ({ xp: Math.round(xpDaConta(estado.conta.nivel) * 0.25), dinheiro: 250 * (i + 2) });
+
+// os números para ajustar a dificuldade: nível e IV (igual nos 3 atributos) de cada líder; o último do time vem 3 níveis acima
+const NIVEIS_DOS_LIDERES = [20, 30, 40, 50, 60, 70, 80, 90];
+const IV_DOS_LIDERES = [5, 6, 7, 8, 9, 10, 10, 11];
+const GINASIOS = [
+  { cidade: 'Pewter', lider: 'Brock', cor: '#a88860', time: [74, 95, 111] },
+  { cidade: 'Cerulean', lider: 'Misty', cor: '#4898d8', time: [120, 55, 121, 62] },
+  { cidade: 'Vermilion', lider: 'Lt. Surge', cor: '#e8c020', time: [26, 125, 82, 101] },
+  { cidade: 'Celadon', lider: 'Erika', cor: '#58b048', time: [114, 71, 45, 103, 3] },
+  { cidade: 'Fuchsia', lider: 'Koga', cor: '#a050c0', time: [49, 110, 89, 42, 24] },
+  { cidade: 'Saffron', lider: 'Sabrina', cor: '#e060a0', time: [65, 122, 97, 80, 124, 121] },
+  { cidade: 'Cinnabar', lider: 'Blaine', cor: '#e85830', time: [38, 59, 78, 126, 136, 6] },
+  { cidade: 'Viridian', lider: 'Giovanni', cor: '#887058', time: [51, 53, 34, 31, 112, 115] },
+];
+
+const timeDoLider = (i) => GINASIOS[i].time.map((id, k, todos) => ({
+  id,
+  nivel: NIVEIS_DOS_LIDERES[i] + (k === todos.length - 1 ? 3 : 0),
+  a: IV_DOS_LIDERES[i], d: IV_DOS_LIDERES[i], s: IV_DOS_LIDERES[i], shiny: false,
+}));
+
+// ---------- insígnias (aparecem no perfil, no seu e no dos outros) ----------
+
+function faixaDeInsignias(mascara) {
+  const faixa = el('div', 'insignias');
+  GINASIOS.forEach((g, i) => {
+    const tem = !!(mascara & (1 << i));
+    const b = el('span', `insignia ${tem ? '' : 'falta'}`, String(i + 1));
+    b.style.setProperty('--cor', g.cor);
+    b.title = `${g.cidade} · ${g.lider}${tem ? '' : ' (falta)'}`;
+    faixa.append(b);
+  });
+  if (mascara === (1 << GINASIOS.length) - 1) faixa.append(el('small', null, ' 🏅 Mestre de Kanto'));
+  return faixa;
+}
+
+// ---------- a aba Missões ----------
+
+const parteCompleta = (i) => PARTES_DA_DEX[i].every((id) => estado.capturados[id]);
+
+function resgatarParte(i) {
+  if (!parteCompleta(i) || estado.partesPagas[i + 1]) return;
+  const { xp, dinheiro: ganho } = recompensaDaParte(i);
+  estado.partesPagas[i + 1] = true;
+  estado.dinheiro += ganho;
+  ganharXpDaConta(xp, true);
+  avisar(`📋 Missão da parte ${i + 1} completa: +${numero(xp)} XP da conta e ${dinheiro(ganho)}.`);
+  mudou();
+  guardarNaConta();
+}
+
+function cartaoDaMissao(i) {
+  const parte = PARTES_DA_DEX[i];
+  const g = GINASIOS[i];
+  const tenho = parte.filter((id) => estado.capturados[id]);
+  const completa = tenho.length === parte.length;
+  const paga = !!estado.partesPagas[i + 1];
+  const cartao = el('div', 'missao', `<h4>Parte ${i + 1} · ${g.cidade}</h4>`);
+  const barra = el('div', 'progresso', '<i></i>');
+  barra.firstChild.style.width = `${(100 * tenho.length) / parte.length}%`;
+  cartao.append(barra, el('p', null, `Pokédex #${String(parte[0]).padStart(3, '0')} a #${String(parte.at(-1)).padStart(3, '0')}: <b>${tenho.length}/${parte.length}</b>`));
+  const grade = el('div', 'partes-grade');
+  for (const id of parte) {
+    const img = el('img', estado.capturados[id] ? '' : 'falta');
+    img.alt = '';
+    img.src = retrato(id);
+    img.title = estado.capturados[id] ? ESPECIES[id].nome : `Falta: ${ESPECIES[id].nome}`;
+    grade.append(img);
+  }
+  cartao.append(grade);
+  if (!completa) {
+    const faltam = parte.filter((id) => !estado.capturados[id]).map((id) => ESPECIES[id].nome);
+    cartao.append(el('p', 'faltam', `Faltam: ${faltam.slice(0, 6).join(', ')}${faltam.length > 6 ? ` e mais ${faltam.length - 6}` : ''}`));
+  } else if (!paga) {
+    const { xp, dinheiro: ganho } = recompensaDaParte(i);
+    cartao.append(el('p', null, `Recompensa: ${numero(xp)} XP da conta e ${dinheiro(ganho)}`), botao('Resgatar', () => resgatarParte(i), 'comprar lutar'));
+  } else {
+    cartao.append(el('p', 'faltam', `Time do líder: ${g.time.length} Pokémon, Nv ${NIVEIS_DOS_LIDERES[i]} a ${NIVEIS_DOS_LIDERES[i] + 3}`));
+    cartao.append(botao(estado.insignias[i + 1] ? `⚔ Revanche com ${g.lider}` : `⚔ Desafiar ${g.lider}`, () => abrirGinasio(i), 'comprar lutar'));
+  }
+  return cartao;
+}
+
+function abaDasMissoes(aba) {
+  // as missões aparecem em ordem: a próxima só depois de resgatar a anterior
+  let ate = 0;
+  while (ate < PARTES_DA_DEX.length - 1 && estado.partesPagas[ate + 1]) ate++;
+  const resumo = el('p', null, `Insígnias de Kanto: <b>${Object.keys(estado.insignias).length}/${GINASIOS.length}</b>`);
+  aba.append(resumo, faixaDeInsignias(mascaraDeInsignias()));
+  if (temAmuleto()) {
+    aba.append(el('p', 'amuleto', `<img alt="" src="${SPRITES}/items/amulet-coin.png"> <b>Amuleto de Doces</b>: +${Math.round(BONUS_DO_AMULETO * 100)}% de chance de doce (ativo)`));
+  }
+  for (let i = 0; i <= ate; i++) aba.append(cartaoDaMissao(i));
+  if (ate < PARTES_DA_DEX.length - 1) aba.append(el('p', null, 'A próxima missão aparece quando você resgatar esta.'));
+}
+
+// ---------- a luta no ginásio: um contra um, com troca ----------
+
+let ginasio = null; // { i, g, meus, inimigos, vidas, vidaInimigo, indice, atual, luta, fase, resultado, antes }
+
+function abrirGinasio(i) {
+  if (ginasio || (typeof emCurso !== 'undefined' && emCurso)) return;
+  const meus = estado.time.map(doUid).filter(Boolean);
+  if (!meus.length) return janela('<p>Você precisa de Pokémon no time.</p>', [['Ok']]);
+  ginasio = {
+    i, g: GINASIOS[i], meus, inimigos: timeDoLider(i), indice: 0, atual: null, luta: null, vidaInimigo: null,
+    vidas: new Map(meus.map((p) => [p.uid, atributosPvP(p).hp])), fase: 'escolhendo', resultado: null, antes: performance.now(),
+  };
+  $('#arena p').textContent = '';
+  $('#arena .linha').replaceChildren();
+  $('#arena').classList.remove('hidden');
+  escolherNoGinasio(`${ginasio.g.lider} quer lutar! Quem vai primeiro?`, false);
+  requestAnimationFrame(animarGinasio);
+}
+
+const vivosDoGinasio = () => ginasio.meus.filter((p) => ginasio.vidas.get(p.uid) > 0);
+
+// o time inteiro na tela, como na captura: toque em quem entra
+function escolherNoGinasio(titulo, voluntario) {
+  const gi = ginasio;
+  gi.fase = 'escolhendo';
+  const grade = el('div', 'grade');
+  for (const p of gi.meus) {
+    const vida = gi.vidas.get(p.uid);
+    const caido = vida <= 0;
+    grade.append(carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel}<br>HP ${Math.round(vida)}/${atributosPvP(p).hp}`, {
+      shiny: p.shiny,
+      classe: `${caido ? 'bloqueada' : ''} ${p === gi.atual && !caido ? 'ativo' : ''}`,
+      aoClicar: () => {
+        if (caido) return;
+        $('#aviso').classList.add('hidden');
+        entrarEmCampo(p);
+      },
+    }));
+  }
+  const caixa = $('#aviso .caixa');
+  caixa.replaceChildren(el('h3', null, titulo), grade);
+  if (voluntario) caixa.append(botao('Voltar', () => { $('#aviso').classList.add('hidden'); gi.fase = 'lutando'; botoesDoGinasio(); }));
+  $('#aviso').classList.remove('hidden');
+  botoesDoGinasio();
+}
+
+function novaLutaDoGinasio() {
+  const gi = ginasio;
+  const luta = criarLuta([gi.atual], [gi.inimigos[gi.indice]]);
+  const [meu, dele] = luta.unidades;
+  meu.vida = gi.vidas.get(gi.atual.uid);
+  dele.vida = gi.vidaInimigo ?? dele.hp;
+  meu.y = dele.y = 268; // um contra um: no meio do campo
+  gi.luta = luta;
+  gi.fase = 'lutando';
+  botoesDoGinasio();
+}
+
+// quem entra; se já havia alguém lutando, o inimigo bate uma vez de graça
+function entrarEmCampo(p) {
+  const gi = ginasio;
+  const trocando = !!gi.atual && gi.atual !== p && gi.vidas.get(gi.atual.uid) > 0;
+  if (gi.atual === p && gi.luta && !gi.luta.fim) { gi.fase = 'lutando'; botoesDoGinasio(); return; }
+  gi.atual = p;
+  novaLutaDoGinasio();
+  if (trocando) {
+    const [meu, dele] = gi.luta.unidades;
+    const valor = danoPvP(dele, meu);
+    meu.vida = Math.max(0, meu.vida - valor);
+    gi.luta.textos.push({ x: meu.x, y: meu.y, texto: `${valor}`, cor: '#ff7060', t: 0 });
+    gi.vidas.set(p.uid, meu.vida);
+    if (meu.vida <= 0) gi.luta.fim = { venceu: false };
+  }
+}
+
+function sincronizarVidasDoGinasio() {
+  const gi = ginasio;
+  const [meu, dele] = gi.luta.unidades;
+  gi.vidas.set(gi.atual.uid, meu.vida);
+  gi.vidaInimigo = dele.vida;
+}
+
+function acabouODuelo() {
+  const gi = ginasio;
+  const [meu, dele] = gi.luta.unidades;
+  // acabou o tempo: quem perdeu cai
+  if (gi.luta.fim.venceu) dele.vida = 0;
+  else meu.vida = 0;
+  sincronizarVidasDoGinasio();
+  if (dele.vida <= 0) {
+    gi.indice++;
+    gi.vidaInimigo = null;
+    if (gi.indice >= gi.inimigos.length) return terminarGinasio(true);
+    return novaLutaDoGinasio();
+  }
+  if (!vivosDoGinasio().length) return terminarGinasio(false);
+  escolherNoGinasio('Seu Pokémon caiu! Quem entra agora?', false);
+}
+
+function terminarGinasio(venceu) {
+  const gi = ginasio;
+  gi.fase = 'fim';
+  gi.resultado = { venceu };
+  const { g } = gi;
+  if (venceu) {
+    const primeira = !estado.insignias[gi.i + 1];
+    estado.insignias[gi.i + 1] = true;
+    avisar(primeira ? `🏅 Você venceu ${g.lider} e ganhou a insígnia de ${g.cidade}!` : `⚔ Você venceu ${g.lider} de novo.`);
+    if (primeira && temAmuleto()) avisar('🍬 Amuleto de Doces conquistado: +3% de chance de doce!');
+    guardarNaConta();
+    publicarNoRanking().catch(() => {});
+    $('#arena p').textContent = primeira ? `Insígnia de ${g.cidade} conquistada!` : 'Vitória!';
+  } else {
+    avisar(`⚔ Você perdeu para ${g.lider}. Treine e volte.`);
+    $('#arena p').textContent = `${g.lider} venceu. Treine e volte.`;
+  }
+  botoesDoGinasio();
+  mudou();
+}
+
+function fecharGinasio() {
+  ginasio = null;
+  $('#arena').classList.add('hidden');
+  $('#aviso').classList.add('hidden');
+  mudou();
+}
+
+function botoesDoGinasio() {
+  const gi = ginasio;
+  const linha = $('#arena .linha');
+  if (gi.fase === 'fim') return linha.replaceChildren(botao('Fechar', fecharGinasio, 'comprar'));
+  if (gi.fase !== 'lutando') return linha.replaceChildren();
+  linha.replaceChildren(
+    botao('Trocar', () => { if (vivosDoGinasio().length > 1) escolherNoGinasio('Quem entra no lugar? O inimigo bate uma vez.', true); }),
+    botao('Pular', () => {
+      while (!gi.luta.fim) passoDaLuta(gi.luta, 0.1);
+      passoDaLuta(gi.luta, 1);
+    }),
+    botao('Desistir', () => perguntar(`<p>Desistir da luta contra ${gi.g.lider}?</p>`, () => terminarGinasio(false))),
+  );
+}
+
+function animarGinasio(agora) {
+  const gi = ginasio;
+  if (!gi) return;
+  const dt = Math.max(0, Math.min(0.1, (agora - gi.antes) / 1000));
+  gi.antes = agora;
+  if (gi.fase === 'lutando' && gi.luta) {
+    passoDaLuta(gi.luta, dt);
+    sincronizarVidasDoGinasio();
+    if (gi.luta.fim) acabouODuelo();
+  }
+  desenharGinasio();
+  requestAnimationFrame(animarGinasio);
+}
+
+function placaDoGinasio(x, nome, texto, cor, aDireita) {
+  bloco(cor, x, 8, 270, 60);
+  bloco('#202838', x + 4, 12, 262, 52);
+  ctx.textAlign = aDireita ? 'right' : 'left';
+  const tx = aDireita ? x + 256 : x + 14;
+  ctx.font = "24px 'DotGothic16', monospace";
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(nome, tx, 36, 244);
+  ctx.font = "18px 'DotGothic16', monospace";
+  ctx.fillStyle = cor;
+  ctx.fillText(texto, tx, 58);
+  ctx.textAlign = 'left';
+}
+
+function desenharGinasio() {
+  const gi = ginasio;
+  const doMapa = ctx;
+  ctx = $('#arena canvas').getContext('2d'); // os mesmos desenhos do mapa, em outra tela
+  ctx.imageSmoothingEnabled = false;
+  desenharCampo();
+  desenharTreinador(0, 220, { dir: 'direita', andando: false, andado: 0 });
+  desenharTreinador(672, 220, { dir: 'esquerda', andando: false, andado: 0 });
+  const { luta } = gi;
+  if (luta) {
+    for (const u of [...luta.unidades].sort((a, b) => (a.vida > 0) - (b.vida > 0) || a.y - b.y)) {
+      desenharPokemon(u.p.id, u.x - CASA / 2, u.y - CASA / 2, {
+        virado: u.virado ?? !u.lado, caido: u.vida <= 0, shiny: u.p.shiny, pulo: pulinho(u.andando && !luta.fim),
+      });
+      if (u.vida > 0) barra(u.x - CASA / 2, u.y - 44 - alturaExtra(u.p.id), u.vida / u.hp);
+    }
+    for (const g of luta.tiros) {
+      ctx.save();
+      desenharTiro(g.de, g.ate, g.tipo, g.t);
+      ctx.restore();
+    }
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 18px monospace';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#303030';
+    for (const x of luta.textos) {
+      ctx.strokeText(x.texto, x.x, x.y - 30 - x.t * 30);
+      ctx.fillStyle = x.cor;
+      ctx.fillText(x.texto, x.x, x.y - 30 - x.t * 30);
+    }
+    ctx.textAlign = 'left';
+  }
+  placaDoGinasio(8, meuNome(), `${vivosDoGinasio().length} de pé`, '#68a8f0', false);
+  placaDoGinasio(442, gi.g.lider, `${Math.max(0, gi.inimigos.length - gi.indice)} restam`, gi.g.cor, true);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f8e060';
+  ctx.font = "34px 'DotGothic16', monospace";
+  ctx.fillText('VS', 360, 50);
+  if (gi.resultado) {
+    bloco('#000000b0', 0, 220, 720, 96);
+    ctx.fillStyle = gi.resultado.venceu ? '#f8e060' : '#ff8070';
+    ctx.font = "52px 'DotGothic16', monospace";
+    ctx.fillText(gi.resultado.venceu ? 'VITÓRIA!' : 'DERROTA', 360, 270);
+  }
+  ctx.textAlign = 'left';
+  ctx = doMapa;
 }
 </script>
 <script>
@@ -6264,7 +6636,8 @@ const DICAS = {
     ], tabelaDeCaptura()],
     ['IV (de 0 a 100%)', [
       'É a qualidade de nascença do Pokémon e não muda: ataque, defesa e HP.',
-      'Na caçada os IVs altos são raros: a média fica perto de 40%. Quem quer um forte de verdade vai de raide.',
+      `Na caçada os IVs altos são raros: 70% ou mais em 1 a cada ${numero(1 / FAIXAS_DE_IV_RARO[2][0])} selvagens, 80% ou mais em 1 a cada ${numero(1 / FAIXAS_DE_IV_RARO[1][0])} e 90% ou mais em 1 a cada ${numero(1 / FAIXAS_DE_IV_RARO[0][0])}. O resto fica abaixo de 70%.`,
+      'Quem quer um forte de verdade vai de raide: tudo que sai de lá tem 80% ou mais.',
       'Estrelas: ★ a partir de 51%, ★★ de 67%, ★★★ de 82% e 💯 no perfeito.',
     ]],
     ['✨ Shiny', [
@@ -6273,7 +6646,7 @@ const DICAS = {
       `É mais fácil de pegar: o dobro da chance nas bolas comuns, e a Shiny Ball ainda multiplica por ${BOLAS.shiny.multShiny}.`,
     ]],
     ['🍬 Doces e evolução', [
-      `Cada captura tem ${emPct(CHANCE_DOCE)} de chance de render 1 doce, mesmo se vender na hora.`,
+      `Cada Pokémon derrubado tem ${emPct(chanceDeDoce())} de chance de render 1 doce, capturando ou não.`,
       'O doce é da família: serve para Charmander, Charmeleon e Charizard, por exemplo.',
       'Para evoluir, toque no Pokémon. Nível e IV continuam os mesmos.',
       'Quem está na última evolução (ou não evolui) ganha ataque em área.',
@@ -6302,6 +6675,14 @@ const DICAS = {
     ]],
     ['Dinheiro', [
       'Vem de derrubar selvagens (mais quanto maior o nível deles), de vender Pokémon e do Mercado.',
+    ]],
+  ],
+  missoes: () => [
+    ['Missões', [
+      'A Pokédex de Kanto, sem os lendários, vira 8 partes. Completar uma parte rende um pouco de XP da conta e de dinheiro.',
+      'A próxima missão só aparece depois de resgatar a anterior.',
+      'Com a parte resgatada você pode desafiar o líder: a luta é de um contra um e você escolhe quem entra. Trocar no meio dá um golpe de graça para o inimigo.',
+      'Cada vitória dá uma insígnia, que aparece no seu perfil e no dos outros. Com as 8 vem o Amuleto de Doces: +3 pontos na chance de doce.',
     ]],
   ],
   mercado: () => [
@@ -6389,6 +6770,35 @@ function painelDeDicas(chave) {
     if (extra) caixa.append(extra);
   }
   return caixa;
+}
+</script>
+<script>
+// O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
+// A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
+const ATUALIZACOES = [
+  {
+    versao: '02.12.26.1',
+    itens: [
+      '📋 <b>Missões:</b> a Pokédex de Kanto (sem os lendários) foi dividida em 8 partes. Completou uma, resgate XP da conta e dinheiro, e a próxima missão aparece.',
+      '⚔ <b>Ginásios:</b> com a parte resgatada, desafie o líder. A luta é de 1 contra 1: você escolhe quem entra e pode trocar no meio (o inimigo bate uma vez).',
+      '🏅 <b>Insígnias:</b> cada vitória dá uma, e ela aparece no seu perfil e no dos outros. Com as 8 de Kanto você ganha o Amuleto de Doces: +3% de chance de doce.',
+      '🍬 <b>Doces:</b> agora vêm ao derrubar o Pokémon (5% de chance), e não mais ao capturar.',
+      '💎 <b>IV:</b> na caçada, IV alto ficou bem mais raro: 70% ou mais em 1 a cada 4.000 selvagens, 80% ou mais em 1 a cada 8.000 e 90% ou mais em 1 a cada 12.000. As raides continuam dando 80% ou mais.',
+      '📰 <b>Atualizações:</b> este canal novo no chat, com o resumo de cada atualização.',
+    ],
+  },
+];
+
+const atualizacoesAbertas = new Set();
+
+function canalDeAtualizacoes(aba) {
+  for (const a of ATUALIZACOES) {
+    const caixa = painel(`Atualização ${a.versao}`, atualizacoesAbertas.has(a.versao),
+      (aberto) => (aberto ? atualizacoesAbertas.add(a.versao) : atualizacoesAbertas.delete(a.versao)));
+    caixa.className = 'dicas';
+    caixa.append(el('ul', null, a.itens.map((item) => `<li>${item}</li>`).join('')));
+    aba.append(caixa);
+  }
 }
 </script>
 <script>
@@ -6925,7 +7335,7 @@ const numero = (v) => v.toLocaleString('pt-BR');
 
 // um cartão por tipo: progresso até a próxima meta e o botão de resgate
 function abaMissoes(aba) {
-  aba.append(el('p', 'embreve', 'Em breve'));
+  abaDasMissoes(aba);
 }
 
 // toda compra da loja passa por esta confirmação
@@ -7040,7 +7450,8 @@ function desenharAba() {
   aba.style.minHeight = `${aba.offsetHeight}px`; // segura a altura enquanto remonta
   aba.innerHTML = '';
   ABAS[abaAtual](aba);
-  const tela = abaAtual === 'mercado' && secaoDoMercado === 'trocas' ? 'trocas' : vendoRaides() ? 'raide' : abaAtual;
+  const tela = abaAtual === 'mercado' && secaoDoMercado === 'trocas' ? 'trocas' : vendoRaides() ? 'raide'
+    : abaAtual === 'chat' && canalDoChat === 'atualizacoes' ? 'atualizacoes' : abaAtual;
   if (DICAS[tela]) aba.prepend(painelDeDicas(tela));
   aba.scrollTop = rolagem;
   aba.style.minHeight = '';
