@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261203003305">
+<meta name="versao" content="20261203014635">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -85,6 +85,8 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .menu-engrenagem { display: grid; gap: 8px; margin: 8px 0; }
 .menu-engrenagem button { display: grid; gap: 2px; text-align: left; padding: 8px 10px; }
 .menu-engrenagem small { font-weight: 400; color: #606870; }
+.medalhas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0; }
+.medalha { padding: 1px 10px; font-size: 13px; font-weight: 700; background: #f8e060; border: 2px solid #b08820; border-radius: 20px; }
 .insignias { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin: 6px 0; }
 .insignia { width: 30px; height: 30px; object-fit: contain; vertical-align: middle; }
 .insignia.falta { filter: grayscale(1) brightness(.6); opacity: .35; }
@@ -99,6 +101,7 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .partes-grade img { width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
 .partes-grade img.falta { filter: brightness(0); opacity: .3; }
 .amuleto img { width: 24px; height: 24px; vertical-align: middle; image-rendering: pixelated; }
+.amuleto img.falta { filter: grayscale(1); opacity: .45; }
 .toque { cursor: pointer; }
 .anuncio small.info { display: inline; opacity: .6; }
 /* no computador a lista lateral ocupa o resto da tela; --ocupado (o que fica acima dela) é medido pelo jogo */
@@ -344,6 +347,7 @@ html.escuro { color-scheme: dark; }
 :where(html.escuro) .menu-engrenagem small, :where(html.escuro) .fala small { color: #9aa4a8; }
 :where(html.escuro) .vendedor, :where(html.escuro) .fala.minha b { color: #8cbcff; }
 :where(html.escuro) .estrela { color: #f0c040; }
+:where(html.escuro) .medalha { background: #5c4c10; border-color: #c8a030; }
 :where(html.escuro) .missao, :where(html.escuro) .troca, :where(html.escuro) .posto, :where(html.escuro) .liga,
 :where(html.escuro) .raide-time > div, :where(html.escuro) #ficha .carta, :where(html.escuro) .progresso { border-color: #56626c; }
 :where(html.escuro) .progresso, :where(html.escuro) .iv div, :where(html.escuro) .codex-barra { background: #3a4248; }
@@ -1013,8 +1017,8 @@ function estadoNovo() {
     shinyPegos: 0, // quantos shiny já capturou, para o ranking
     conta: { nivel: 1, xp: 0 }, // nível da conta: sem limite
     nivelRecorde: 1, // maior nível alcançado lutando; é o que libera as áreas
-    partesPagas: {}, // missões da Pokédex (partes 1 a 8) com a recompensa já resgatada
-    insignias: {}, // ginásios de Kanto vencidos (1 a 8)
+    partesPagas: {}, // missões da Pokédex (1 a 8 de Kanto, 9 a 16 de Johto) com a recompensa já resgatada
+    insignias: {}, // ginásios vencidos: 1 a 8 são os de Kanto, 9 a 16 os de Johto
     pocoes: { pocao: 10, super: 0, hiper: 0, max: 0 },
     autoPocao: true,
     pocaoAbaixo: 50, // usa quando o HP cai abaixo desta porcentagem
@@ -1079,9 +1083,13 @@ function guardar(p) {
 }
 
 // ---------- ginásios ----------
-// com as 8 insígnias de Kanto vem o Amuleto de Doces
-const TOTAL_DE_GINASIOS = 8;
-const temAmuleto = () => Array.from({ length: TOTAL_DE_GINASIOS }, (_, i) => i + 1).every((n) => estado.insignias?.[n]);
+// com as 8 insígnias de Kanto vem o Amuleto de Doces; com as 8 de Johto, a Faixa Muscular
+const GINASIOS_POR_REGIAO = 8;
+const TOTAL_DE_GINASIOS = 2 * GINASIOS_POR_REGIAO;
+const temAsOito = (regiao) => Array.from({ length: GINASIOS_POR_REGIAO }, (_, i) => regiao * GINASIOS_POR_REGIAO + i + 1)
+  .every((n) => estado.insignias?.[n]);
+const temAmuleto = () => temAsOito(0);
+const temFaixa = () => temAsOito(1);
 // as insígnias viram um número (um bit para cada), que vai no ranking para os outros verem
 const mascaraDeInsignias = () => Array.from({ length: TOTAL_DE_GINASIOS }, (_, i) => i + 1)
   .reduce((m, n) => m | (estado.insignias?.[n] ? 1 << (n - 1) : 0), 0);
@@ -1796,6 +1804,10 @@ function golpear(atacante, defensor, onde, reducao = 1) {
   return valor;
 }
 
+// o seu golpe na caçada, inclusive no tempo fora. Raide, arena e ginásio têm contas próprias e não usam isto
+const BONUS_DA_FAIXA = 0.1;
+const forcaNaCacada = () => FORCA_DO_SEU_GOLPE * (temFaixa() ? 1 + BONUS_DA_FAIXA : 1);
+
 // ---------- poções ----------
 
 function comprarPocao(tipo, qtd) {
@@ -2066,7 +2078,7 @@ function atacarEmArea(p, dt) {
   mundo.esperaArea = ESPERA_AREA;
   efeitoVisual('area', mundo.par, mundo.par, tipoDoGolpe(p.id));
   for (const s of perto) {
-    s.vida -= golpear(p, s, s, FORCA_DO_SEU_GOLPE * 0.8);
+    s.vida -= golpear(p, s, s, forcaNaCacada() * 0.8);
     if (s.vida <= 0) derrotar(p, s);
   }
 }
@@ -2082,7 +2094,7 @@ function atacarAlvo(p, dt) {
   if (mundo.t < 1 || entre(mundo.par, s) > 2.6) return;
   mundo.t = 0;
   efeitoVisual('tiro', mundo.par, s, tipoDoGolpe(p.id));
-  s.vida -= golpear(p, s, s, FORCA_DO_SEU_GOLPE);
+  s.vida -= golpear(p, s, s, forcaNaCacada());
   if (s.vida <= 0) derrotar(p, s);
 }
 
@@ -4803,8 +4815,8 @@ function retratoDoJogador(jogador, conta) {
   for (const p of jogador.time) {
     grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel}<br>IV ${ivPct(p)}%</span>`));
   }
-  const insignias = conta ? [faixaDeInsignias(Number.isInteger(conta.insignias) ? conta.insignias & 255 : 0)] : [];
-  return [resumo, ...insignias, el('h4', null, `Time · força ${numero(forcaDoTime(jogador.time))}`), grade];
+  const medalhas = conta ? medalhasDoPerfil(Number.isInteger(conta.insignias) ? conta.insignias & 65535 : 0) : [];
+  return [resumo, ...medalhas, el('h4', null, `Time · força ${numero(forcaDoTime(jogador.time))}`), grade];
 }
 
 // desenhado aqui (e não um emoji) para ser igual em qualquer aparelho
@@ -4903,29 +4915,36 @@ function abaArena(aba) {
 }
 </script>
 <script>
-// Missões da Pokédex e ginásios de Kanto.
-// A Pokédex de Kanto, sem os 5 lendários, vira 8 partes. Cada parte é uma missão: completar dá um pouco de XP da conta
-// e de dinheiro e libera o ginásio daquela parte. A missão seguinte só aparece depois de resgatar a anterior.
-// Vencer o líder dá a insígnia; com as 8, o Amuleto de Doces (+3 pontos na chance de doce).
-const LENDARIOS_DE_KANTO = new Set([144, 145, 146, 150, 151]);
-const TAMANHOS_DAS_PARTES = [19, 19, 18, 18, 18, 18, 18, 18];
-const PARTES_DA_DEX = (() => {
+// Missões da Pokédex e ginásios de Kanto e Johto.
+// A Pokédex de cada região, sem os lendários, vira 8 partes. Cada parte é uma missão: completar dá um pouco de XP da conta
+// e de dinheiro e libera o ginásio daquela parte. A missão seguinte da região só aparece depois de resgatar a anterior.
+// Vencer o líder dá a insígnia; as 8 de Kanto dão o Amuleto de Doces e as 8 de Johto, a Faixa Muscular.
+// As partes, os ginásios e as insígnias vão numa fila só: 0 a 7 são de Kanto, 8 a 15 de Johto.
+const REGIOES_COM_GINASIO = ['Kanto', 'Johto'];
+const LENDARIOS = new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251]);
+function dividirDex(de, ate, tamanhos) {
   const ids = [];
-  for (let i = 1; i <= 151; i++) if (!LENDARIOS_DE_KANTO.has(i)) ids.push(i);
+  for (let i = de; i <= ate; i++) if (!LENDARIOS.has(i)) ids.push(i);
   let inicio = 0;
-  return TAMANHOS_DAS_PARTES.map((tamanho) => {
+  return tamanhos.map((tamanho) => {
     const parte = ids.slice(inicio, inicio + tamanho);
     inicio += tamanho;
     return parte;
   });
-})();
+}
+const PARTES_DA_DEX = [
+  ...dividirDex(1, 151, [19, 19, 18, 18, 18, 18, 18, 18]),
+  ...dividirDex(152, 251, [12, 12, 12, 12, 12, 12, 11, 11]),
+];
+const regiaoDoGinasio = (i) => Math.floor(i / GINASIOS_POR_REGIAO);
+const parteNaRegiao = (i) => (i % GINASIOS_POR_REGIAO) + 1;
 
 // a recompensa é pequena de propósito
 const recompensaDaParte = (i) => ({ xp: Math.round(xpDaConta(estado.conta.nivel) * 0.25), dinheiro: 250 * (i + 2) });
 
 // os números para ajustar a dificuldade: nível e IV (igual nos 3 atributos) de cada líder; o último do time vem 3 níveis acima
-const NIVEIS_DOS_LIDERES = [20, 30, 40, 50, 60, 70, 80, 90];
-const IV_DOS_LIDERES = [5, 6, 7, 8, 9, 10, 10, 11];
+const NIVEIS_DOS_LIDERES = [20, 30, 40, 50, 60, 70, 80, 90, /* Johto */ 30, 40, 50, 60, 68, 76, 82, 84];
+const IV_DOS_LIDERES = [5, 6, 7, 8, 9, 10, 10, 11, /* Johto */ 7, 8, 9, 10, 10, 11, 11, 10];
 const GINASIOS = [
   { cidade: 'Pewter', lider: 'Brock', sprite: 'brock', cor: '#a88860', time: [74, 95, 111] },
   { cidade: 'Cerulean', lider: 'Misty', sprite: 'misty', cor: '#4898d8', time: [120, 55, 121, 62] },
@@ -4935,11 +4954,65 @@ const GINASIOS = [
   { cidade: 'Saffron', lider: 'Sabrina', sprite: 'sabrina', cor: '#e060a0', time: [65, 122, 97, 80, 124, 121] },
   { cidade: 'Cinnabar', lider: 'Blaine', sprite: 'blaine', cor: '#e85830', time: [38, 59, 78, 126, 136, 6] },
   { cidade: 'Viridian', lider: 'Giovanni', sprite: 'giovanni', cor: '#887058', time: [51, 53, 34, 31, 112, 115] },
+  // Johto
+  { cidade: 'Violet', lider: 'Falkner', sprite: 'falkner', cor: '#78a8e0', time: [16, 17, 164] },
+  { cidade: 'Azalea', lider: 'Bugsy', sprite: 'bugsy', cor: '#90b830', time: [168, 166, 205, 123] },
+  { cidade: 'Goldenrod', lider: 'Whitney', sprite: 'whitney', cor: '#e87898', time: [35, 162, 203, 241] },
+  { cidade: 'Ecruteak', lider: 'Morty', sprite: 'morty', cor: '#8870b8', time: [92, 93, 200, 94] },
+  { cidade: 'Cianwood', lider: 'Chuck', sprite: 'chuck', cor: '#c06840', time: [57, 237, 68, 214, 62] },
+  { cidade: 'Olivine', lider: 'Jasmine', sprite: 'jasmine', cor: '#a0b0c0', time: [82, 205, 227, 212, 208] },
+  { cidade: 'Mahogany', lider: 'Pryce', sprite: 'pryce', cor: '#70c8d8', time: [87, 221, 215, 124, 91, 131] },
+  { cidade: 'Blackthorn', lider: 'Clair', sprite: 'clair', cor: '#4878c0', time: [130, 148, 142, 6, 230, 149] },
 ];
 
-// as insígnias vêm da PokeAPI (1 a 8 são as de Kanto); cada líder usa o desenho dele no FireRed, da mesma fonte do nosso treinador
+// as insígnias vêm da PokeAPI (1 a 8 são as de Kanto, 9 a 16 as de Johto)
 const insigniaDe = (n) => `${SPRITES}/badges/${n}.png`;
-const folhaDoLider = (i) => `https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/${GINASIOS[i].sprite}.png`;
+
+// Os líderes de Kanto usam o desenho deles no FireRed, da mesma fonte do nosso treinador. Os de Johto não estão lá:
+// cada um é um personagem do FireRed com as cores trocadas. [personagem, { cor original: cor nova }]
+const GENTE_DO_FIRERED = 'https://raw.githubusercontent.com/pret/pokefirered/master/graphics/object_events/pics/people/';
+const LIDERES_ADAPTADOS = {
+  falkner: ['cooltrainer_m', { '6a52bd': '3558c0', 'a48bee': '6c9cf0', '413962': '22386c', 'ee7341': '90dce8', 'ac4139': '3c90b0' }],
+  bugsy: ['boy', { 'a48320': '8656b4', '525220': '46286a', 'debd41': 'b48ce0' }],
+  whitney: ['beauty', { 'ffde4a': 'ffa8cc', 'd5ac20': 'ec6a9c', '836200': 'a43868', 'ee7341': 'eef2ff', 'ac4139': '6890e0' }],
+  morty: ['rocker', { 'ee7341': '8460b4', 'ac4139': '4c3470' }],
+  chuck: ['fat_man', { '7b7341': '6a4428', '393918': '361e10', 'ffffff': 'ffd5b4', 'c5c5d5': 'f6bd94', '943929': '6a4428', 'cdac62': 'b08850' }],
+  jasmine: ['lass', { '836200': '8a5628', 'd5ac20': 'cc9458', 'a48bee': 'dcf4d0', '6a52bd': '96cc8c', '413962': '4c7852' }],
+  pryce: ['old_man_1', { '94c5ee': 'a8e0e8', '6283cd': '4890a8' }],
+  clair: ['cooltrainer_f', { '6a52bd': '2878cc', 'a48bee': '60bcf4', '413962': '124474', 'ee7341': '485068', 'ac4139': '242c40' }],
+};
+const folhasAdaptadas = {}; // nome do líder -> a folha já recolorida
+
+const rgbDe = (cor) => [0, 2, 4].map((i) => parseInt(cor.slice(i, i + 2), 16));
+
+// só os três primeiros quadros (parado de frente, de costas e de lado), que é o que o card e a luta mostram
+function adaptarLider(nome) {
+  const [personagem, cores] = LIDERES_ADAPTADOS[nome];
+  const trocas = Object.entries(cores).map(([de, para]) => [rgbDe(de), rgbDe(para)]);
+  const original = new Image();
+  original.crossOrigin = 'anonymous'; // sem isto o navegador não deixa ler as cores
+  original.onload = () => {
+    const quadros = Object.assign(document.createElement('canvas'), { width: 48, height: 32 });
+    const pincel = quadros.getContext('2d');
+    pincel.drawImage(original, 0, 0);
+    const foto = pincel.getImageData(0, 0, 48, 32);
+    const { data } = foto;
+    for (let k = 0; k < data.length; k += 4) {
+      const achada = data[k + 3] && trocas.find(([de]) => de.every((v, j) => Math.abs(data[k + j] - v) <= 3));
+      if (achada) data.set(achada[1], k);
+    }
+    pincel.putImageData(foto, 0, 0);
+    folhasAdaptadas[nome] = quadros.toDataURL();
+    sujo = true;
+  };
+  original.src = `${GENTE_DO_FIRERED}${personagem}.png`;
+}
+
+// enquanto a folha de um adaptado não chega, fica sem desenho
+const folhaDoLider = (i) => {
+  const { sprite } = GINASIOS[i];
+  return LIDERES_ADAPTADOS[sprite] ? folhasAdaptadas[sprite] ?? '' : `${GENTE_DO_FIRERED}${sprite}.png`;
+};
 
 const timeDoLider = (i) => GINASIOS[i].time.map((id, k, todos) => ({
   id,
@@ -4947,11 +5020,13 @@ const timeDoLider = (i) => GINASIOS[i].time.map((id, k, todos) => ({
   a: IV_DOS_LIDERES[i], d: IV_DOS_LIDERES[i], s: IV_DOS_LIDERES[i], shiny: false,
 }));
 
-// ---------- insígnias (aparecem no perfil, no seu e no dos outros) ----------
+// ---------- insígnias (nas missões) e medalhas (no perfil) ----------
 
-function faixaDeInsignias(mascara) {
+function faixaDeInsignias(mascara, regiao) {
   const faixa = el('div', 'insignias');
-  GINASIOS.forEach((g, i) => {
+  const primeiro = regiao * GINASIOS_POR_REGIAO;
+  GINASIOS.slice(primeiro, primeiro + GINASIOS_POR_REGIAO).forEach((g, k) => {
+    const i = primeiro + k;
     const tem = !!(mascara & (1 << i));
     const b = el('img', `insignia ${tem ? '' : 'falta'}`);
     b.alt = '';
@@ -4959,9 +5034,25 @@ function faixaDeInsignias(mascara) {
     b.title = `${g.cidade} · ${g.lider}${tem ? '' : ' (falta)'}`;
     faixa.append(b);
   });
-  if (mascara === (1 << GINASIOS.length) - 1) faixa.append(el('small', null, ' 🏅 Mestre de Kanto'));
+  if (regiaoCompleta(mascara, regiao)) faixa.append(el('small', null, ` 🏅 Mestre de ${REGIOES_COM_GINASIO[regiao]}`));
   return faixa;
 }
+
+const regiaoCompleta = (mascara, regiao) => {
+  const todas = (1 << GINASIOS_POR_REGIAO) - 1;
+  return ((mascara >> (regiao * GINASIOS_POR_REGIAO)) & todas) === todas;
+};
+
+// no perfil não vão as insígnias, que lotariam o card: só uma medalha por região completa, no seu e no dos outros
+function medalhasDoPerfil(mascara) {
+  const ganhas = REGIOES_COM_GINASIO.filter((_, regiao) => regiaoCompleta(mascara, regiao));
+  if (!ganhas.length) return [];
+  const linha = el('div', 'medalhas');
+  linha.append(...ganhas.map((nome) => el('span', 'medalha', `🏅 Mestre de ${nome}`)));
+  return [linha];
+}
+
+Object.keys(LIDERES_ADAPTADOS).forEach(adaptarLider);
 
 // ---------- a aba Missões ----------
 
@@ -4973,7 +5064,7 @@ function resgatarParte(i) {
   estado.partesPagas[i + 1] = true;
   estado.dinheiro += ganho;
   ganharXpDaConta(xp, true);
-  avisar(`📋 Missão da parte ${i + 1} completa: +${numero(xp)} XP da conta e ${dinheiro(ganho)}.`);
+  avisar(`📋 Missão da parte ${parteNaRegiao(i)} de ${REGIOES_COM_GINASIO[regiaoDoGinasio(i)]} completa: +${numero(xp)} XP da conta e ${dinheiro(ganho)}.`);
   mudou();
   guardarNaConta();
 }
@@ -4984,7 +5075,7 @@ function cartaoDaMissao(i) {
   const tenho = parte.filter((id) => estado.capturados[id]);
   const completa = tenho.length === parte.length;
   const paga = !!estado.partesPagas[i + 1];
-  const cartao = el('div', 'missao', `<h4><img class="insignia ${estado.insignias[i + 1] ? '' : 'falta'}" alt="" src="${insigniaDe(i + 1)}"> Parte ${i + 1} · ${g.cidade}</h4>`);
+  const cartao = el('div', 'missao', `<h4><img class="insignia ${estado.insignias[i + 1] ? '' : 'falta'}" alt="" src="${insigniaDe(i + 1)}"> Parte ${parteNaRegiao(i)} · ${g.cidade}</h4>`);
   const barra = el('div', 'progresso', '<i></i>');
   barra.firstChild.style.width = `${(100 * tenho.length) / parte.length}%`;
   cartao.append(barra, el('p', null, `Pokédex #${String(parte[0]).padStart(3, '0')} a #${String(parte.at(-1)).padStart(3, '0')}: <b>${tenho.length}/${parte.length}</b>`));
@@ -5012,17 +5103,27 @@ function cartaoDaMissao(i) {
   return cartao;
 }
 
+let regiaoDasMissoes = 'Kanto';
+
+const premioDaRegiao = (img, nome, efeito, tem) => el('p', 'amuleto',
+  `<img alt="" class="${tem ? '' : 'falta'}" src="${SPRITES}/items/${img}.png"> <b>${nome}</b>: ${efeito} (${tem ? 'ativo' : 'com as 8 insígnias'})`);
+
 function abaDasMissoes(aba) {
+  const regiao = REGIOES_COM_GINASIO.indexOf(regiaoDasMissoes);
+  const primeira = regiao * GINASIOS_POR_REGIAO;
+  const ultima = primeira + GINASIOS_POR_REGIAO - 1;
   // as missões aparecem em ordem: a próxima só depois de resgatar a anterior
-  let ate = 0;
-  while (ate < PARTES_DA_DEX.length - 1 && estado.partesPagas[ate + 1]) ate++;
-  const resumo = el('p', null, `Insígnias de Kanto: <b>${Object.keys(estado.insignias).length}/${GINASIOS.length}</b>`);
-  aba.append(resumo, faixaDeInsignias(mascaraDeInsignias()));
-  if (temAmuleto()) {
-    aba.append(el('p', 'amuleto', `<img alt="" src="${SPRITES}/items/amulet-coin.png"> <b>Amuleto de Doces</b>: +${Math.round(BONUS_DO_AMULETO * 100)}% de chance de doce (ativo)`));
-  }
-  for (let i = 0; i <= ate; i++) aba.append(cartaoDaMissao(i));
-  if (ate < PARTES_DA_DEX.length - 1) aba.append(el('p', null, 'A próxima missão aparece quando você resgatar esta.'));
+  let ate = primeira;
+  while (ate < ultima && estado.partesPagas[ate + 1]) ate++;
+  const linha = el('div', 'linha');
+  for (const r of REGIOES_COM_GINASIO) linha.append(botao(r, () => { regiaoDasMissoes = r; mudou(); }, r === regiaoDasMissoes ? 'on' : ''));
+  const ganhas = Array.from({ length: GINASIOS_POR_REGIAO }, (_, k) => primeira + k + 1).filter((n) => estado.insignias[n]).length;
+  aba.append(linha, el('p', null, `Insígnias de ${regiaoDasMissoes}: <b>${ganhas}/${GINASIOS_POR_REGIAO}</b>`), faixaDeInsignias(mascaraDeInsignias(), regiao));
+  aba.append(regiao
+    ? premioDaRegiao('muscle-band', 'Faixa Muscular', `+${Math.round(BONUS_DA_FAIXA * 100)}% de dano nas hunts`, temFaixa())
+    : premioDaRegiao('amulet-coin', 'Amuleto de Doces', `+${Math.round(BONUS_DO_AMULETO * 100)}% de chance de doce`, temAmuleto()));
+  for (let i = primeira; i <= ate; i++) aba.append(cartaoDaMissao(i));
+  if (ate < ultima) aba.append(el('p', null, 'A próxima missão aparece quando você resgatar esta.'));
 }
 
 // ---------- a luta no ginásio: um contra um, com troca ----------
@@ -5133,7 +5234,12 @@ function terminarGinasio(venceu) {
     const primeira = !estado.insignias[gi.i + 1];
     estado.insignias[gi.i + 1] = true;
     avisar(primeira ? `🏅 Você venceu ${g.lider} e ganhou a insígnia de ${g.cidade}!` : `⚔ Você venceu ${g.lider} de novo.`);
-    if (primeira && temAmuleto()) avisar('🍬 Amuleto de Doces conquistado: +3% de chance de doce!');
+    if (primeira && !regiaoDoGinasio(gi.i) && temAmuleto()) avisar('🍬 Amuleto de Doces conquistado: +3% de chance de doce!');
+    if (primeira && regiaoDoGinasio(gi.i) && temFaixa()) {
+      const frase = `Faixa Muscular conquistada: +${Math.round(BONUS_DA_FAIXA * 100)}% de dano nas hunts!`;
+      avisar(`⚔ ${frase}`);
+      comemorar(frase);
+    }
     guardarNaConta();
     publicarNoRanking().catch(() => {});
     $('#arena p').textContent = primeira ? `Insígnia de ${g.cidade} conquistada!` : 'Vitória!';
@@ -6942,10 +7048,12 @@ const DICAS = {
   ],
   missoes: () => [
     ['Missões', [
-      'A Pokédex de Kanto, sem os lendários, vira 8 partes. Completar uma parte rende um pouco de XP da conta e de dinheiro.',
+      'A Pokédex de Kanto e a de Johto, sem os lendários, viram 8 partes cada. Completar uma parte rende um pouco de XP da conta e de dinheiro.',
       'A próxima missão só aparece depois de resgatar a anterior.',
       'Com a parte resgatada você pode desafiar o líder: a luta é de um contra um e você escolhe quem entra. Trocar no meio dá um golpe de graça para o inimigo.',
-      'Cada vitória dá uma insígnia, que aparece no seu perfil e no dos outros. Com as 8 vem o Amuleto de Doces: +3 pontos na chance de doce.',
+      'Cada vitória dá uma insígnia. Completando as 8 de uma região, o seu perfil ganha a medalha de Mestre dela. Com as 8 de Kanto vem o Amuleto de Doces: +3 pontos na chance de doce.',
+      `Com as 8 de Johto vem a Faixa Muscular: +${Math.round(BONUS_DA_FAIXA * 100)}% de dano na caçada, para sempre, inclusive com o jogo fechado. Não vale em raide, arena nem ginásio.`,
+      'Kanto e Johto andam separados: dá para fazer as duas ao mesmo tempo.',
     ]],
   ],
   mercado: () => [
@@ -7042,6 +7150,15 @@ function painelDeDicas(chave) {
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '03.12.26.3',
+    itens: [
+      '📋 <b>Missões de Johto:</b> na aba Missões, escolha Kanto ou Johto. A Pokédex de Johto (sem os lendários) virou 8 partes.',
+      '⚔ <b>Ginásios de Johto:</b> Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce e Clair, cada um com a sua insígnia.',
+      '💪 <b>Faixa Muscular:</b> com as 8 insígnias de Johto, +10% de dano nas hunts, para sempre. Não vale em raide, arena nem ginásio.',
+      '🏅 <b>Perfil mais limpo:</b> no lugar das insígnias, aparece a medalha de Mestre de Kanto ou de Johto para quem completou as 8. As insígnias continuam na aba Missões.',
+    ],
+  },
   {
     versao: '03.12.26.2',
     itens: [
@@ -8051,7 +8168,7 @@ function menuDaEngrenagem() {
   itens.push([modoEscuro() ? '🌞 Modo claro' : '🌙 Modo escuro', modoEscuro() ? 'Voltar às cores do dia' : 'Para jogar à noite sem doer o olho',
     () => { alternarTema(); menuDaEngrenagem(); }]);
   if (!COM_LOGIN) itens.push(['Salvar / Carregar', 'Levar o progresso para outro aparelho', () => abrirPainelDaEngrenagem('save', 'Salvar / Carregar')]);
-  itens.push(['Meu perfil', 'Nickname, time e insígnias', () => { fecharFicha(); meuPerfil(); }]);
+  itens.push(['Meu perfil', 'Nickname, time e medalhas', () => { fecharFicha(); meuPerfil(); }]);
   const lista = el('div', 'menu-engrenagem');
   for (const [titulo, detalhe, acao] of itens) lista.append(botao(`<b>${titulo}</b><small>${detalhe}</small>`, acao));
   $('#ficha .caixa').replaceChildren(topoDoModal('Menu', fecharFicha), lista);
