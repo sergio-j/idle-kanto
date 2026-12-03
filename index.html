@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261203081205">
+<meta name="versao" content="20261203084159">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -118,6 +118,8 @@ select { width: 100%; padding: 4px; }
 .carta { display: flex; flex-direction: column; align-items: center; padding: 3px; font-size: 13px; line-height: 1.25; }
 .carta img { width: 64px; height: 64px; image-rendering: pixelated; }
 .carta.ativo { background: #c8f0b0; }
+.carta.favorito { position: relative; }
+.carta.favorito::after { content: '⭐'; position: absolute; top: 2px; right: 3px; font-size: 13px; line-height: 1; }
 .carta.oculto img { filter: brightness(0); opacity: .35; }
 .carta.bloqueada { opacity: .5; }
 input[type=search] { width: 100%; font: inherit; padding: 8px; border: 3px solid #404850; border-radius: 6px; }
@@ -691,7 +693,142 @@ Pupitar,rock/ground,45,410
 Tyranitar,rock/dark,45,600
 Lugia,psychic/flying,3,680
 Ho-Oh,fire/flying,3,680
-Celebi,psychic/grass,45,600`;
+Celebi,psychic/grass,45,600
+Treecko,grass,45,310
+Grovyle,grass,45,405
+Sceptile,grass,45,530
+Torchic,fire,45,310
+Combusken,fire/fighting,45,405
+Blaziken,fire/fighting,45,530
+Mudkip,water,45,310
+Marshtomp,water/ground,45,405
+Swampert,water/ground,45,535
+Poochyena,dark,255,220
+Mightyena,dark,127,420
+Zigzagoon,normal,255,240
+Linoone,normal,90,420
+Wurmple,bug,255,195
+Silcoon,bug,120,205
+Beautifly,bug/flying,45,385
+Cascoon,bug,120,205
+Dustox,bug/poison,45,385
+Lotad,water/grass,255,220
+Lombre,water/grass,120,340
+Ludicolo,water/grass,45,480
+Seedot,grass,255,220
+Nuzleaf,grass/dark,120,340
+Shiftry,grass/dark,45,480
+Taillow,normal/flying,200,270
+Swellow,normal/flying,45,430
+Wingull,water/flying,190,270
+Pelipper,water/flying,45,430
+Ralts,psychic,235,198
+Kirlia,psychic,120,278
+Gardevoir,psychic,45,518
+Surskit,bug/water,200,269
+Masquerain,bug/flying,75,414
+Shroomish,grass,255,295
+Breloom,grass/fighting,90,460
+Slakoth,normal,255,280
+Vigoroth,normal,120,440
+Slaking,normal,45,670
+Nincada,bug/ground,255,266
+Ninjask,bug/flying,120,456
+Shedinja,bug/ghost,45,236
+Whismur,normal,190,240
+Loudred,normal,120,360
+Exploud,normal,45,480
+Makuhita,fighting,180,237
+Hariyama,fighting,200,474
+Azurill,normal,150,190
+Nosepass,rock,255,375
+Skitty,normal,255,260
+Delcatty,normal,60,380
+Sableye,dark/ghost,45,380
+Mawile,steel,45,380
+Aron,steel/rock,180,330
+Lairon,steel/rock,90,430
+Aggron,steel/rock,45,530
+Meditite,fighting/psychic,180,280
+Medicham,fighting/psychic,90,410
+Electrike,electric,120,295
+Manectric,electric,45,475
+Plusle,electric,200,405
+Minun,electric,200,405
+Volbeat,bug,150,400
+Illumise,bug,150,400
+Roselia,grass/poison,150,400
+Gulpin,poison,225,302
+Swalot,poison,75,467
+Carvanha,water/dark,225,305
+Sharpedo,water/dark,60,460
+Wailmer,water,125,400
+Wailord,water,60,500
+Numel,fire/ground,255,305
+Camerupt,fire/ground,150,460
+Torkoal,fire,90,470
+Spoink,psychic,255,330
+Grumpig,psychic,60,470
+Spinda,normal,255,360
+Trapinch,ground,255,290
+Vibrava,ground/dragon,120,340
+Flygon,ground/dragon,45,520
+Cacnea,grass,190,335
+Cacturne,grass/dark,60,475
+Swablu,normal/flying,255,310
+Altaria,dragon/flying,45,490
+Zangoose,normal,90,458
+Seviper,poison,90,458
+Lunatone,rock/psychic,45,440
+Solrock,rock/psychic,45,440
+Barboach,water/ground,190,288
+Whiscash,water/ground,75,468
+Corphish,water,205,308
+Crawdaunt,water/dark,155,468
+Baltoy,ground/psychic,255,300
+Claydol,ground/psychic,90,500
+Lileep,rock/grass,45,355
+Cradily,rock/grass,45,495
+Anorith,rock/bug,45,355
+Armaldo,rock/bug,45,495
+Feebas,water,255,200
+Milotic,water,60,540
+Castform,normal,45,420
+Kecleon,normal,200,440
+Shuppet,ghost,225,295
+Banette,ghost,45,455
+Duskull,ghost,190,295
+Dusclops,ghost,90,455
+Tropius,grass/flying,200,460
+Chimecho,psychic,45,425
+Absol,dark,30,465
+Wynaut,psychic,125,260
+Snorunt,ice,190,300
+Glalie,ice,75,480
+Spheal,ice/water,255,290
+Sealeo,ice/water,120,410
+Walrein,ice/water,45,530
+Clamperl,water,255,345
+Huntail,water,60,485
+Gorebyss,water,60,485
+Relicanth,water/rock,25,485
+Luvdisc,water,225,330
+Bagon,dragon,45,300
+Shelgon,dragon,45,420
+Salamence,dragon/flying,45,600
+Beldum,steel/psychic,3,300
+Metang,steel/psychic,3,420
+Metagross,steel/psychic,3,600
+Regirock,rock,3,580
+Regice,ice,3,580
+Registeel,steel,3,580
+Latias,dragon/psychic,3,600
+Latios,dragon/psychic,3,600
+Kyogre,water,3,670
+Groudon,ground,3,670
+Rayquaza,dragon/flying,45,680
+Jirachi,steel/psychic,3,600
+Deoxys,psychic,3,600`;
 
 const ESPECIES = [null, ...LINHAS.trim().split('\n').map((linha, i) => {
   const [nome, tipos, taxa, base] = linha.split(',');
@@ -722,6 +859,16 @@ const EVOLUCOES = {
   209: [210, 23], 216: [217, 30], 218: [219, 38], 220: [221, 33], 223: [224, 25], 228: [229, 24],
   231: [232, 25], 236: [[106, 107, 237], 20], 238: [124, 30], 239: [125, 30], 240: [126, 30],
   246: [247, 30], 247: [248, 55],
+  // 3ª geração
+  252: [253, 16], 253: [254, 36], 255: [256, 16], 256: [257, 36], 258: [259, 16], 259: [260, 36],
+  261: [262, 18], 263: [264, 20], 265: [[266, 268], 7], 266: [267, 10], 268: [269, 10], 270: [271, 14], 271: [272, 30],
+  273: [274, 14], 274: [275, 30], 276: [277, 22], 278: [279, 25], 280: [281, 20], 281: [282, 30], 283: [284, 22],
+  285: [286, 23], 287: [288, 18], 288: [289, 36], 290: [[291, 292], 20], 293: [294, 20], 294: [295, 40], 296: [297, 24],
+  298: [183, 12], 300: [301, 30], 304: [305, 32], 305: [306, 42], 307: [308, 37], 309: [310, 26], 316: [317, 26],
+  318: [319, 30], 320: [321, 40], 322: [323, 33], 325: [326, 32], 328: [329, 35], 329: [330, 45], 331: [332, 32],
+  333: [334, 35], 339: [340, 30], 341: [342, 30], 343: [344, 36], 345: [346, 40], 347: [348, 40], 349: [350, 30],
+  353: [354, 37], 355: [356, 37], 360: [202, 15], 361: [362, 42], 363: [364, 32], 364: [365, 44], 366: [[367, 368], 30],
+  371: [372, 30], 372: [373, 50], 374: [375, 20], 375: [376, 45],
 };
 
 // as áreas liberam quando um Pokémon seu alcança, lutando, o primeiro nível da área
@@ -751,9 +898,23 @@ const ROTAS = [
   { nome: 'Rota 45', regiao: 'Johto', niveis: [70, 76], ids: [207, 235, 239, 240] },
   { nome: 'Monte Mortar', regiao: 'Johto', niveis: [80, 88], ids: [246, 236, 214, 231] },
   { nome: 'Monte Prata', regiao: 'Johto', niveis: [90, 100], ids: [201, 227, 200, 185] },
+  // Hoenn
+  { nome: 'Rota 101', regiao: 'Hoenn', mansa: true, niveis: [1, 3], ids: [263, 261, 265, 276] },
+  { nome: 'Floresta de Petalburg', regiao: 'Hoenn', niveis: [6, 9], ids: [285, 273, 287, 283, 300, 298] },
+  { nome: 'Caverna Granito', regiao: 'Hoenn', niveis: [10, 14], ids: [296, 304, 299, 293, 302, 303] },
+  { nome: 'Rota 104', regiao: 'Hoenn', niveis: [15, 20], ids: [270, 252, 255, 258, 278, 290] },
+  { nome: 'Mauville', regiao: 'Hoenn', niveis: [22, 28], ids: [309, 311, 312, 313, 314, 316] },
+  { nome: 'Monte Chimney', regiao: 'Hoenn', niveis: [30, 36], ids: [322, 324, 325, 327, 307] },
+  { nome: 'Rota 119', regiao: 'Hoenn', niveis: [40, 46], ids: [315, 352, 357, 336, 351, 335] },
+  { nome: 'Deserto da Rota 111', regiao: 'Hoenn', niveis: [50, 56], ids: [328, 331, 343, 345, 347] },
+  { nome: 'Rota 124', regiao: 'Hoenn', niveis: [60, 66], ids: [318, 320, 341, 366, 369, 370] },
+  { nome: 'Caverna Shoal', regiao: 'Hoenn', niveis: [70, 76], ids: [361, 363, 349, 339, 360] },
+  { nome: 'Monte Pyre', regiao: 'Hoenn', niveis: [80, 88], ids: [353, 355, 358, 359, 337, 338] },
+  { nome: 'Cataratas Meteoro', regiao: 'Hoenn', niveis: [90, 100], ids: [371, 374, 333, 280] },
 ];
 
-// os lendários (144-146, 150, 151, 243-245, 249-251) não estão em nenhuma área: só saem nas raides
+// os lendários (144-146, 150, 151, 243-245, 249-251, 377-386) não estão em nenhuma área: só saem nas raides
+const geracaoDe = (id) => (id <= 151 ? 1 : id <= 251 ? 2 : 3);
 
 const TOTAL_ESPECIES = ESPECIES.length - 1;
 
@@ -887,7 +1048,27 @@ const STATS = `45 49 49 65 65 45,60 62 63 80 80 60,80 82 83 100 100 80,39 52 43 
 90 120 120 60 60 50,85 80 90 105 95 60,73 95 62 85 65 85,55 20 35 20 45 75,35 35 35 35 35 35,
 50 95 95 35 110 70,45 30 15 85 65 65,45 63 37 65 55 95,45 75 37 70 55 83,95 80 105 40 70 100,
 255 10 10 75 135 55,90 85 75 115 100 115,115 115 85 90 75 100,100 75 115 90 115 85,50 64 50 45 50 41,
-70 84 70 65 70 51,100 134 110 95 100 61,106 90 130 90 154 110,106 130 90 110 154 90,100 100 100 100 100 100`.split(',').map((s) => s.trim().split(/\s+/).map(Number));
+70 84 70 65 70 51,100 134 110 95 100 61,106 90 130 90 154 110,106 130 90 110 154 90,100 100 100 100 100 100,
+40 45 35 65 55 70,50 65 45 85 65 95,70 85 65 105 85 120,45 60 40 70 50 45,60 85 60 85 60 55,80 120 70 110 70 80,50 70 50 50 50 40,
+70 85 70 60 70 50,100 110 90 85 90 60,35 55 35 30 30 35,70 90 70 60 60 70,38 30 41 30 41 60,78 70 61 50 61 100,45 45 35 20 30 20,
+50 35 55 25 25 15,60 70 50 90 50 65,50 35 55 25 25 15,60 50 70 50 90 65,40 30 30 40 50 30,60 50 50 60 70 50,80 70 70 90 100 70,
+40 40 50 30 30 30,70 70 40 60 40 60,90 100 60 90 60 80,40 55 30 30 30 85,60 85 60 50 50 125,40 30 30 55 30 85,60 50 100 85 70 65,
+28 25 25 45 35 40,38 35 35 65 55 50,68 65 65 125 115 80,40 30 32 50 52 65,70 60 62 80 82 60,60 40 60 40 60 35,60 130 80 60 60 70,
+60 60 60 35 35 30,80 80 80 55 55 90,150 160 100 95 65 100,31 45 90 30 30 40,61 90 45 50 50 160,1 90 45 30 30 40,64 51 23 51 23 28,
+84 71 43 71 43 48,104 91 63 91 63 68,72 60 30 20 30 25,144 120 60 40 60 50,50 20 40 20 40 20,30 45 135 45 90 30,50 45 45 35 35 50,
+70 65 65 55 55 70,50 75 75 65 65 50,50 85 85 55 55 50,50 70 100 40 40 30,60 90 140 50 50 40,70 110 180 60 60 50,30 40 55 40 55 60,
+60 60 75 60 75 80,40 45 40 65 40 65,70 75 60 105 60 105,60 50 40 85 75 95,60 40 50 75 85 95,65 73 55 47 75 85,65 47 55 73 75 85,
+50 60 45 100 80 65,70 43 53 43 53 40,100 73 83 73 83 55,45 90 20 65 20 65,70 120 40 95 40 95,130 70 35 70 35 60,170 90 45 90 45 60,
+60 60 40 65 45 35,70 100 70 105 75 40,70 85 140 85 70 20,60 25 35 70 80 60,80 45 65 90 110 80,60 60 60 60 60 60,45 100 45 45 45 10,
+50 70 50 50 50 70,80 100 80 80 80 100,50 85 40 85 40 35,70 115 60 115 60 55,45 40 60 40 75 50,75 70 90 70 105 80,73 115 60 60 60 90,
+73 100 60 100 60 65,70 55 65 95 85 70,70 95 85 55 65 70,50 48 43 46 41 60,110 78 73 76 71 60,43 80 65 50 35 35,63 120 85 90 55 55,
+40 40 55 40 70 55,60 70 105 70 120 75,66 41 77 61 87 23,86 81 97 81 107 43,45 95 50 40 50 75,75 125 100 70 80 45,20 15 20 10 55 80,
+95 60 79 100 125 81,70 70 70 70 70 70,60 90 70 60 120 40,44 75 35 63 33 45,64 115 65 83 63 65,20 40 90 30 90 25,40 70 130 60 130 25,
+99 68 83 72 87 51,65 50 70 95 80 65,65 130 60 75 60 75,95 23 48 23 48 23,50 50 50 50 50 50,80 80 80 80 80 80,70 40 50 55 50 25,
+90 60 70 75 70 45,110 80 90 95 90 65,35 64 85 74 55 32,55 104 105 94 75 52,55 84 105 114 75 52,100 90 130 45 65 55,43 30 55 40 65 97,
+45 75 60 40 30 50,65 95 100 60 50 50,95 135 80 110 80 100,40 55 80 35 60 30,60 75 100 55 80 50,80 135 130 95 90 70,80 100 200 50 100 50,
+80 50 100 100 200 50,80 75 150 75 150 50,80 80 90 110 130 110,80 90 80 130 110 110,100 100 90 150 140 90,100 150 140 100 90 90,105 150 90 150 90 95,
+100 100 100 100 100 100,50 150 50 150 50 150`.split(',').map((s) => s.trim().split(/\s+/).map(Number));
 
 // Converte para os status do Pokémon GO (mesma fórmula do GO, sem os ajustes caso a caso)
 for (const e of ESPECIES.slice(1)) {
@@ -1221,11 +1402,11 @@ function desmaiar(p) {
 const ANTERIOR = {};
 for (const [de, [para]] of Object.entries(EVOLUCOES)) {
   for (const id of [].concat(para)) {
-    // um bebê de Johto não vira o começo da família de quem já existia: os doces continuam onde estavam
-    if (Number(de) <= 151 || id > 151) ANTERIOR[id] = Number(de);
+    // um bebê de uma geração nova não vira o começo da família de quem já existia: os doces continuam onde estavam
+    if (geracaoDe(Number(de)) <= geracaoDe(id)) ANTERIOR[id] = Number(de);
   }
 }
-const BEBE_DE = { 172: 25, 173: 35, 174: 39, 238: 124, 239: 125, 240: 126 }; // o bebê usa o doce da família
+const BEBE_DE = { 172: 25, 173: 35, 174: 39, 238: 124, 239: 125, 240: 126, 298: 183, 360: 202 }; // o bebê usa o doce da família
 
 function familia(id) {
   id = BEBE_DE[id] ?? Number(id);
@@ -1236,7 +1417,8 @@ function familia(id) {
 const evolucoesDe = (id) => (EVOLUCOES[id] ? [].concat(EVOLUCOES[id][0]) : []);
 const CUSTOS_ESPECIAIS = {
   10: 12, 11: 50, 13: 12, 14: 50, 16: 12, 17: 50, 129: 400, 133: 25,
-  172: 25, 173: 25, 174: 25, 236: 25, 238: 25, 239: 25, 240: 25, // bebês
+  172: 25, 173: 25, 174: 25, 236: 25, 238: 25, 239: 25, 240: 25, 298: 25, 360: 25, // bebês
+  265: 12, 266: 50, 268: 50, 349: 100,
 };
 
 function custoEvolucao(id) {
@@ -1277,7 +1459,16 @@ function preco(p) {
     * Math.sqrt(255 / ESPECIES[p.id].taxa) * (p.shiny ? 10 : 1)));
 }
 
-const podeVender = (p) => !noTime(p.uid) && p.uid !== estado.ativo;
+const podeVender = (p) => !noTime(p.uid) && p.uid !== estado.ativo && !p.favorito;
+
+// o favorito fica travado: não entra em venda nenhuma nem vai para o mercado
+function favoritar(uid) {
+  const p = doUid(uid);
+  if (!p) return;
+  if (p.favorito) delete p.favorito;
+  else p.favorito = true;
+  sujo = true;
+}
 const ehBom = (p) => p.shiny || ivPct(p) >= estado.limiteBom;
 
 // bolas escolhidas que acabaram e que a compra automática não consegue repor
@@ -2331,6 +2522,10 @@ const TAMANHOS = new Map([
   ...[208, 249, 250].map((id) => [id, 1.4]),
   ...[154, 157, 160, 217, 226, 227, 230, 232, 243, 244, 245, 248].map((id) => [id, 1.25]),
   ...[181, 214, 229, 242].map((id) => [id, 1.12]),
+  // Hoenn: Wailord, Milotic, Kyogre, Groudon e Rayquaza são gigantes; os grandes e os um pouco maiores
+  ...[321, 350, 382, 383, 384].map((id) => [id, 1.4]),
+  ...[254, 257, 260, 289, 295, 297, 306, 319, 330, 357, 365, 373, 376, 377, 378, 379].map((id) => [id, 1.25]),
+  ...[275, 282, 310, 332, 334, 359].map((id) => [id, 1.12]),
   // um pouco maiores: Pidgeot, Fearow, Poliwrath, Muk, Hypno, Rhyhorn, Scyther e Pinsir
   ...[18, 22, 62, 89, 97, 111, 123, 127].map((id) => [id, 1.12]),
 ]);
@@ -2904,7 +3099,7 @@ const perguntar = (html, aoConfirmar) => janela(html, [['Sim', aoConfirmar], ['N
 // toda venda passa por aqui; se houver Pokémon bom no meio, avisa antes
 function venderComAviso(lista, depois) {
   const vendiveis = lista.filter(podeVender);
-  if (!vendiveis.length) return janela('<p>Nada para vender. Quem está no time não pode ser vendido.</p>', [['Ok']]);
+  if (!vendiveis.length) return janela('<p>Nada para vender. Quem está no time ou é favorito não pode ser vendido.</p>', [['Ok']]);
   const valor = vendiveis.reduce((soma, p) => soma + preco(p), 0);
   const bons = vendiveis.filter(ehBom).sort((a, b) => ivPct(b) - ivPct(a));
   let texto = `<p>Vender <b>${vendiveis.length}</b> Pokémon por <b>${dinheiro(valor)}</b>?</p>`;
@@ -3063,7 +3258,7 @@ function secaoTime() {
     const marca = p.uid === estado.ativo ? '<br><b>EM CAMPO</b>' : desmaiado(p.uid) ? '<br><b class="fraco">DESMAIADO</b>' : '';
     grade.append(carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel} · IV ${ivPct(p)}%${marca}`, {
       shiny: p.shiny,
-      classe: `${p.uid === estado.ativo ? 'ativo' : ''} ${trocandoLugar === i ? 'escolhida' : ''}`,
+      classe: `${p.uid === estado.ativo ? 'ativo' : ''} ${trocandoLugar === i ? 'escolhida' : ''} ${p.favorito ? 'favorito' : ''}`,
       aoClicar: () => abrirFicha(p.uid),
     }));
   }
@@ -3137,10 +3332,11 @@ function abaCaixa(aba) {
     const especie = trocandoLugar === null ? '' : `${ESPECIES[p.id].nome}<br>`;
     const c = carta(p.id, `${especie}${p.shiny ? '✨' : ''}Nv ${p.nivel}<br>IV ${ivPct(p)}%<br>${estrelinhas(p)}`, {
       shiny: p.shiny,
-      classe: marcados.has(p.uid) ? 'marcado' : '',
+      classe: `${marcados.has(p.uid) ? 'marcado' : ''} ${p.favorito ? 'favorito' : ''}`,
       aoClicar: () => {
         if (trocandoLugar !== null) return colocarNoLugar(p.uid);
         if (!selecionando) return abrirFicha(p.uid);
+        if (p.favorito) return comemorar('⭐ Favorito não entra na venda');
         if (!marcados.delete(p.uid)) marcados.add(p.uid);
         mudou();
       },
@@ -3202,7 +3398,7 @@ function acoesDoLugar(uid) {
 
 // o jogo continua com a ficha aberta: se algo do que ela mostra mudar, ela é refeita
 let fichaViva = null; // { uid, marca, no }
-const marcaDaFicha = (p) => [p.id, p.nivel, docesDe(p.id), estado.ativo === p.uid, !!desmaiado(p.uid),
+const marcaDaFicha = (p) => [p.id, p.nivel, docesDe(p.id), estado.ativo === p.uid, !!desmaiado(p.uid), !!p.favorito,
   estado.time.indexOf(p.uid), estado.time.length].join();
 
 function atualizarFicha() {
@@ -3285,7 +3481,9 @@ function abrirFicha(uid) {
   time.disabled = noTime(uid) && estado.time.length <= 1;
   const venda = botao(`Vender ${dinheiro(preco(p))}`, () => { fecharFicha(); venderComAviso([p]); });
   venda.disabled = !podeVender(p);
-  acoes.append(lutar, time, venda, botao('📣 Mostrar no chat', () => { fecharFicha(); mostrarNoChat(uid); }));
+  const estrela = botao(p.favorito ? '⭐ Desfavoritar' : '⭐ Favoritar', () => { favoritar(uid); mudou(); abrirFicha(uid); },
+    p.favorito ? 'on' : '');
+  acoes.append(lutar, time, venda, estrela, botao('📣 Mostrar no chat', () => { fecharFicha(); mostrarNoChat(uid); }));
   if (noTime(uid)) acoes.append(...acoesDoLugar(uid));
   acoes.append(botao('Fechar', fecharFicha));
   const evolucoes = el('div', 'linha');
@@ -3303,7 +3501,8 @@ function abrirFicha(uid) {
     evolucoes.append(b);
   }
   ficha.append(evolucoes, acoes);
-  if (noTime(uid)) ficha.append(el('p', null, 'Quem está no time não pode ser vendido nem anunciado.'));
+  if (p.favorito) ficha.append(el('p', null, '⭐ Favorito: não pode ser vendido nem anunciado.'));
+  else if (noTime(uid)) ficha.append(el('p', null, 'Quem está no time não pode ser vendido nem anunciado.'));
   $('#ficha').classList.remove('hidden');
   fichaViva = { uid, marca: marcaDaFicha(p), no: ficha.querySelector('h3') };
 }
@@ -5745,8 +5944,15 @@ const RAIDES = {
   // Lendários: hp é o das raides antigas. Nas novas, cada um tem a vida ajustada pelo que o tipo dá (`vida`): o alvo é
   // 3 ou 4 pessoas com 6 Pokémon nível 100 de tipo forte contra ele. Sem vantagem de tipo ninguém ganha.
   5: { chefes: [150, 144, 145, 146, 151, 243, 244, 245, 249, 250, 251], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1, shiny: 1 / 100,
-    vida: { 150: 50000, 151: 50000, 144: 35000, 145: 32000, 146: 47000, 243: 60000, 244: 60000, 245: 37500, 249: 35000, 250: 46000, 251: 34500 } },
+    vida: { 150: 50000, 151: 50000, 144: 35000, 145: 32000, 146: 47000, 243: 60000, 244: 60000, 245: 37500, 249: 35000, 250: 46000, 251: 34500,
+      377: 49500, 378: 42000, 379: 38500, 380: 26500, 381: 26500, 382: 39000, 383: 53000, 384: 27500, 385: 26000, 386: 62000 } },
 };
+
+// Os chefes de Hoenn entram nas raides a partir desta hora. Mudar as listas muda o sorteio, por isso as raides que
+// apareceram antes continuam saindo das listas antigas
+const HOENN_NAS_RAIDES_MS = Date.UTC(2026, 11, 3, 12, 0, 0);
+const CHEFES_DE_HOENN = { 1: [261, 265], 2: [280, 371], 3: [286, 330], 4: [373, 376], 5: [377, 378, 379, 380, 381, 382, 383, 384, 385, 386] };
+const chefesDoNivel = (nivel, quando) => (quando >= HOENN_NAS_RAIDES_MS ? [...RAIDES[nivel].chefes, ...CHEFES_DE_HOENN[nivel]] : RAIDES[nivel].chefes);
 
 // A chance de shiny das raides por hora (as de antes da era de 10 minutos)
 const SHINY_ANTIGO = { 1: 1 / 30, 2: 1 / 30, 3: 1 / 30, 4: 1 / 50, 5: 1 / 50 };
@@ -5790,7 +5996,7 @@ function raideDaRodada(n) {
   let sorte = rng() * 100;
   let nivel = 1;
   while (nivel < 5 && sorte >= PESO_DOS_NIVEIS[nivel - 1]) sorte -= PESO_DOS_NIVEIS[nivel - 1], nivel++;
-  const { chefes } = RAIDES[nivel];
+  const chefes = chefesDoNivel(nivel, n * RODADA_MS);
   return {
     id: `r${n}-0`, auto: true, hora: n, vaga: 0, nivel, chefe: chefes[Math.floor(rng() * chefes.length)],
     shiny: false, semente: Math.floor(rng() * 4294967296), comeca: n * RODADA_MS + RAIDE_ABERTA_MS,
@@ -6842,7 +7048,7 @@ function lancarRaide() {
       if (!(r?.comeca > Date.now() - RAIDE_PRAZO)) await mexerNasRaides(`/${id}`, 'DELETE');
     }
     const nivel = escolhaDaRaide.nivel || sorteio(1, 5);
-    const { chefes } = RAIDES[nivel];
+    const chefes = chefesDoNivel(nivel, Date.now());
     await mexerNasRaides(`/${idAleatorio()}`, 'PUT', {
       nivel,
       chefe: chefes[sorteio(0, chefes.length - 1)],
@@ -7050,8 +7256,8 @@ const DICAS = {
       `O selvagem luta com o nível da área, mas chega na sua caixa com ${Math.round(NIVEL_NA_CAPTURA * 100)}% dele (Nv 89 vira ${nivelCapturado(89)}). Para ele ficar forte, é treinar.`,
       'Lendários não aparecem na caçada: só dá para pegar nas raides.',
       'Quem é evolução de outro Pokémon não aparece na caçada: cace o anterior e evolua com doces. Se quiser o shiny, cace o shiny do anterior e evolua.',
-      'Na Rota 1 e na Rota 29 eles são mansos; nas outras áreas atacam.',
-      'Kanto e Johto têm áreas próprias, com os mesmos níveis.',
+      'Na Rota 1, na Rota 29 e na Rota 101 eles são mansos; nas outras áreas atacam.',
+      'Kanto, Johto e Hoenn têm áreas próprias, com os mesmos níveis.',
       'Cada área libera quando um Pokémon seu chega, lutando, ao primeiro nível dela.',
       'O Exp/h é a média real do XP que a caçada rendeu nos últimos 10 minutos. Começa a aparecer depois de uns 30 segundos e zera quando você troca de hunt.',
     ]],
@@ -7077,6 +7283,7 @@ const DICAS = {
   caixa: () => [
     ['Captura', [
       'Toque em um Pokémon para abrir a ficha: lutar, evoluir, vender ou mostrar no chat.',
+      '⭐ Favoritar (na ficha) trava o Pokémon: ele não é vendido nem anunciado até você desfavoritar.',
       'A chance depende da espécie e da bola.',
       'Na tabela, Poké, Great e Ultra são para um normal; a última coluna, para um shiny.',
     ], tabelaDeCaptura()],
@@ -7190,7 +7397,7 @@ const DICAS = {
       'Todo capturado em raide vem com IV de 67% para cima (shiny, de 82%).',
       `Quem captura ganha também ${DOCES_DA_RAIDE} doces do Pokémon capturado. Sem captura, sem doces.`,
     ], el('table', 'raides', `<tr><th>Nível</th><th>Pode sair</th><th>Por bola</th><th>Shiny</th><th>Vem no Nv</th></tr>${Object.entries(RAIDES)
-      .map(([n, r]) => `<tr><td>${n}</td><td>${r.chefes.map((id) => ESPECIES[id].nome).join(', ')}</td><td>${emPct(r.chance)}</td><td>1 em ${Math.round(1 / r.shiny)}</td><td>${r.premio}</td></tr>`).join('')}`)],
+      .map(([n, r]) => `<tr><td>${n}</td><td>${chefesDoNivel(n, Date.now()).map((id) => ESPECIES[id].nome).join(', ')}</td><td>${emPct(r.chance)}</td><td>1 em ${Math.round(1 / r.shiny)}</td><td>${r.premio}</td></tr>`).join('')}`)],
   ],
   ranking: () => [
     ['Ranking', [
@@ -7218,6 +7425,14 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '03.12.26.6',
+    itens: [
+      '🌋 <b>Chegou Hoenn:</b> os 135 Pokémon da 3ª geração, com 12 áreas novas nos mesmos níveis de Kanto e Johto. Escolha Hoenn na Hunt e na Dex. Na caçada só aparecem as formas iniciais: junte doces para evoluir.',
+      '🔥 <b>Raides:</b> entraram chefes de Hoenn, com os Regis, Latias, Latios, Kyogre, Groudon, Rayquaza, Jirachi e Deoxys no 5★.',
+      '⭐ <b>Favoritos:</b> na ficha, favorite um Pokémon para ele não ser vendido nem anunciado sem querer.',
+    ],
+  },
+  {
     versao: '03.12.26.5',
     itens: [
       '🧹 <b>Jogo mais leve:</b> a aba Raides mostra as 10 últimas raides, e este canal guarda as 3 últimas atualizações.',
@@ -7228,15 +7443,6 @@ const ATUALIZACOES = [
     itens: [
       '🎵 <b>Música:</b> um tema calmo, de passeio, enquanto você joga e outro, agitado, nas raides, na arena e nos ginásios.',
       '🔊 <b>Efeitos:</b> cada golpe soa conforme o tipo, e as bolas fazem barulho no arremesso. Música e efeitos se desligam separado, na engrenagem.',
-    ],
-  },
-  {
-    versao: '03.12.26.3',
-    itens: [
-      '📋 <b>Missões de Johto:</b> na aba Missões, escolha Kanto ou Johto. A Pokédex de Johto (sem os lendários) virou 8 partes.',
-      '⚔ <b>Ginásios de Johto:</b> Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce e Clair, cada um com a sua insígnia.',
-      '💪 <b>Faixa Muscular:</b> com as 8 insígnias de Johto, +10% de dano nas hunts, para sempre. Não vale em raide, arena nem ginásio.',
-      '🏅 <b>Perfil mais limpo:</b> no lugar das insígnias, aparece a medalha de Mestre de Kanto ou de Johto para quem completou as 8. As insígnias continuam na aba Missões.',
     ],
   },
 ];
@@ -8016,8 +8222,8 @@ setInterval(() => {
 const marcaDaLista = () => `${total()}-${estado.nivelRecorde}`;
 
 // Hunt e Dex mostram uma região de cada vez
-const REGIOES = ['Kanto', 'Johto'];
-const regiaoDe = (id) => (id > 151 ? 'Johto' : 'Kanto');
+const REGIOES = ['Kanto', 'Johto', 'Hoenn']; // na ordem das gerações
+const regiaoDe = (id) => REGIOES[geracaoDe(id) - 1];
 let regiaoDaHunt = null;
 let regiaoDaDex = 'Kanto';
 
