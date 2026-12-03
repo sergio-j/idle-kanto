@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202213815">
+<meta name="versao" content="20261202222126">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -1444,7 +1444,7 @@ function criarSelvagem() {
   const id = estado.hunt[Math.floor(Math.random() * estado.hunt.length)];
   const nivel = sorteio(...ROTAS[AREA[id]].niveis);
   const s = {
-    ...criar(id, nivel, Math.random() < CHANCE_SHINY * vezesShiny()),
+    ...melhorarIV(criar(id, nivel, Math.random() < CHANCE_SHINY * vezesShiny()), ivMinimoDoEvento()),
     ...casaLivre(),
     anda: Math.random() * 3,
     destino: null,
@@ -1902,7 +1902,7 @@ function arremessar(s) {
 }
 
 // ---------- evento ----------
-let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), doces (vezes), shiny (vezes), fim }: vem do banco
+let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), doces (vezes), shiny (vezes), iv (% mínima), fim }: vem do banco
 const eventoAtivo = () => !!evento && Date.now() < evento.fim;
 // não vale na conta do tempo que você passou fora
 const bonusDoEvento = () => (eventoAtivo() && !silencioso ? evento.bonus / 100 : 0);
@@ -1913,6 +1913,15 @@ const xpComEvento = (xp) => (eventoAtivo() && !silencioso
 const vezesShiny = () => (eventoAtivo() && !silencioso ? evento.shiny || 1 : 1);
 // quantos doces vêm quando cai doce
 const docesPorVez = () => (eventoAtivo() && !silencioso ? evento.doces || 1 : 1);
+// melhoria de IV: o selvagem que aparece na caçada vem com pelo menos essa porcentagem
+const ivMinimoDoEvento = () => (eventoAtivo() && !silencioso ? evento.iv || 0 : 0);
+
+// quem veio abaixo do mínimo é sorteado de novo até passar; quem já veio acima fica como está
+function melhorarIV(p, minimo) {
+  const soma = Math.ceil((minimo * 45) / 100);
+  while (p.a + p.d + p.s < soma) [p.a, p.d, p.s] = [sorteio(0, 15), sorteio(0, 15), sorteio(0, 15)];
+  return p;
+}
 
 // dos difíceis (taxa até 45) fica a taxa do jogo; o que passa disso conta bem menos
 function chanceDeCaptura(id, tipo, shiny = false) {
@@ -6951,6 +6960,12 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '02.12.26.13',
+    itens: [
+      '🧬 <b>Evento novo, Melhoria de IV:</b> enquanto estiver ligado, os Pokémon da caçada aparecem com um IV mínimo, mostrado na faixa do evento. Para aproveitar, deixe a captura do Bot em "todos que caírem". Não vale para raides nem para o tempo fora.',
+    ],
+  },
+  {
     versao: '02.12.26.12',
     itens: [
       '👀 <b>Chefe à mostra:</b> acabou o ovo. Cada raide já mostra o Pokémon que vem, com o nível e o tipo.',
@@ -7055,7 +7070,7 @@ function canalDeAtualizacoes(aba) {
 // Painel do dono do jogo: liga e desliga os eventos. O botão só aparece para a conta ADM, mas quem
 // garante de verdade são as regras do banco, que só deixam essa conta escrever em /evento.
 const DURACOES = [[30, '30 minutos'], [60, '1 hora'], [180, '3 horas'], [360, '6 horas'], [720, '12 horas'], [1380, '23 horas']];
-const escolhaDoEvento = { nome: 'Evento', bonus: 0, xp: 0, doces: 1, shiny: 1, minutos: 60 };
+const escolhaDoEvento = { nome: 'Evento', bonus: 0, xp: 0, doces: 1, shiny: 1, iv: 0, minutos: 60 };
 
 // como o opcao() das abas, mas só guarda a escolha, sem redesenhar o jogo
 function escolhaDeEvento(rotulo, chave, opcoes) {
@@ -7083,11 +7098,16 @@ async function gravarEvento(metodo, corpo) {
 }
 
 function ligarEvento() {
-  const { nome, bonus, xp, doces, shiny, minutos } = escolhaDoEvento;
-  if (!bonus && !xp && doces <= 1 && shiny <= 1) return janela('<p>Escolha pelo menos um bônus.</p>', [['Ok']]);
+  const { nome, bonus, xp, doces, shiny, iv, minutos } = escolhaDoEvento;
+  if (!bonus && !xp && doces <= 1 && shiny <= 1 && !iv) return janela('<p>Escolha pelo menos um bônus.</p>', [['Ok']]);
   const duracao = DURACOES.find(([m]) => m === minutos)[1];
   perguntar(`<p>Ligar o evento para <b>todo mundo</b> por ${duracao}?</p>`,
-    () => gravarEvento('PUT', { nome: nome.trim().slice(0, 30) || 'Evento', bonus, xp, doces, shiny, fim: Date.now() + minutos * 60000 }));
+    () => {
+      // sem nome próprio, o evento de IV se apresenta sozinho
+      const escrito = nome.trim().slice(0, 30);
+      const titulo = iv && (!escrito || escrito === 'Evento') ? 'Melhoria de IV' : escrito || 'Evento';
+      gravarEvento('PUT', { nome: titulo, bonus, xp, doces, shiny, ...(iv && { iv }), fim: Date.now() + minutos * 60000 });
+    });
 }
 
 // o dono dá um Pokémon para si (direto no save) ou para outra pessoa (pela caixa de presentes, que ela abre ao jogar)
@@ -7224,6 +7244,7 @@ function painelDeEventos() {
     escolhaDeEvento('XP', 'xp', [[0, 'sem bônus'], [5, '+5%'], [10, '+10%'], [25, '+25%'], [50, '+50%']]),
     escolhaDeEvento('Doces', 'doces', [[1, 'normal'], [2, '2x'], [3, '3x'], [5, '5x']]),
     escolhaDeEvento('Shiny', 'shiny', [[1, 'normal'], [2, '2x'], [3, '3x'], [5, '5x'], [10, '10x']]),
+    escolhaDeEvento('Melhoria de IV', 'iv', [[0, 'normal'], [50, '50% ou mais'], [60, '60% ou mais'], [70, '70% ou mais'], [80, '80% ou mais'], [90, '90% ou mais']]),
     escolhaDeEvento('Duração', 'minutos', DURACOES),
   );
 
@@ -8000,10 +8021,10 @@ async function lerEvento() {
     const resposta = await fetch(await comToken(`${BANCO}/evento.json`), { cache: 'no-store' });
     if (!resposta.ok) return;
     const e = await resposta.json();
-    const valido = e && inteiro(e.bonus ?? 0, 0, 50) && inteiro(e.xp ?? 0, 0, 50) && inteiro(e.doces ?? 1, 1, 5) && inteiro(e.shiny ?? 1, 1, 10)
+    const valido = e && inteiro(e.bonus ?? 0, 0, 50) && inteiro(e.xp ?? 0, 0, 50) && inteiro(e.doces ?? 1, 1, 5) && inteiro(e.shiny ?? 1, 1, 10) && inteiro(e.iv ?? 0, 0, 90)
       && Number.isFinite(e.fim) && e.fim - Date.now() < 24 * 3600 * 1000;
     evento = valido
-      ? { nome: String(e.nome || 'Evento').slice(0, 30), bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, shiny: e.shiny ?? 1, fim: e.fim }
+      ? { nome: String(e.nome || 'Evento').slice(0, 30), bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, shiny: e.shiny ?? 1, iv: e.iv ?? 0, fim: e.fim }
       : null;
   } catch {
     // sem internet: segue com o que já sabia
@@ -8016,6 +8037,7 @@ const bonusAtivos = () => [
   evento.xp && ['lucky-egg', `+${evento.xp}% XP`],
   evento.doces > 1 && ['rare-candy', `${evento.doces}x doces`],
   evento.shiny > 1 && ['shiny-charm', `${evento.shiny}x shiny`],
+  evento.iv && ['protein', `IV ${evento.iv}% ou mais`],
 ].filter(Boolean);
 
 // monta a faixa uma vez por evento; depois só o relógio muda (para os ícones não piscarem)
