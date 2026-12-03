@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261203001809">
+<meta name="versao" content="20261203003305">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -320,6 +320,56 @@ input, select, textarea { font-size: 16px !important; }
 /* entrada com a conta Google: por cima de tudo */
 #conta { z-index: 30; background: #306850; }
 #conta .caixa { width: min(340px, 90vw); max-height: none; overflow: visible; }
+
+/* ---------- modo escuro ---------- */
+/* o :where não pesa na disputa entre regras: cada linha aqui repete o seletor de cima e vence só por vir depois */
+html.escuro { color-scheme: dark; }
+:where(html.escuro) body { background: #0e1714; color: #dcded6; }
+:where(html.escuro) .caixa { background: #1d2327; border-color: #56626c; box-shadow: inset 0 0 0 2px #2c4656; }
+:where(html.escuro) button { background: #2a3238; border-color: #6a7680; }
+@media (hover: hover) { :where(html.escuro) button:hover:not(:disabled) { background: #3b4650; } }
+:where(html.escuro) button.on, :where(html.escuro) nav button.on { background: #7a601a; }
+:where(html.escuro) nav button.premio, :where(html.escuro) .linha button.premio { background: #8c500f; }
+:where(html.escuro) button.comprar { background: #2c5a36; }
+:where(html.escuro) button.vender { background: #6c302a; }
+:where(html.escuro) button.evoluir { background: #4b366e; }
+:where(html.escuro) button.lapis { background: none; }
+:where(html.escuro) :is(input:not([type=checkbox]), select, textarea) { background: #12171a; color: #e4e6de; border-color: #6a7680; }
+:where(html.escuro) .carta.ativo { background: #2c5232; }
+:where(html.escuro) .carta.marcado { background: #6c302a; border-color: #e06050; }
+:where(html.escuro) .carta.oculto img, :where(html.escuro) .partes-grade img.falta { filter: brightness(0) invert(1); opacity: .2; }
+:where(html.escuro) .insignia.falta { filter: grayscale(1) brightness(.9); opacity: .3; }
+:where(html.escuro) .alerta, :where(html.escuro) .fraco { color: #ff8e7e; }
+:where(html.escuro) .forte { color: #7edc8c; }
+:where(html.escuro) .menu-engrenagem small, :where(html.escuro) .fala small { color: #9aa4a8; }
+:where(html.escuro) .vendedor, :where(html.escuro) .fala.minha b { color: #8cbcff; }
+:where(html.escuro) .estrela { color: #f0c040; }
+:where(html.escuro) .missao, :where(html.escuro) .troca, :where(html.escuro) .posto, :where(html.escuro) .liga,
+:where(html.escuro) .raide-time > div, :where(html.escuro) #ficha .carta, :where(html.escuro) .progresso { border-color: #56626c; }
+:where(html.escuro) .progresso, :where(html.escuro) .iv div, :where(html.escuro) .codex-barra { background: #3a4248; }
+:where(html.escuro) .anuncio.escolhido, :where(html.escuro) .grade-raide button.on, :where(html.escuro) .raide-time > div.lutando { background: #2c5232; }
+:where(html.escuro) .escolha, :where(html.escuro) .troca.pronto, :where(html.escuro) .cartao-raide.pronto, :where(html.escuro) #versao { background: #463d18; }
+:where(html.escuro) .troca-lados .carta { background: #1d2327; border-color: #56626c; }
+:where(html.escuro) .posto.eu { background: #36264c; }
+:where(html.escuro) .tipo { color: #202020; }
+:where(html.escuro) .chip-tipo { background: #12171a; border-top-color: #6a7680; border-right-color: #6a7680; border-bottom-color: #6a7680; }
+:where(html.escuro) #chat-lista, :where(html.escuro) #batalha-lista { background: #12171a; border-color: #56626c; }
+:where(html.escuro) .fala.venda { background: #3b3416; }
+:where(html.escuro) .fala.brilhante { background: #36264c; }
+:where(html.escuro) .fala.conquista { background: #1b354e; }
+:where(html.escuro) .fala.ovo { background: #45301a; }
+:where(html.escuro) .fala.ovo.lendario { background: #4a2240; }
+:where(html.escuro) #batalha-lista b.bicho, :where(html.escuro) .fala b.bicho { background: #33264c; color: #d2b4ff; }
+:where(html.escuro) details.dicas { background: #172630; border-color: #35566c; }
+:where(html.escuro) .dicas th, :where(html.escuro) .dicas td { border-color: #35566c; }
+:where(html.escuro) #evento { background: #463d18; border-color: #8e64c4; }
+:where(html.escuro) #evento .bonus { background: #1d2327; border-color: #8e64c4; }
+:where(html.escuro) #festa .faixa { background: #5c4c10; border-color: #a880dc; }
+:where(html.escuro) #semsalvar { background: #6c302a; }
+:where(html.escuro) #conta { background: #0e1714; }
+/* o mapa e as arenas são desenhados claros: à noite, ganham uma sombra */
+:where(html.escuro) :is(#mapa, #arena canvas, #raide .caixa > canvas) { filter: brightness(.7) saturate(.9); }
+:where(html.escuro) #mapa { border-color: #56626c; }
 </style>
 </head>
 <body>
@@ -6993,6 +7043,12 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '03.12.26.2',
+    itens: [
+      '🌙 <b>Modo escuro:</b> na engrenagem, para jogar à noite. Se o seu aparelho já estiver no tema escuro, o jogo abre assim; dá para trocar quando quiser.',
+    ],
+  },
+  {
     versao: '03.12.26.1',
     itens: [
       '🔎 <b>Shiny do tamanho certo:</b> na hora de montar o time da raide (e no card e na luta), o shiny aparecia menor que os outros. Corrigido.',
@@ -7970,12 +8026,30 @@ function irParaAba(chave) {
 
 for (const bt of document.querySelectorAll('nav button')) bt.onclick = () => irParaAba(bt.dataset.aba);
 
+// ---------- modo escuro ----------
+// vale por aparelho, não vai no save. Enquanto a pessoa não escolher aqui, segue o tema do celular ou do PC
+const temaDoSistema = window.matchMedia('(prefers-color-scheme: dark)');
+const modoEscuro = () => aparelho.escuro ?? temaDoSistema.matches;
+function aplicarTema() {
+  document.documentElement.classList.toggle('escuro', modoEscuro());
+  document.querySelector('meta[name=theme-color]').content = modoEscuro() ? '#0e1714' : '#306850';
+}
+function alternarTema() {
+  aparelho.escuro = !modoEscuro();
+  guardarAparelho();
+  aplicarTema();
+}
+temaDoSistema.addEventListener?.('change', aplicarTema);
+aplicarTema();
+
 // a engrenagem, ao lado do dinheiro: o que não precisa de botão na barra
 let painelDaEngrenagem = null; // { chave, titulo }: o Bot ou o Salvar abertos por cima do jogo, no lugar do menu
 
 function menuDaEngrenagem() {
   painelDaEngrenagem = null;
   const itens = [['Bot', 'Compra, poção e arena automáticas', () => abrirPainelDaEngrenagem('bot', 'Bot')]];
+  itens.push([modoEscuro() ? '🌞 Modo claro' : '🌙 Modo escuro', modoEscuro() ? 'Voltar às cores do dia' : 'Para jogar à noite sem doer o olho',
+    () => { alternarTema(); menuDaEngrenagem(); }]);
   if (!COM_LOGIN) itens.push(['Salvar / Carregar', 'Levar o progresso para outro aparelho', () => abrirPainelDaEngrenagem('save', 'Salvar / Carregar')]);
   itens.push(['Meu perfil', 'Nickname, time e insígnias', () => { fecharFicha(); meuPerfil(); }]);
   const lista = el('div', 'menu-engrenagem');
