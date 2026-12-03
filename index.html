@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202222126">
+<meta name="versao" content="20261203001809">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -149,9 +149,6 @@ nav button.premio, .linha button.premio { background: #f8a040; font-weight: 700;
 .codex-barra { height: 10px; margin-top: 5px; background: #d0d0c8; border-radius: 5px; overflow: hidden; }
 .codex-barra i { display: block; height: 100%; }
 
-/* missões */
-.embreve { margin: 48px 0; text-align: center; font-size: 22px; }
-
 /* confirmação de compra */
 #aviso img.grande { width: 72px; height: 72px; image-rendering: pixelated; }
 #aviso h3 { margin: 4px 0 10px; }
@@ -249,7 +246,7 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 #evento img { width: 28px; height: 28px; image-rendering: pixelated; }
 #evento .tempo { padding: 2px 8px; background: #7040a0; color: #fff; border-radius: 20px; }
 
-/* raides: os cards no Chat */
+/* raides: os cards da aba Raides */
 .cartao-raide { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 10px; align-items: center; margin-bottom: 8px; }
 .cartao-raide.pronto { background: #f8e8a0; }
 .cartao-raide > img { width: 52px; height: 68px; object-fit: contain; image-rendering: pixelated; }
@@ -263,7 +260,7 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 .cartao-raide .info b { display: block; }
 .cartao-raide .equipe, .cartao-raide .botoes, .cartao-raide details { grid-column: 1 / -1; }
 .cartao-raide .equipe { display: flex; justify-content: space-between; }
-.cartao-raide .equipe img { width: 44px; height: 34px; object-fit: contain; image-rendering: pixelated; }
+.cartao-raide .equipe :is(img, canvas) { width: 44px; height: 34px; object-fit: contain; image-rendering: pixelated; }
 .cartao-raide .botoes { display: flex; gap: 6px; }
 .cartao-raide .botoes button { flex: 1; min-width: 0; padding: 6px 4px; }
 .cartao-raide details { margin: 0; }
@@ -272,20 +269,20 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 .grade-raide { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .grade-raide button { display: flex; flex-direction: column; align-items: center; padding: 2px; font-size: 12px; }
 .grade-raide button.on { background: #c8f0b0; }
-#ficha .grade-raide img { width: 48px; height: 38px; object-fit: contain; }
+#ficha .grade-raide :is(img, canvas) { width: 48px; height: 38px; object-fit: contain; }
 #ficha h3.titulo-raide { margin-top: 24px; }
 #ficha button.fechar-painel { margin-top: 14px; }
 #raide .caixa { width: min(420px, 100%); padding: 6px; }
-#raide canvas { width: 100%; aspect-ratio: 720 / 780; display: block; image-rendering: pixelated; border-radius: 6px; }
+#raide .caixa > canvas { width: 100%; aspect-ratio: 720 / 780; display: block; image-rendering: pixelated; border-radius: 6px; }
 #raide .linha { margin: 4px 0 0; }
 #raide p { margin: 5px 0; }
 .raide-time { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin-top: 5px; }
 .raide-time > div { border: 3px solid #404850; border-radius: 6px; padding: 1px 3px 3px; }
 .raide-time > div.lutando { background: #c8f0b0; }
-.raide-time img { width: 40px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.raide-time :is(img, canvas) { width: 40px; height: 32px; object-fit: contain; image-rendering: pixelated; }
 .raide-time div div { height: 5px; background: #505860; border-radius: 3px; overflow: hidden; }
 .raide-time i { display: block; height: 100%; background: #58d080; }
-.raide-time .desmaiado img { filter: grayscale(1); opacity: .5; }
+.raide-time .desmaiado :is(img, canvas) { filter: grayscale(1); opacity: .5; }
 
 .dicas table.raides th:nth-child(-n+2), .dicas table.raides td:nth-child(-n+2) { text-align: left; }
 
@@ -1163,8 +1160,6 @@ for (const [de, [para]] of Object.entries(EVOLUCOES)) {
     if (Number(de) <= 151 || id > 151) ANTERIOR[id] = Number(de);
   }
 }
-// quem é evolução de outro (Raticate, Pidgeotto...): não aparece na caçada; para ter um, evolua com doces
-const ehEvolucao = (id) => !!ANTERIOR[id];
 const BEBE_DE = { 172: 25, 173: 35, 174: 39, 238: 124, 239: 125, 240: 126 }; // o bebê usa o doce da família
 
 function familia(id) {
@@ -1889,7 +1884,8 @@ const TEMPO_CAPTURA = 0.85; // do arremesso ao resultado
 const ENTRE_ARREMESSOS = 0.12;
 
 function arremessar(s) {
-  const cheia = estado.caixa.length + mundo.capturas.length >= CAIXA_MAX;
+  // o shiny entra mesmo com a caixa cheia: perder um por falta de espaço não tem volta
+  const cheia = !s.shiny && estado.caixa.length + mundo.capturas.length >= CAIXA_MAX;
   const bola = cheia ? null : escolherBola(!estado.capturados[s.id] || s.shiny, s.shiny);
   if (!bola) {
     escrever(cheia ? 'Caixa cheia. Venda alguns Pokémon.' : 'Sem bolas para capturar.');
@@ -2909,12 +2905,12 @@ function painelFiltros() {
   });
 
   const meus = [...new Set(guardados().map((p) => p.id))].sort((a, b) => a - b);
-  const tipos = [...new Set(meus.flatMap((id) => ESPECIES[id].tipos))].sort();
+  const tipos = [...new Set(meus.flatMap((id) => ESPECIES[id].tipos))].sort((a, b) => NOMES_TIPOS[a].localeCompare(NOMES_TIPOS[b]));
   const trocar = (campo, valor) => { filtro[campo] = valor; marcados.clear(); };
   const controles = el('div', 'controles');
   controles.append(
     opcao('Pokémon', filtro.especie, [[0, 'todos'], ...meus.map((id) => [id, ESPECIES[id].nome])], (v) => trocar('especie', Number(v))),
-    opcao('Tipo', filtro.tipo, [['', 'todos'], ...tipos.map((t) => [t, t])], (v) => trocar('tipo', v)),
+    opcao('Tipo', filtro.tipo, [['', 'todos'], ...tipos.map((t) => [t, NOMES_TIPOS[t]])], (v) => trocar('tipo', v)),
     campoNumero('Mostrar só IV abaixo de (%)', filtro.ivAbaixo, (v) => trocar('ivAbaixo', v)),
     opcao('Avisar ao vender IV a partir de', estado.limiteBom,
       [[67, '67%'], [70, '70%'], [80, '80%'], [85, '85%'], [89, '89%'], [93, '93%'], [100, '100%']], (v) => { estado.limiteBom = Number(v); }),
@@ -3274,10 +3270,13 @@ async function comToken(url) {
 }
 
 async function naMinhaPasta(caminho, metodo = 'GET', corpo) {
-  const resposta = await fetch(await comToken(`${BANCO}/usuarios/${usuario.uid}/${caminho}.json`),
+  // ao gravar, o banco devolveria tudo o que acabou de receber: com o save inteiro a cada 30 s, isso come o
+  // limite de download do plano grátis. print=silent faz ele responder vazio (204)
+  const gravando = metodo === 'PUT';
+  const resposta = await fetch(await comToken(`${BANCO}/usuarios/${usuario.uid}/${caminho}.json${gravando ? '?print=silent' : ''}`),
     { method: metodo, cache: 'no-store', body: corpo && JSON.stringify(corpo), signal: AbortSignal.timeout?.(20000) });
   if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : `banco respondeu ${resposta.status}`);
-  return resposta.json();
+  return gravando ? null : resposta.json();
 }
 
 // ---------- tela de entrada ----------
@@ -3864,8 +3863,12 @@ setInterval(() => {
 // Tudo o que vem da rede entra na tela como texto, nunca como HTML.
 const CHAT_QUANTAS = 60; // só as mais recentes são baixadas
 const CHAT_VALIDADE = 7 * 24 * 3600 * 1000; // mais velhas que isso são apagadas do banco
+const CHAT_INTEIRA_MS = 5 * 60000; // entre uma leitura e outra de tudo; no meio, só vêm as novas
 
 let mensagens = [];
+let doBanco = []; // o que o banco já devolveu: as leituras seguintes pedem só o que veio depois
+let ultimaLeituraInteira = 0;
+let relerTudo = false;
 let turmaDasMensagens = '';
 let rascunho = '';
 let erroDoChat = '';
@@ -3904,6 +3907,7 @@ async function publicarNoChat(turma, tipo, texto, quando, extra = {}) {
   // relógio do aparelho muito errado: melhor sair com a hora de agora do que perder o aviso
   if (resposta.status === 401 && quando) resposta = await enviar(doServidor);
   if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
+  if (quando) relerTudo = true; // entrou com hora antiga: a leitura das novas não a traria
 }
 
 async function lerChat() {
@@ -3911,13 +3915,27 @@ async function lerChat() {
   if (lendoChat || (COM_LOGIN && !usuario)) return;
   lendoChat = true;
   ultimaLeitura = Date.now();
+  // baixar as 60 a cada poucos segundos gasta o limite do plano grátis. De tempos em tempos vem tudo de novo,
+  // porque o shiny e o elo de quem estava com o jogo fechado entram com a hora antiga
+  const inteira = relerTudo || !doBanco.length || turma !== turmaDasMensagens || ultimaLeitura - ultimaLeituraInteira > CHAT_INTEIRA_MS;
+  relerTudo = false;
+  const desde = inteira ? '' : `&startAt=${doBanco.at(-1).quando}`;
   try {
-    const resposta = await fetch(await comToken(`${urlDoChat(turma)}?orderBy=%22quando%22&limitToLast=${CHAT_QUANTAS}`), { cache: 'no-store' });
+    const resposta = await fetch(await comToken(`${urlDoChat(turma)}?orderBy=%22quando%22&limitToLast=${CHAT_QUANTAS}${desde}`), { cache: 'no-store' });
     if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
     const dados = (await resposta.json()) ?? {};
     if (turma === turmaAtual()) {
-      const todas = Object.entries(dados).filter(([, m]) => mensagemValida(m)).map(([id, m]) => ({ ...m, id }))
-        .sort((a, b) => a.quando - b.quando);
+      const juntas = new Map(inteira ? [] : doBanco.map((m) => [m.id, m]));
+      for (const [id, m] of Object.entries(dados)) if (mensagemValida(m)) juntas.set(id, { ...m, id });
+      let todas = [...juntas.values()].sort((a, b) => a.quando - b.quando).slice(-CHAT_QUANTAS);
+      if (inteira) ultimaLeituraInteira = ultimaLeitura;
+      // uma vencida por leitura é apagada do banco, e sai daqui junto
+      const velha = todas.find((m) => m.quando < Date.now() - CHAT_VALIDADE);
+      if (velha) {
+        todas = todas.filter((m) => m !== velha);
+        comToken(urlDoChat(turma, velha.id)).then((u) => fetch(u, { method: 'DELETE' })).catch(() => {});
+      }
+      doBanco = todas;
       // a mensagem que acabei de mandar fica na tela até o banco devolver a verdadeira (uma leitura que já estava a caminho não a leva)
       pendentesDoChat = pendentesDoChat.filter((p) => Date.now() - p.quando < 20000
         && !todas.some((m) => m.autor === p.autor && m.texto === p.texto && m.quando >= p.quando - 60000));
@@ -3925,10 +3943,9 @@ async function lerChat() {
       turmaDasMensagens = turma;
       erroDoChat = '';
       comemorarDosOutros(todas);
-      const velha = todas.find((m) => m.quando < Date.now() - CHAT_VALIDADE);
-      if (velha) comToken(urlDoChat(turma, velha.id)).then((u) => fetch(u, { method: 'DELETE' })).catch(() => {});
     }
   } catch (erro) {
+    if (inteira) relerTudo = true;
     erroDoChat = erro.message === 'recusado'
       ? 'O banco recusou o chat. Confira se as regras novas foram publicadas no Firebase.'
       : 'Sem conexão com o chat. Confira a internet.';
@@ -5096,7 +5113,9 @@ function botoesDoGinasio() {
       while (!gi.luta.fim) passoDaLuta(gi.luta, 0.1);
       passoDaLuta(gi.luta, 1);
     }),
-    botao('Desistir', () => perguntar(`<p>Desistir da luta contra ${gi.g.lider}?</p>`, () => terminarGinasio(false))),
+    // a luta segue com a pergunta na tela: se acabar antes do "Sim", o resultado dela é o que vale
+    botao('Desistir', () => perguntar(`<p>Desistir da luta contra ${gi.g.lider}?</p>`,
+      () => { if (ginasio === gi && gi.fase !== 'fim') terminarGinasio(false); })),
   );
 }
 
@@ -5820,8 +5839,8 @@ function abrirCenaDaRaide(raide) {
     ctx: modal.querySelector('canvas').getContext('2d'),
   };
   modal.querySelector('.raide-time').replaceChildren(...(meu ? meu.time.map((u) => {
-    const vaga = el('div', null, `<img alt=""><div><i></i></div>`);
-    vaga.querySelector('img').src = (u.p.shiny ? iconeShiny(u.p.id) : icone(u.p.id)).src;
+    const vaga = el('div', null, '<div><i></i></div>');
+    vaga.prepend(figuraDoIcone(u.p));
     return vaga;
   }) : []));
   modal.classList.remove('hidden');
@@ -6302,7 +6321,20 @@ function idsDoTimeDaRaide(chefe) {
 const timeParaRaide = (raide) => idsDoTimeDaRaide(raide.chefe).map(doUid)
   .map(({ id, nivel, a, d, s, shiny }) => ({ id, nivel, a, d, s, shiny: !!shiny }));
 
-const figurinha = (p) => (p.shiny ? iconeShiny(p.id) : icone(p.id)).src;
+// o ícone shiny vem de outra fonte, num quadro de 68x56 com o mesmo desenho no meio de uma borda vazia:
+// recortado nos 40x30 do ícone comum, fica do tamanho dos outros
+function figuraDoIcone(p) {
+  const { nome } = ESPECIES[p.id];
+  if (!p.shiny) return Object.assign(el('img'), { alt: nome, src: icone(p.id).src });
+  const recorte = Object.assign(el('canvas'), { width: 40, height: 30 });
+  recorte.setAttribute('role', 'img');
+  recorte.setAttribute('aria-label', `${nome} shiny`);
+  const original = iconeShiny(p.id);
+  const pintar = () => recorte.getContext('2d').drawImage(original, 14, 25, 40, 30, 0, 0, 40, 30);
+  if (carregada(original)) pintar();
+  else original.addEventListener('load', pintar, { once: true });
+  return recorte;
+}
 
 function editarTimeDaRaide(raide) {
   const { chefe } = raide;
@@ -6331,13 +6363,14 @@ function editarTimeDaRaide(raide) {
   // os já escolhidos primeiro, depois os mais fortes
   const peso = (p) => (escolhidos.includes(p.uid) ? 1e6 : 0) + p.nivel * 1000 + ivPct(p);
   for (const p of [...estado.caixa].sort((x, y) => peso(y) - peso(x))) {
-    const no = botao(`<img alt="" loading="lazy" src="${figurinha(p)}"><span></span>`, () => {
+    const no = botao('<span></span>', () => {
       const lugar = escolhidos.indexOf(p.uid);
       if (lugar >= 0) escolhidos.splice(lugar, 1);
       else if (escolhidos.length < TIME_MAX) escolhidos.push(p.uid);
       marcar();
     });
     no.title = ESPECIES[p.id].nome;
+    no.prepend(figuraDoIcone(p));
     botoes.set(p.uid, { no, nivel: p.nivel, nome: ESPECIES[p.id].nome.toLowerCase() });
     grade.append(no);
   }
@@ -6678,7 +6711,7 @@ function cartaoDeEspera(raide) {
   const card = cardDaRaide(figuraDoChefe(raide), tituloDaRaide(raide), [conta, resumoDoChefe(raide), linhaDoCard(gente)], botoes, 'espera');
   // confirmado, mostra o time que vai lutar; antes, o que iria
   const equipe = el('div', 'equipe');
-  equipe.append(...(eu?.time ?? timeParaRaide(raide)).map((p) => Object.assign(el('img'), { alt: ESPECIES[p.id].nome, src: figurinha(p) })));
+  equipe.append(...(eu?.time ?? timeParaRaide(raide)).map(figuraDoIcone));
   card.insertBefore(equipe, card.lastChild);
   return card;
 }
@@ -6847,7 +6880,7 @@ const DICAS = {
       'Quem está no banco recupera HP aos poucos. Quem desmaia volta em 30 segundos.',
       'Se não sobrar ninguém de pé, o time descansa 10 segundos e volta cheio.',
       'Quem está no time não pode ser vendido nem anunciado.',
-      `A caixa guarda até ${CAIXA_MAX}. O preço de venda sobe principalmente com o IV.`,
+      `A caixa guarda até ${CAIXA_MAX} (shiny entra mesmo com ela cheia). O preço de venda sobe principalmente com o IV.`,
     ]],
   ],
   dex: () => [
@@ -6959,6 +6992,14 @@ function painelDeDicas(chave) {
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '03.12.26.1',
+    itens: [
+      '🔎 <b>Shiny do tamanho certo:</b> na hora de montar o time da raide (e no card e na luta), o shiny aparecia menor que os outros. Corrigido.',
+      '✨ <b>Caixa cheia:</b> o shiny agora é capturado mesmo sem espaço.',
+      '🛠 Os tipos do filtro da aba Pokémon agora aparecem em português, e desistir de um ginásio depois que a luta acabou não conta mais como derrota.',
+    ],
+  },
   {
     versao: '02.12.26.13',
     itens: [
@@ -7537,7 +7578,6 @@ function abaHunt(aba) {
   aba.append(el('p', null, `<b>Caçando:</b> ${estado.hunt.map((id) => ESPECIES[id].nome).join(', ')}<br><b>Mapa:</b> ${MAPAS[temaDaHunt()].nome}<br><b>Exp/h:</b> <span id="exp-hora">${textoDoXpPorHora()}</span>`));
   aba.append(el('p', null, `Seu recorde de nível: <b>${estado.nivelRecorde}</b>`));
 
-
   const varios = el('label', 'marca', `<input type="checkbox"> Escolher vários de uma vez (até ${HUNT_MAX})`);
   varios.querySelector('input').checked = escolherVarios;
   varios.querySelector('input').onchange = (ev) => { escolherVarios = ev.target.checked; };
@@ -7622,11 +7662,6 @@ function abaDex(aba) {
 }
 
 const numero = (v) => v.toLocaleString('pt-BR');
-
-// um cartão por tipo: progresso até a próxima meta e o botão de resgate
-function abaMissoes(aba) {
-  abaDasMissoes(aba);
-}
 
 // toda compra da loja passa por esta confirmação
 function confirmarCompra(img, nome, preco, estoque, k, qtd) {
@@ -7723,7 +7758,6 @@ function abaSave(aba) {
     }),
     botao('Começar do zero', () => {
       if (confirm('Apagar todo o progresso? Não dá para desfazer.')) {
-        localStorage.removeItem('idle-kanto-v1');
         reiniciar(estadoNovo());
       }
     }),
@@ -7731,7 +7765,7 @@ function abaSave(aba) {
   aba.append(linha);
 }
 
-const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaMissoes, loja: abaLoja, mercado: abaMercado, raides: canalDeRaides, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave };
+const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaDasMissoes, loja: abaLoja, mercado: abaMercado, raides: canalDeRaides, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave };
 
 function desenharAba() {
   const aba = $('#aba');
