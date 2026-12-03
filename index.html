@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261203014635">
+<meta name="versao" content="20261203080150">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -1034,6 +1034,12 @@ let silencioso = false;
 let sujo = true;
 let avisar = () => {}; // a tela troca por uma função que escreve no registro
 let aoCapturarShiny = () => {}; // a tela troca pela comemoração
+let aoSoar = () => {}; // a tela troca pela que toca o efeito (sons.js)
+
+// no tempo fora é tudo mudo
+function soar(nome, tipo, origem) {
+  if (!silencioso) aoSoar(nome, tipo, origem);
+}
 
 // `pokemon` (id, nivel, a, d, s, shiny) faz o nome dele no diário virar um toque que abre o card
 function escrever(texto, pokemon) {
@@ -1955,6 +1961,7 @@ function arremessar(s) {
     return;
   }
   estado.bolas[bola]--;
+  soar('bola', null, 'caca');
   mundo.capturas.push({ s, bola, t: 0 });
   sujo = true;
 }
@@ -2063,6 +2070,7 @@ function tipoDoGolpe(id) {
 
 function efeitoVisual(forma, de, ate, tipo) {
   if (silencioso) return;
+  soar(forma === 'area' ? 'area' : 'golpe', tipo, 'caca');
   mundo.efeitos.push({
     forma, tipo, de: { x: de.x, y: de.y }, ate: { x: ate.x, y: ate.y }, t: 0, dura: forma === 'area' ? 0.8 : 0.45,
   });
@@ -4477,6 +4485,7 @@ function passoDaLuta(luta, dt) {
       alvo.vida = Math.max(0, alvo.vida - valor);
       const tipo = tipoDoGolpe(u.p.id);
       luta.tiros.push({ de: { x: u.x, y: u.y }, ate: { x: alvo.x, y: alvo.y }, tipo, t: 0 });
+      if (luta.comSom) soar('golpe', tipo); // a automática e o Pular não fazem barulho
       luta.textos.push({ x: alvo.x, y: alvo.y, texto: `${valor}`, cor: u.lado ? '#ff7060' : '#ffffff', t: 0 });
     }
   }
@@ -4585,7 +4594,9 @@ function entrarNaLuta(rival) {
 
 function abrirLuta(rival) {
   emCurso = entrarNaLuta(rival);
+  emCurso.luta.comSom = true;
   $('#arena .linha').replaceChildren(botao('Pular', () => {
+    emCurso.luta.comSom = false;
     while (!emCurso.luta.fim) passoDaLuta(emCurso.luta, 0.1);
     passoDaLuta(emCurso.luta, 1); // limpa os golpes que sobraram
     encerrarLuta();
@@ -5179,6 +5190,7 @@ function novaLutaDoGinasio() {
   meu.vida = gi.vidas.get(gi.atual.uid);
   dele.vida = gi.vidaInimigo ?? dele.hp;
   meu.y = dele.y = 268; // um contra um: no meio do campo
+  luta.comSom = true;
   gi.luta = luta;
   gi.fase = 'lutando';
   botoesDoGinasio();
@@ -5266,6 +5278,7 @@ function botoesDoGinasio() {
   linha.replaceChildren(
     botao('Trocar', () => { if (vivosDoGinasio().length > 1) escolherNoGinasio('Quem entra no lugar? O inimigo bate uma vez.', true); }),
     botao('Pular', () => {
+      gi.luta.comSom = false;
       while (!gi.luta.fim) passoDaLuta(gi.luta, 0.1);
       passoDaLuta(gi.luta, 1);
     }),
@@ -6147,6 +6160,7 @@ function colherEfeitos() {
   for (const a of cena.r.avisos) {
     if (a.tipo === 'area') {
       cena.ataqueEm = agora;
+      soar('area', tipoDoGolpe(cena.raide.chefe));
       cena.efeitos.push({ forma: 'area', em: agora, dura: 1100 });
       continue;
     }
@@ -6156,6 +6170,7 @@ function colherEfeitos() {
     const { poke } = cena.lugares[i];
     const ate = { x: RAIDE_CORPO.x + (Math.random() - 0.5) * 90, y: RAIDE_CORPO.y + (Math.random() - 0.5) * 90 };
     const u = a.j.time[a.j.ativo];
+    soar('golpe', tipoDoGolpe(u.p.id));
     cena.efeitos.push({ forma: 'tiro', de: { x: poke.x, y: poke.y - 28 }, ate, tipo: tipoDoGolpe(u.p.id), em: agora, dura: 450 });
     cena.efeitos.push({ forma: 'numero', x: ate.x, y: ate.y - 30, t: `${a.valor}`, cor: a.carregado ? '#ffe030' : '#ffffff', tam: a.carregado ? 34 : 24, em: agora + 250, dura: 700 });
   }
@@ -6288,6 +6303,10 @@ function cenaDaCaptura() {
   const deu = acabou && d.pegou;
   const quebrou = resolvida && !deu;
   const nome = nomeDoPremio(raide, d);
+  if (cena.bolaQueSoou !== bola) {
+    cena.bolaQueSoou = bola;
+    soar('bola');
+  }
   cenarioDaRaide();
   // dentro da bola o chefe some
   gentesDaRaide({ comPokemon: false, centro: dentro > TEMPO_VOO && !quebrou ? null : () => pintarChefe(dentro) });
@@ -7151,6 +7170,13 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '03.12.26.4',
+    itens: [
+      '🎵 <b>Música:</b> um tema calmo, de passeio, enquanto você joga e outro, agitado, nas raides, na arena e nos ginásios.',
+      '🔊 <b>Efeitos:</b> cada golpe soa conforme o tipo, e as bolas fazem barulho no arremesso. Música e efeitos se desligam separado, na engrenagem.',
+    ],
+  },
+  {
     versao: '03.12.26.3',
     itens: [
       '📋 <b>Missões de Johto:</b> na aba Missões, escolha Kanto ou Johto. A Pokédex de Johto (sem os lendários) virou 8 partes.',
@@ -7279,6 +7305,320 @@ function canalDeAtualizacoes(aba) {
     aba.append(caixa);
   }
 }
+</script>
+<script>
+// Música e efeitos. É tudo feito na hora pelo navegador (ondas simples), sem arquivo de som, e as duas músicas
+// são composições do próprio jogo: o passeio é um eletrônico calmo, a batalha segue o estilo do GameBoy. Quem chama os efeitos é o soar() do motor.js.
+const VOLUME_DOS_EFEITOS = .05;
+
+// cada nota de um efeito: [frequência, começo, duração, onda, frequência em que termina (0 = não muda), força]
+const EFEITOS = {
+  fogo: [[0, 0, .14, 'ruido', 0, .9], [220, 0, .14, 'sawtooth', 90, .8]], // Fogo
+  agua: [[320, 0, .07, 'triangle', 760, 2], [430, .06, .08, 'triangle', 980, 2]], // Água
+  eletrico: [[1900, 0, .03, 'square', 0, .7], [950, .03, .03, 'square', 0, .7], [2300, .06, .03, 'square', 0, .7], [700, .09, .05, 'square', 0, .7]], // Elétrico
+  grama: [[0, 0, .06, 'ruido', 0, .6], [820, .03, .1, 'triangle', 460, 1.8]], // Grama
+  gelo: [[2200, 0, .06, 'triangle', 0, 1.4], [2900, .05, .06, 'triangle', 0, 1.4], [3500, .1, .1, 'triangle', 0, 1.2]], // Gelo
+  terra: [[150, 0, .16, 'triangle', 45, 3], [0, 0, .08, 'ruido', 0, .8]], // Pedra e terra
+  pancada: [[0, 0, .05, 'ruido', 0, 1], [230, 0, .1, 'square', 80, 1]], // Normal e lutador
+  vento: [[480, 0, .13, 'triangle', 1300, 1.8], [0, .02, .08, 'ruido', 0, .35]], // Voador e inseto
+  mente: [[560, 0, .08, 'triangle', 920, 1.8], [920, .08, .12, 'triangle', 480, 1.8]], // Psíquico e fantasma
+  veneno: [[260, 0, .07, 'square', 150, .8], [300, .08, .09, 'square', 130, .8]], // Veneno
+  sombra: [[120, 0, .2, 'sawtooth', 55, 1.4], [183, 0, .2, 'sawtooth', 82, .7]], // Dragão e sombrio
+  metal: [[1480, 0, .14, 'square', 0, .6], [1397, 0, .14, 'square', 0, .6], [0, 0, .03, 'ruido', 0, .7]], // Aço
+  area: [[0, 0, .36, 'ruido', 0, 1.2], [180, 0, .4, 'triangle', 38, 3.2], [90, .05, .3, 'sawtooth', 45, 1]], // Ataque em área
+  bola: [[320, 0, .17, 'triangle', 1350, 2], [0, 0, .1, 'ruido', 0, .35], [1560, .19, .05, 'square', 0, .7]], // Arremesso da bola
+};
+// o golpe soa conforme o tipo
+const GOLPE_DO_TIPO = { fire: 'fogo', water: 'agua', electric: 'eletrico', grass: 'grama', ice: 'gelo', rock: 'terra', ground: 'terra', normal: 'pancada', fighting: 'pancada', flying: 'vento', bug: 'vento', psychic: 'mente', ghost: 'mente', poison: 'veneno', dragon: 'sombra', dark: 'sombra', steel: 'metal' };
+// o mesmo efeito não se repete antes disto (ms): com muita gente batendo, viraria um chiado só
+const PAUSA_DO_EFEITO = { golpe: 170, area: 600, bola: 160 };
+
+// as músicas: cada compasso tem 8 colcheias, escritas como "Nota.duração" ("-" é pausa)
+const MUSICAS = {
+  aventura: {
+    colcheia: .27, estilo: 'passeio',
+    acordes: 'Fmaj7 Gadd Em7 Am7 Fmaj7 Gadd Cmaj7 Cmaj7 Dm7 Em7 Fmaj7 Gadd Am7 Em7 Fmaj7 Gadd Fmaj7 Gadd Em7 Am7 Fmaj7 Gadd Cmaj7 Cmaj7 Dm7 Em7 Fmaj7 Gadd Am7 Em7 Fmaj7 Gadd',
+    // quatro partes de 8 compassos: tema, subida, respiro (quase sem melodia) e volta
+    melodia: [
+      '-.1 A5.1 C6.2 E6.3 D6.1',
+      'D6.3 B5.1 G5.4',
+      '-.1 G5.1 B5.2 D6.3 B5.1',
+      'C6.3 A5.1 E5.4',
+      '-.1 A5.1 C6.2 E6.2 G6.2',
+      'G6.3 D6.1 E6.2 D6.2',
+      'E6.6 C6.2',
+      '-.4 G5.1 C6.1 D6.2',
+      'F5.3 A5.1 C6.2 A5.2',
+      'G5.3 B5.1 D6.4',
+      'E6.2 C6.1 A5.1 -.1 C6.1 E6.2',
+      'D6.6 -.2',
+      'C6.2 B5.1 C6.1 E6.3 A5.1',
+      'B5.3 G5.1 D6.4',
+      'C6.2 A5.2 E6.2 C6.2',
+      'D6.4 G5.2 B5.2',
+      '-.8',
+      '-.4 B5.2 D6.2',
+      'B5.8',
+      '-.8',
+      '-.8',
+      '-.4 D6.2 G6.2',
+      'E6.8',
+      '-.8',
+      'A5.2 D6.2 F6.3 E6.1',
+      'D6.2 B5.2 G6.4',
+      'F6.3 E6.1 C6.2 A5.2',
+      'B5.2 D6.2 G6.4',
+      'E6.3 C6.1 A5.2 C6.2',
+      'B5.3 D6.1 G5.4',
+      'A5.2 C6.2 E6.2 F6.2',
+      'D6.6 -.2',
+    ],
+  },
+  batalha: {
+    colcheia: .18, estilo: 'luta',
+    acordes: 'Am Am F G Am Am Dm E F G Am Am F G E E',
+    melodia: [
+      'A4.1 A4.1 C5.1 E5.1 A5.2 G5.1 E5.1',
+      'F5.1 E5.1 C5.1 E5.1 A4.2 -.2',
+      'F5.1 F5.1 A5.1 C6.1 A5.2 F5.2',
+      'G5.1 G5.1 B5.1 D6.1 B5.2 G5.2',
+      'A5.2 E5.1 A5.1 C6.2 B5.1 A5.1',
+      'G5.1 A5.1 E5.2 C5.2 E5.2',
+      'D5.1 F5.1 A5.1 D6.1 C6.2 A5.2',
+      'B5.2 G#5.2 E5.2 G#5.2',
+      'C6.3 A5.1 F5.2 C6.2',
+      'D6.3 B5.1 G5.2 D6.2',
+      'E6.2 C6.2 A5.2 E5.2',
+      'A5.1 B5.1 C6.1 B5.1 A5.4',
+      'F5.1 A5.1 C6.2 F5.1 A5.1 C6.2',
+      'G5.1 B5.1 D6.2 G5.1 B5.1 D6.2',
+      'E5.1 G#5.1 B5.1 E6.1 D6.1 B5.1 G#5.1 E5.1',
+      'E5.2 F5.2 G#5.2 B5.2',
+    ],
+  },
+};
+// acorde: [baixo, quinta, as notas do acompanhamento]
+const ACORDES = {
+  Fmaj7: ['F2', 'C3', ['A3', 'C4', 'E4', 'G4']],
+  Gadd: ['G2', 'D3', ['G3', 'B3', 'D4', 'A4']],
+  Em7: ['E2', 'B2', ['G3', 'B3', 'D4', 'E4']],
+  Am7: ['A2', 'E3', ['G3', 'A3', 'C4', 'E4']],
+  Cmaj7: ['C3', 'G3', ['G3', 'B3', 'C4', 'E4']],
+  Dm7: ['D3', 'A3', ['A3', 'C4', 'D4', 'F4']],
+  F: ['F3', 'C4', ['F4', 'A4', 'C5']],
+  G: ['G3', 'D4', ['D4', 'G4', 'B4']],
+  Am: ['A2', 'E3', ['E4', 'A4', 'C5']],
+  Dm: ['D3', 'A3', ['F4', 'A4', 'D5']],
+  E: ['E2', 'B2', ['E4', 'G#4', 'B4']],
+};
+// o passeio usa ondas macias; a batalha, as quadradas
+const VOLUME_DO_PASSEIO = { melodia: .036, brilho: .007, dedilhado: .012, fundo: .0085, baixo: .042, bumbo: .065, palma: .011, chocalho: .014 };
+const VOLUME_DA_MUSICA = { melodia: .022, acorde: .008, baixo: .05, bumbo: .07, caixa: .016, chimbal: .005 };
+
+const somLigado = () => aparelho.som ?? true;
+const musicaLigada = () => aparelho.musica ?? true;
+// raide, arena ou ginásio abertos na tela
+const emBatalha = () => !!(cena || emCurso || ginasio);
+
+const quandoSoou = {};
+let audio = null;
+
+// o navegador só deixa tocar depois de um toque na tela; por isso o áudio nasce (ou volta) num toque
+function acordarAudio() {
+  if (!somLigado() && !musicaLigada()) return;
+  const Contexto = window.AudioContext ?? window.webkitAudioContext;
+  if (!Contexto) return;
+  audio ??= new Contexto();
+  if (audio.state !== 'running') audio.resume().catch(() => {});
+}
+for (const toque of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(toque, acordarAudio, true);
+
+let chiadoPronto = null;
+function chiado() {
+  if (!chiadoPronto) {
+    chiadoPronto = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+    const dados = chiadoPronto.getChannelData(0);
+    for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1;
+  }
+  return Object.assign(audio.createBufferSource(), { buffer: chiadoPronto });
+}
+
+// jeito: sem nada = nota cheia; 'macio' entra e sai devagar; 'dedilhado' estala e vai sumindo;
+// 'chocalho' é o chiado só com os agudos. eco: para onde mandar a repetição
+function tocarNota(saida, inicio, duracao, frequencia, onda, forca, ate, jeito, eco) {
+  const fim = inicio + duracao;
+  const volume = audio.createGain();
+  volume.gain.value = 0; // sem isto, a primeira amostra pode sair no volume cheio e estalar
+  if (jeito === 'macio') {
+    volume.gain.setValueAtTime(0, inicio);
+    volume.gain.linearRampToValueAtTime(forca, inicio + duracao * 0.3);
+    volume.gain.setValueAtTime(forca, inicio + duracao * 0.7);
+    volume.gain.linearRampToValueAtTime(0, fim);
+  } else if (jeito === 'dedilhado' || jeito === 'chocalho') {
+    volume.gain.setValueAtTime(0, inicio);
+    volume.gain.linearRampToValueAtTime(forca, inicio + 0.008);
+    volume.gain.exponentialRampToValueAtTime(forca * 0.03, fim);
+  } else {
+    volume.gain.setValueAtTime(forca, inicio);
+    volume.gain.setValueAtTime(forca, inicio + duracao * 0.6);
+    volume.gain.linearRampToValueAtTime(0, fim);
+  }
+  let fonte;
+  if (onda === 'ruido') fonte = chiado();
+  else {
+    fonte = audio.createOscillator();
+    fonte.type = onda;
+    fonte.frequency.setValueAtTime(frequencia, inicio);
+    if (ate) fonte.frequency.exponentialRampToValueAtTime(ate, fim);
+  }
+  if (jeito === 'chocalho') {
+    const agudos = audio.createBiquadFilter();
+    agudos.type = 'highpass';
+    agudos.frequency.value = 6000;
+    fonte.connect(agudos).connect(volume);
+  } else fonte.connect(volume);
+  volume.connect(saida);
+  if (eco) volume.connect(eco);
+  fonte.start(inicio);
+  fonte.stop(fim);
+}
+
+const podeTocar = () => !document.hidden && audio?.state === 'running';
+
+// nome: 'golpe', 'area' ou 'bola'. Da caçada, que continua por baixo, não se ouve nada com uma batalha aberta
+function tocarEfeito(nome, tipo, origem) {
+  if (!somLigado() || !podeTocar() || (origem === 'caca' && emBatalha())) return false;
+  if (Date.now() - (quandoSoou[nome] ?? 0) < PAUSA_DO_EFEITO[nome]) return false;
+  quandoSoou[nome] = Date.now();
+  const agora = audio.currentTime + 0.02;
+  const notas = EFEITOS[nome === 'golpe' ? GOLPE_DO_TIPO[tipo] ?? 'pancada' : nome];
+  for (const [frequencia, comeco, duracao, onda, ate, forca] of notas) {
+    tocarNota(audio.destination, agora + comeco, duracao, frequencia, onda, VOLUME_DOS_EFEITOS * forca, ate);
+  }
+  return true;
+}
+
+// ---------- música ----------
+
+const alturaDe = (nota) => 440 * 2 ** (({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[nota[0]] + (nota.includes('#') ? 1 : 0)
+  + 12 * (Number(nota.at(-1)) - 4)) / 12);
+
+// o acompanhamento do passeio num compasso: fundo sustentado, dedilhado, baixo e uma batida leve
+function compassoDoPasseio(passos, c, [baixo, quinta, notas]) {
+  const v = VOLUME_DO_PASSEIO;
+  const parte = Math.floor(c / 8); // 0 tema, 1 subida, 2 respiro, 3 volta
+  const comBatida = parte !== 2;
+  const cheio = parte === 1 || parte === 3;
+  for (const nota of notas) passos[c * 8].push([alturaDe(nota), 8.6, 'sine', v.fundo, 0, 'macio']);
+  const raiz = alturaDe(baixo);
+  for (const [k, duracao, frequencia] of [[0, 2.6, raiz], [3, 0.9, raiz], [4, 1.8, alturaDe(quinta)], [6, 1.8, raiz * 2]]) {
+    passos[c * 8 + k].push([frequencia, duracao, 'triangle', v.baixo, 0]);
+  }
+  for (let k = 0; k < 8; k++) {
+    const p = passos[c * 8 + k];
+    p.push([alturaDe(notas[[0, 2, 1, 3, 2, 1, 3, 2][k]]) * 2, 1.4, 'triangle', v.dedilhado, 0, 'dedilhado', true]);
+    if (k % 2 === 1) p.push([0, 0.4, 'ruido', v.chocalho, 0, 'chocalho']);
+    if (comBatida && (k === 0 || k === 4 || (cheio && k % 2 === 0))) p.push([120, 0.65, 'sine', v.bumbo, 45]);
+    if (cheio && (k === 2 || k === 6)) p.push([0, 0.35, 'ruido', v.palma, 0, 'dedilhado']);
+  }
+}
+
+// para cada colcheia, as notas que começam nela: [frequência, duração em colcheias, onda, volume, frequência final, jeito, com eco]
+function montarMusica({ estilo, acordes, melodia }) {
+  const v = VOLUME_DA_MUSICA;
+  const passeio = estilo === 'passeio';
+  const passos = Array.from({ length: melodia.length * 8 }, () => []);
+  const nomes = acordes.split(' ');
+  melodia.forEach((compasso, c) => {
+    let i = c * 8;
+    for (const item of compasso.split(' ')) {
+      const [nota, duracao] = item.split('.');
+      if (nota !== '-' && !passeio) passos[i].push([alturaDe(nota), Number(duracao) * 0.92, 'square', v.melodia, 0]);
+      if (nota !== '-' && passeio) { // um sininho: a nota e um fio da oitava de cima
+        const soa = Number(duracao) + 1;
+        passos[i].push([alturaDe(nota), soa, 'sine', VOLUME_DO_PASSEIO.melodia, 0, 'dedilhado', true],
+          [alturaDe(nota) * 2, soa * 0.6, 'sine', VOLUME_DO_PASSEIO.brilho, 0, 'dedilhado', true]);
+      }
+      i += Number(duracao);
+    }
+    if (passeio) {
+      compassoDoPasseio(passos, c, ACORDES[nomes[c]]);
+      return;
+    }
+    const [baixo, , tres] = ACORDES[nomes[c]];
+    const acima = baixo.slice(0, -1) + (Number(baixo.at(-1)) + 1);
+    for (let k = 0; k < 8; k++) {
+      const p = passos[c * 8 + k];
+      p.push([alturaDe(k % 2 === 0 ? baixo : acima), 0.8, 'triangle', v.baixo, 0]);
+      if (k % 2 === 1) p.push([alturaDe(tres[Math.floor(k / 2) % 3]), 0.5, 'square', v.acorde, 0]);
+      if (k === 0 || k === 4) p.push([150, 0.7, 'triangle', v.bumbo, 45]);
+      if (k === 2 || k === 6) p.push([0, 0.6, 'ruido', v.caixa, 0]);
+      p.push([0, 0.15, 'ruido', v.chimbal, 0]);
+    }
+  });
+  return passos;
+}
+
+const musicasMontadas = Object.fromEntries(Object.entries(MUSICAS).map(([nome, m]) => [nome, montarMusica(m)]));
+let tocandoAgora = null; // { nome, saida, eco, passo, quando }
+
+// repete baixinho, cada vez mais abafado, três colcheias depois: dá a sensação de lugar aberto
+function criarEco(saida, colcheia) {
+  const atraso = audio.createDelay(2);
+  atraso.delayTime.value = colcheia * 3;
+  const abafador = audio.createBiquadFilter();
+  abafador.type = 'lowpass';
+  abafador.frequency.value = 2600;
+  const volta = audio.createGain();
+  volta.gain.value = 0.34;
+  atraso.connect(abafador).connect(volta).connect(atraso);
+  const volume = audio.createGain();
+  volume.gain.value = 0.45;
+  abafador.connect(volume).connect(saida);
+  return atraso;
+}
+
+function pararMusica() {
+  tocandoAgora?.eco?.disconnect();
+  tocandoAgora?.saida.disconnect();
+  tocandoAgora = null;
+}
+
+// roda toda hora: troca de música quando abre ou fecha uma batalha e deixa marcadas as notas do próximo meio segundo
+function cuidarDaMusica() {
+  const quer = musicaLigada() && podeTocar() ? (emBatalha() ? 'batalha' : 'aventura') : null;
+  if (quer !== (tocandoAgora?.nome ?? null)) {
+    pararMusica();
+    if (!quer) return;
+    const saida = audio.createGain();
+    saida.connect(audio.destination);
+    const eco = MUSICAS[quer].estilo === 'passeio' ? criarEco(saida, MUSICAS[quer].colcheia) : null;
+    tocandoAgora = { nome: quer, saida, eco, passo: 0, quando: audio.currentTime + 0.1 };
+  }
+  if (!tocandoAgora) return;
+  const t = tocandoAgora;
+  const { colcheia } = MUSICAS[t.nome];
+  const passos = musicasMontadas[t.nome];
+  if (t.quando < audio.currentTime) t.quando = audio.currentTime + 0.1; // o relógio atrasou: não despeja o que passou
+  while (t.quando < audio.currentTime + 0.5) {
+    for (const [frequencia, duracao, onda, volume, ate, jeito, comEco] of passos[t.passo]) {
+      tocarNota(t.saida, t.quando, duracao * colcheia, frequencia, onda, volume, ate, jeito, comEco ? t.eco : null);
+    }
+    t.passo = (t.passo + 1) % passos.length;
+    t.quando += colcheia;
+  }
+}
+setInterval(cuidarDaMusica, 120);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pararMusica(); });
+
+function alternar(campo, ligado) {
+  aparelho[campo] = !ligado;
+  guardarAparelho();
+  if (!ligado) acordarAudio();
+  cuidarDaMusica();
+}
+
+aoSoar = tocarEfeito;
 </script>
 <script>
 // Painel do dono do jogo: liga e desliga os eventos. O botão só aparece para a conta ADM, mas quem
@@ -8168,6 +8508,10 @@ function menuDaEngrenagem() {
   itens.push([modoEscuro() ? '🌞 Modo claro' : '🌙 Modo escuro', modoEscuro() ? 'Voltar às cores do dia' : 'Para jogar à noite sem doer o olho',
     () => { alternarTema(); menuDaEngrenagem(); }]);
   if (!COM_LOGIN) itens.push(['Salvar / Carregar', 'Levar o progresso para outro aparelho', () => abrirPainelDaEngrenagem('save', 'Salvar / Carregar')]);
+  itens.push([musicaLigada() ? '🎵 Música ligada' : '🎵 Música desligada', musicaLigada() ? 'Toque para desligar' : 'Toque para ligar',
+    () => { alternar('musica', musicaLigada()); menuDaEngrenagem(); }]);
+  itens.push([somLigado() ? '🔊 Efeitos ligados' : '🔇 Efeitos desligados', somLigado() ? 'Golpes e bolas. Toque para desligar' : 'Toque para ligar',
+    () => { alternar('som', somLigado()); menuDaEngrenagem(); }]);
   itens.push(['Meu perfil', 'Nickname, time e medalhas', () => { fecharFicha(); meuPerfil(); }]);
   const lista = el('div', 'menu-engrenagem');
   for (const [titulo, detalhe, acao] of itens) lista.append(botao(`<b>${titulo}</b><small>${detalhe}</small>`, acao));
