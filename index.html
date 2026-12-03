@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261202190452">
+<meta name="versao" content="20261202213815">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -252,7 +252,13 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 /* raides: os cards no Chat */
 .cartao-raide { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 10px; align-items: center; margin-bottom: 8px; }
 .cartao-raide.pronto { background: #f8e8a0; }
-.cartao-raide > canvas, .cartao-raide > img { width: 52px; height: 68px; object-fit: contain; image-rendering: pixelated; }
+.cartao-raide > img { width: 52px; height: 68px; object-fit: contain; image-rendering: pixelated; }
+.cartao-raide.espera { grid-template-columns: 76px minmax(0, 1fr); }
+.cartao-raide.espera > img { width: 76px; height: 86px; align-self: start; }
+.tipos-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; margin: 2px 0; font-size: 13px; }
+.chip-tipo { padding: 0 6px; background: #fff; border: 2px solid #404850; border-left: 9px solid; border-radius: 4px; line-height: 1.35; text-transform: capitalize; }
+.chefe-do-time { display: flex; gap: 10px; align-items: center; text-align: left; }
+.chefe-do-time > img { flex: none; width: 84px; height: 84px; object-fit: contain; image-rendering: pixelated; }
 .cartao-raide .info { line-height: 1.45; overflow-wrap: anywhere; }
 .cartao-raide .info b { display: block; }
 .cartao-raide .equipe, .cartao-raide .botoes, .cartao-raide details { grid-column: 1 / -1; }
@@ -933,7 +939,8 @@ function estadoNovo() {
     liga: { pontos: 0, vitorias: 0, derrotas: 0, ultima: 0 }, // arena
     autoArena: false, // batalha sozinho quando a arena libera
     raides: {}, // por raide: quantas Premier Balls já usou e se capturou
-    timeDaRaide: [], // uids escolhidos só para raides; vazio = o time da caçada
+    timeDaRaide: [], // o antigo time único de raide: vale para o chefe que ainda não tem o seu
+    timesDeRaide: {}, // um time por chefe de raide: espécie -> uids
     inscricoes: {}, // raides automáticas em que você confirmou: id -> hora da luta (para receber o resultado depois)
     caixa: [], // { uid, id, nivel, xp, a, d, s, shiny }
     proximo: 1,
@@ -3963,7 +3970,7 @@ function desenharMensagens() {
   const lista = document.querySelector('#chat-lista');
   if (!lista) return;
   // a leitura vem de 4 em 4 segundos: sem mensagem nova, não mexe na lista (refazer tudo trava e reinicia as animações)
-  // os avisos de ovo de raide entram no meio das mensagens, na hora certa
+  // os avisos de raide entram no meio das mensagens, na hora certa
   const exibidas = [...mensagens, ...avisosDeRaide()].sort((a, b) => a.quando - b.quando);
   const assinatura = exibidas.map((m) => m.id).join();
   if (lista.dataset.assinatura === assinatura && lista.children.length) {
@@ -3981,7 +3988,7 @@ function desenharMensagens() {
     quem.onclick = () => abrirPerfil(m.autor, m.nome.slice(0, 20));
     const hora = el('small');
     hora.textContent = new Date(m.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    if (m.tipo === 'ovo') { // aviso de ovo de raide: só o Sistema fala
+    if (m.tipo === 'ovo') { // aviso de raide: só o Sistema fala
       const linha = el('div', `fala ovo${m.lendario ? ' lendario' : ''}`);
       linha.append(el('b', 'sistema parado', '★ Sistema'), ' ', document.createTextNode(m.texto), ' ', hora);
       return linha;
@@ -5515,7 +5522,7 @@ function abaTrocas(aba) {
 // Por isso nada aqui usa Math.random, nem contas que mudem de um navegador para outro (como potências).
 const RAIDE_VAGAS = 10;
 const RAIDE_BOLAS = 5; // Premier Balls para cada um se o chefe cair; quem deu mais dano ganha 1 a mais
-const RAIDE_OVO_S = 3; // o ovo ainda balança um instante depois da hora marcada
+const RAIDE_ENTRADA_S = 3; // o chefe fica um instante parado depois da hora marcada, antes do primeiro golpe
 const RAIDE_LIMITE_S = 300; // se o chefe não cair até aqui, ele vence
 const RAIDE_PASSO = 0.1;
 const RAIDE_SOMA_MIN_ANTIGA = 36; // IV de 80% para cima: as raides por hora (as de antes da era de 10 minutos)
@@ -5528,9 +5535,9 @@ const RAIDE_REGRAS = {
   troca: 1, // segundos para entrar o próximo
 };
 
-// Por nível: quem pode sair do ovo, o nível e o HP do chefe, a defesa dele, o peso do golpe em área,
+// Por nível: quem pode ser o chefe, o nível e o HP do chefe, a defesa dele, o peso do golpe em área,
 // o nível em que vem o capturado e a chance de cada Premier Ball.
-// A força é do nível da raide, não da espécie: assim nenhum ovo sai muito mais fácil que outro (só o tipo muda).
+// A força é do nível da raide, não da espécie: assim nenhuma raide sai muito mais fácil que outra (só o tipo muda).
 const RAIDES = {
   // reforco: os números de hoje nos níveis 1 a 3 (hp e golpe são os de antes); regraDaRaide escolhe por data
   1: { chefes: [10, 13, 129, 16, 187, 191], nivel: 15, hp: 1500, def: 93, golpe: 2500, premio: 10, chance: 0.6, shiny: 1 / 50, reforco: { hp: 6000, golpe: 5000 } },
@@ -5568,10 +5575,10 @@ function regraDaRaide(raide) {
 // Não há servidor para lançar nada: nível, chefe e semente saem de um número do relógio, iguais em todo aparelho.
 // (as listas de chefes entram nessa conta: mudar uma muda as raides já sorteadas, então só mexa nelas sem raide pendente)
 //
-// Agora nasce um ovo novo a cada 10 minutos e a luta é 20 minutos depois: sempre há 2 ovos esperando, as lutas começam de
-// 10 em 10 minutos e nunca juntas. Cada rodada (n = tempo / 10 min) tem um ovo, e o banco guarda quem confirmou em /raidesDaHora/n/0.
+// Agora aparece uma raide nova a cada 10 minutos e a luta é 20 minutos depois: sempre há 2 esperando, as lutas começam de
+// 10 em 10 minutos e nunca juntas. Cada rodada (n = tempo / 10 min) tem uma raide, e o banco guarda quem confirmou em /raidesDaHora/n/0.
 const RODADA_MS = 600000;
-const OVO_ABERTO_MS = 1200000;
+const RAIDE_ABERTA_MS = 1200000;
 // a era das raides de 10 minutos: de antes disto valem só as raides por hora, e o número novo de IV e de shiny é o de depois
 const NOVA_ERA_DAS_RAIDES_MS = Date.UTC(2026, 11, 2, 21, 0, 0);
 // peso de cada nível no sorteio, de 1 a 5 (soma 100): os lendários (4 e 5) saem uns 11 por dia
@@ -5588,17 +5595,17 @@ function raideDaRodada(n) {
   const { chefes } = RAIDES[nivel];
   return {
     id: `r${n}-0`, auto: true, hora: n, vaga: 0, nivel, chefe: chefes[Math.floor(rng() * chefes.length)],
-    shiny: false, semente: Math.floor(rng() * 4294967296), comeca: n * RODADA_MS + OVO_ABERTO_MS,
+    shiny: false, semente: Math.floor(rng() * 4294967296), comeca: n * RODADA_MS + RAIDE_ABERTA_MS,
   };
 }
 
-// As raides por hora (a cada hora cheia nasciam 2 ovos, e a luta era meia hora depois) ficam aqui só para quem entrou numa delas
+// As raides por hora (a cada hora cheia saíam 2, e a luta era meia hora depois) ficam aqui só para quem entrou numa delas
 // receber o resultado: as regras dela não mudam.
 const HORA_MS = 3600000;
 const OVO_DA_HORA_MS = 1800000;
 const OVOS_POR_HORA = 2;
 const PRIMEIRO_DIA_MS = 24 * 3600000;
-// no primeiro dia da temporada só nascem ovos de nível 1 a 3: ninguém tem time para mais
+// no primeiro dia da temporada só saem raides de nível 1 a 3: ninguém tem time para mais
 const nivelMaximoDaHora = (hora) => (hora * HORA_MS < TEMPORADA_COMECA + PRIMEIRO_DIA_MS ? 3 : 5);
 
 function raideDaHora(hora, vaga) {
@@ -5742,76 +5749,14 @@ function resultadoDaRaide(raide) {
   return {
     venceu: r.fim.venceu,
     duracao: r.t,
-    fim: raide.comeca + (RAIDE_OVO_S + r.t) * 1000, // quando a luta acaba para quem está assistindo
+    fim: raide.comeca + (RAIDE_ENTRADA_S + r.t) * 1000, // quando a luta acaba para quem está assistindo
     ordem: ordem.map((j) => ({ uid: j.uid, nome: j.nome, dano: j.dano })),
     bolas,
   };
 }
 </script>
 <script>
-// A raide na tela: o ovo, a luta (desenhada com as mesmas funções da hunt) e a captura.
-
-// ---------- o ovo, montado ponto a ponto numa grade pequena e ampliado sem suavizar ----------
-const OVO_L = 40;
-const OVO_A = 52;
-const OVO_PX = 4; // mesmo tamanho de ponto do chefe
-
-// uma cor para cada nível de raide: casca e manchas
-const OVOS = {
-  1: { casca: ['#0b4a1e', '#12802e', '#22b840', '#58e45c'], mancha: ['#8a8208', '#c4bc14', '#f4ea30', '#fff990'] },
-  2: { casca: ['#08246a', '#1044b4', '#1c74f0', '#4ca6ff'], mancha: ['#04789c', '#08b4d4', '#18e8f8', '#a0fcff'] },
-  3: { casca: ['#8a4e00', '#c88000', '#f8b408', '#ffdc40'], mancha: ['#8c2400', '#d04000', '#ff6410', '#ff9c54'] },
-  4: { casca: ['#54040e', '#98081a', '#e0142a', '#ff4c4c'], mancha: ['#8a5600', '#c88c00', '#ffc418', '#ffe468'] },
-  5: { casca: ['#2c0866', '#4a12b0', '#6d22e8', '#9448ff'], mancha: ['#8c0660', '#d0108a', '#ff2ca8', '#ff6cc8'] },
-};
-const ovosProntos = {};
-
-function pintarOvoParado(nivel) {
-  const folha = document.createElement('canvas');
-  folha.width = OVO_L;
-  folha.height = OVO_A;
-  const c = folha.getContext('2d');
-  // formato de ovo: ponta mais fina em cima, barriga embaixo
-  const meia = (y) => {
-    const t = ((y + 0.5) / OVO_A) * 2 - 1;
-    return (OVO_L / 2) * Math.sqrt(Math.max(0, 1 - t * t)) * (1 + 0.17 * t) * 0.985;
-  };
-  const dentro = (x, y) => y >= 0 && y < OVO_A && Math.abs(x + 0.5 - OVO_L / 2) <= Math.min(OVO_L / 2, meia(y));
-  const manchas = [[12, 15, 5.2], [29, 22, 6.4], [9, 34, 4.2], [23, 8, 3], [20, 44, 3.6], [34, 38, 3.2]];
-
-  for (let y = 0; y < OVO_A; y++) {
-    for (let x = 0; x < OVO_L; x++) {
-      if (!dentro(x, y)) continue;
-      const nx = (x + 0.5 - OVO_L / 2) / Math.max(1, meia(y));
-      const ny = ((y + 0.5) / OVO_A) * 2 - 1;
-      // luz vinda de cima à esquerda, em degraus e com pontilhado na passagem
-      const luz = 2.15 - nx * 1.35 - ny * 1.15 - (nx * nx + ny * ny) * 0.35 + ((x + y) % 2 ? 0.22 : -0.22);
-      const tom = Math.max(0, Math.min(3, Math.round(luz)));
-      const pintada = manchas.some(([mx, my, r]) => (x - mx) ** 2 + (y - my) ** 2 <= r * r);
-      const borda = !dentro(x - 1, y) || !dentro(x + 1, y) || !dentro(x, y - 1) || !dentro(x, y + 1);
-      c.fillStyle = borda ? '#14022e' : OVOS[nivel][pintada ? 'mancha' : 'casca'][tom];
-      c.fillRect(x, y, 1, 1);
-    }
-  }
-  // brilho de vidro
-  c.fillStyle = '#ffffff';
-  for (const [x, y, l, a] of [[10, 9, 4, 2], [9, 11, 3, 3], [8, 14, 2, 4], [8, 20, 2, 2], [15, 7, 2, 1]]) c.fillRect(x, y, l, a);
-  return folha;
-}
-
-const ovoDoNivel = (nivel) => (ovosProntos[nivel] ??= pintarOvoParado(nivel));
-
-// parado, grande, no meio da arena; (x, y) é o ponto do chão onde ele se apoia
-function desenharOvo(c, x, y, nivel) {
-  c.save();
-  c.imageSmoothingEnabled = false;
-  c.fillStyle = '#00000045';
-  c.beginPath();
-  c.ellipse(x, y, 90, 24, 0, 0, 7);
-  c.fill();
-  c.drawImage(ovoDoNivel(nivel), x - (OVO_L * OVO_PX) / 2, y - OVO_A * OVO_PX + 6, OVO_L * OVO_PX, OVO_A * OVO_PX);
-  c.restore();
-}
+// A raide na tela: a luta (desenhada com as mesmas funções da hunt) e a captura.
 
 // ---------- a arena ----------
 const RAIDE_CENTRO = { x: 360, y: 440 };
@@ -5895,7 +5840,7 @@ function botoesDaCena() {
 
 function pularNaCena() {
   if (cena.modo === 'capturar') cena.capturaEm = 1; // direto para o último arremesso
-  else cena.inicio = Date.now() - (RAIDE_OVO_S + cena.res.duracao + 2) * 1000;
+  else cena.inicio = Date.now() - (RAIDE_ENTRADA_S + cena.res.duracao + 2) * 1000;
 }
 
 // ---------- desenho ----------
@@ -5960,7 +5905,7 @@ function pintarChefe(t, { brilho = 0, caido = false } = {}) {
   ctx.restore();
 }
 
-// treinadores, os Pokémon de cada um e o chefe (ou o ovo), de trás para a frente
+// treinadores, os Pokémon de cada um e o chefe, de trás para a frente
 function gentesDaRaide({ comPokemon, centro }) {
   const coisas = [];
   cena.naTela.forEach((j, i) => {
@@ -6082,14 +6027,14 @@ function cenaDaLuta() {
   const { r, raide, meu, res } = cena;
   const t = (Date.now() - cena.inicio) / 1000;
   cenarioDaRaide();
-  if (t < RAIDE_OVO_S && r.jogadores.length) {
-    gentesDaRaide({ comPokemon: false, centro: () => desenharOvo(ctx, RAIDE_CENTRO.x, RAIDE_CENTRO.y + 104, raide.nivel) });
-    faixaNaArena([[`Raide nível ${raide.nivel}`], ['O ovo está abrindo…', '#d0d0d0', 26]], 60);
+  if (t < RAIDE_ENTRADA_S && r.jogadores.length) {
+    gentesDaRaide({ comPokemon: false, centro: () => pintarChefe(t) });
+    faixaNaArena([[`${nomeDoChefe(raide)} · raide nível ${raide.nivel}`], ['A luta vai começar…', '#d0d0d0', 26]], 60);
     return rodapeDaCena(`${r.jogadores.length}/${RAIDE_VAGAS} participando`);
   }
 
   // anda a luta até o relógio; o que ficou muito para trás passa sem desenho
-  const ate = t - RAIDE_OVO_S;
+  const ate = t - RAIDE_ENTRADA_S;
   while (!r.fim && r.t < ate - 1) passoDaRaide(r);
   while (!r.fim && r.t < ate) {
     passoDaRaide(r);
@@ -6113,11 +6058,6 @@ function cenaDaLuta() {
     bloco(COR_TIPO[tipoDoGolpe(raide.chefe)], 0, 0, 720, 780);
     ctx.globalAlpha = 1;
     letreiro('Ataque em área!', RAIDE_CENTRO.x, 190, 50, '#ffffff', '#401040');
-  }
-  if (t < RAIDE_OVO_S + 0.4) {
-    ctx.globalAlpha = Math.max(0, 1 - (t - RAIDE_OVO_S) / 0.4);
-    bloco('#ffffff', 0, 0, 720, 780);
-    ctx.globalAlpha = 1;
   }
   vidaDoChefe();
 
@@ -6207,7 +6147,7 @@ function quadroDaRaide() {
 </script>
 <script>
 // A aba Raides: o que está no banco, o card de cada uma, confirmar presença e o time.
-// A cada 10 minutos nasce um ovo sozinho (raideDaRodada, em raide-luta.js). Quem lança uma extra é o dono do jogo
+// A cada 10 minutos aparece uma raide sozinha (raideDaRodada, em raide-luta.js). Quem lança uma extra é o dono do jogo
 // (as regras do banco só deixam essa conta criar em /raides).
 const RAIDE_PRAZO = 7 * 24 * 3600 * 1000; // até aqui fica no banco: quem estava fora ainda recebe o resultado
 const RAIDE_NA_TELA = 48 * 3600 * 1000; // os cards somem antes, para não empilhar
@@ -6328,21 +6268,40 @@ function entregarCapturas() {
   if (!raides.some((r) => semEspaco(desfechoDe(r)))) avisouCaixaCheia = false;
 }
 
-// ---------- o time da raide: separado do da caçada ----------
+// ---------- o chefe à mostra ----------
 
-// sem um time escolhido para a raide (ou se todos saíram da caixa), vale o da caçada
-function idsDoTimeDaRaide() {
-  const escolhidos = estado.timeDaRaide.filter((uid) => doUid(uid));
-  return (escolhidos.length ? escolhidos : estado.time.filter((uid) => doUid(uid))).slice(0, TIME_MAX);
+// o nível e os tipos dele; quem escolhe como enfrentar é o jogador
+function resumoDoChefe(raide) {
+  const linha = el('div', 'tipos-linha', `Nv ${regraDaRaide(raide).nivel}`);
+  linha.append(...ESPECIES[raide.chefe].tipos.map((t) => {
+    const chip = el('span', 'chip-tipo', NOMES_TIPOS[t]);
+    chip.style.borderLeftColor = COR_TIPO[t];
+    return chip;
+  }));
+  return linha;
 }
 
-const timeParaRaide = () => idsDoTimeDaRaide().map(doUid)
+// ---------- o time da raide: um para cada chefe, separado do da caçada ----------
+
+// sem um time montado contra este chefe (ou se todos saíram da caixa), vale o antigo time de raide e, por fim, o da caçada
+function idsDoTimeDaRaide(chefe) {
+  const naCaixa = (lista) => (lista ?? []).filter((uid) => doUid(uid));
+  const lista = [estado.timesDeRaide[chefe], estado.timeDaRaide, estado.time].map(naCaixa).find((l) => l.length) ?? [];
+  return lista.slice(0, TIME_MAX);
+}
+
+const timeParaRaide = (raide) => idsDoTimeDaRaide(raide.chefe).map(doUid)
   .map(({ id, nivel, a, d, s, shiny }) => ({ id, nivel, a, d, s, shiny: !!shiny }));
 
 const figurinha = (p) => (p.shiny ? iconeShiny(p.id) : icone(p.id)).src;
 
-function editarTimeDaRaide() {
-  const escolhidos = idsDoTimeDaRaide();
+function editarTimeDaRaide(raide) {
+  const { chefe } = raide;
+  const escolhidos = idsDoTimeDaRaide(chefe);
+
+  const topo = el('div', 'chefe-do-time');
+  topo.append(figuraDoChefe(raide), resumoDoChefe(raide));
+
   const conta = el('p');
   const busca = el('input');
   busca.type = 'search';
@@ -6381,16 +6340,17 @@ function editarTimeDaRaide() {
   const linha = el('div', 'linha');
   linha.append(botao('Salvar', async () => {
     if (!escolhidos.length) return janela('<p>Escolha pelo menos um Pokémon.</p>', [['Ok']]);
-    estado.timeDaRaide = [...escolhidos];
+    estado.timesDeRaide[chefe] = [...escolhidos];
     salvar();
     fecharFicha();
-    // quem já confirmou passa a lutar com o time novo
-    for (const raide of raides.filter((r) => faseDaRaide(r) === 'espera' && confirmei(r))) await confirmarNaRaide(raide);
+    // quem já confirmou numa raide deste chefe passa a lutar com o time novo
+    for (const r of raides.filter((x) => x.chefe === chefe && faseDaRaide(x) === 'espera' && confirmei(x))) await confirmarNaRaide(r);
     atualizarRaides(true);
-  }, 'comprar'), botao('Cancelar', fecharFicha));
+  }, 'comprar'), botao('Limpar', () => { escolhidos.length = 0; marcar(); }), botao('Cancelar', fecharFicha));
 
   marcar();
-  $('#ficha .caixa').replaceChildren(el('h3', null, 'Time da raide'), conta, busca, grade, linha);
+  $('#ficha .caixa').replaceChildren(el('h3', null, `Time contra ${ESPECIES[chefe].nome} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`),
+    topo, conta, busca, grade, linha);
   $('#ficha').classList.remove('hidden');
 }
 
@@ -6399,7 +6359,7 @@ function editarTimeDaRaide() {
 const raideValida = (r) => !!r && inteiro(r.nivel, 1, 5) && inteiro(r.chefe, 1, TOTAL_ESPECIES)
   && Number.isFinite(r.comeca) && Number.isInteger(r.semente);
 
-// 'r123-0' é a raide da rodada 123 (de 10 minutos); 'h123-1', a do ovo 1 da hora 123 (as antigas, só de quem entrou nelas)
+// 'r123-0' é a raide da rodada 123 (de 10 minutos); 'h123-1', a raide 1 da hora 123 (as antigas, só de quem entrou nelas)
 const autoDoId = (id) => {
   const m = /^([hr])(\d+)-(\d)$/.exec(id);
   if (!m) return null;
@@ -6412,7 +6372,7 @@ const autosDaChave = (chave) => {
 };
 const passouDoPrazo = (comeca) => comeca <= Date.now() - RAIDE_PRAZO;
 const rodadaAtual = () => Math.floor(Date.now() / RODADA_MS);
-// os ovos que ainda esperam, estão lutando ou acabaram de lutar: a rodada de agora e as 3 de antes
+// as raides que ainda esperam, estão lutando ou acabaram de lutar: a rodada de agora e as 3 de antes
 const rodadasQueImportam = () => Array.from({ length: 4 }, (_, i) => rodadaAtual() - 3 + i)
   .filter((n) => n * RODADA_MS >= Math.max(NOVA_ERA_DAS_RAIDES_MS, TEMPORADA_COMECA));
 
@@ -6463,7 +6423,7 @@ async function lerManuais(inicio) {
   }
 }
 
-// as automáticas: o ovo é sorteado, o banco só guarda quem confirmou. Lê as rodadas que importam e as em que você entrou
+// as automáticas: o chefe é sorteado, o banco só guarda quem confirmou. Lê as rodadas que importam e as em que você entrou
 async function lerHoras(inicio) {
   const quais = new Set(rodadasQueImportam().map((n) => `r${n}`));
   for (const id of Object.keys(estado.inscricoes)) {
@@ -6471,7 +6431,7 @@ async function lerHoras(inicio) {
     if (!auto || passouDoPrazo(auto.comeca)) delete estado.inscricoes[id];
     else quais.add(chaveDoId(id));
   }
-  // depois que a turma fecha, o que o banco tem daquele ovo não muda mais: não precisa ler de novo
+  // depois que a turma fecha, o que o banco tem daquela raide não muda mais: não precisa ler de novo
   const faltam = [...quais].filter((chave) => (horasLidas.get(chave)?.lidaEm ?? 0) < autosDaChave(chave)[0].comeca + FOLGA_DA_TURMA);
   await Promise.all(faltam.map(async (chave) => {
     horasLidas.set(chave, { dados: await pegarDoBanco(`${BANCO}/raidesDaHora/${chave.slice(1)}.json`), lidaEm: inicio });
@@ -6481,7 +6441,7 @@ async function lerHoras(inicio) {
 
 function juntarRaides() {
   rodadaJuntada = rodadaAtual();
-  // os ovos de agora existem mesmo antes de qualquer leitura
+  // as raides de agora existem mesmo antes de qualquer leitura
   const chaves = new Set([...horasLidas.keys(), ...rodadasQueImportam().map((n) => `r${n}`)]);
   const autos = [];
   for (const chave of chaves) {
@@ -6497,32 +6457,32 @@ function juntarRaides() {
 const esperando = () => raides.filter((r) => faseDaRaide(r) === 'espera' && Date.now() < r.comeca);
 const chaveDasEsperas = () => esperando().map((r) => r.id).sort().join();
 
-// Os avisos de ovo no Global do chat. Saem das próprias raides, que são iguais em todo aparelho: ninguém escreve
-// nada no banco e a mesma linha aparece para todo mundo. Ficam as últimas 3 horas, e só dos ovos de 4★ e 5★:
-// com um ovo a cada 10 minutos, os de 1 a 3 encheriam o chat.
+// Os avisos de raide no Global do chat. Saem das próprias raides, que são iguais em todo aparelho: ninguém escreve
+// nada no banco e a mesma linha aparece para todo mundo. Ficam as últimas 3 horas, e só das de 4★ e 5★:
+// com uma raide a cada 10 minutos, as de 1 a 3 encheriam o chat.
+const nomeComEstrelas = (raide) => `${ESPECIES[raide.chefe].nome} ${raide.nivel}★`;
+
 function avisosDeRaide() {
   const hm = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const aviso = (id, quando, niveis, comeca) => {
-    const ordem = [...niveis].sort((a, b) => b - a).map((n) => `${n}★`);
-    const chegou = ordem.length > 1 ? `Chegaram ${ordem.length} ovos de raide: ${ordem.join(' e ')}` : `Chegou um ovo de raide de ${ordem[0]}`;
-    const lendario = Math.max(...niveis) === 5;
-    return { id: `ovo-${id}`, tipo: 'ovo', nome: 'Sistema', autor: '', quando, lendario,
-      texto: `${lendario ? '⭐' : '🥚'} ${chegou}. A luta é às ${hm(comeca)}. Vá até a aba Raides e confira!` };
+  const aviso = (raide, quando) => {
+    const lendario = raide.nivel === 5;
+    return { id: `ovo-${raide.id}`, tipo: 'ovo', nome: 'Sistema', autor: '', quando, lendario,
+      texto: `${lendario ? '⭐' : '🔥'} Raide: ${nomeComEstrelas(raide)}. A luta é às ${hm(raide.comeca)}. Vá até a aba Raides e monte o seu time!` };
   };
   const avisos = [];
   for (let n = rodadaAtual() - 18; n <= rodadaAtual(); n++) {
     if (n * RODADA_MS < Math.max(NOVA_ERA_DAS_RAIDES_MS, TEMPORADA_COMECA)) continue;
-    const ovo = raideDaRodada(n);
-    if (ovo.nivel >= 4) avisos.push(aviso(`r${n}`, n * RODADA_MS, [ovo.nivel], ovo.comeca));
+    const raide = raideDaRodada(n);
+    if (raide.nivel >= 4) avisos.push(aviso(raide, n * RODADA_MS));
   }
   for (const r of manuais) {
     if (r.comeca < Date.now() - 3 * HORA_MS) continue;
-    avisos.push(aviso(r.id, Math.min(r.comeca - 30 * 60000, Date.now()), [r.nivel], r.comeca));
+    avisos.push(aviso(r, Math.min(r.comeca - 30 * 60000, Date.now())));
   }
   return avisos;
 }
 
-// uma faixa por ovo de 4★ ou 5★, em cada aparelho (um ovo a cada 10 minutos encheria a tela de faixas)
+// uma faixa por raide de 4★ ou 5★, em cada aparelho (uma a cada 10 minutos encheria a tela de faixas)
 function anunciarRaide() {
   const novas = esperando().filter((r) => !r.auto || r.nivel >= 4);
   const chave = novas.map((r) => r.id).sort().join();
@@ -6530,9 +6490,9 @@ function anunciarRaide() {
   aparelho.raideVista = chave;
   guardarAparelho();
   const min = Math.max(1, Math.round((Math.min(...novas.map((r) => r.comeca)) - Date.now()) / 60000));
-  const frase = `${novas.length > 1 ? 'Ovos' : 'Ovo'} de raide: ${novas.map((r) => `nível ${r.nivel}`).join(' e ')}. A luta é em ${min} min! Vá até a aba Raides e confirme`;
-  avisar(`🥚 ${frase}`);
-  comemorar(`🥚 ${frase}`);
+  const frase = `${novas.length > 1 ? 'Raides' : 'Raide'}: ${novas.map(nomeComEstrelas).join(' e ')}. A luta é em ${min} min! Vá até a aba Raides e monte o seu time`;
+  avisar(`🔥 ${frase}`);
+  comemorar(`🔥 ${frase}`);
 }
 
 // a aba Raides fica laranja quando há o que fazer: confirmar (até você abrir as raides) ou assistir
@@ -6549,7 +6509,7 @@ function atualizarRaides(forcar = false) {
   }
   marcarBotaoDoChat();
   if (!vendoRaides()) return;
-  const marca = JSON.stringify([erroDasRaides, estado.timeDaRaide, estado.time, rodadaAtual(),
+  const marca = JSON.stringify([erroDasRaides, estado.timeDaRaide, estado.timesDeRaide, estado.time, rodadaAtual(),
     ...raides.map((r) => [r.id, faseDaRaide(r), turmaDaRaide(r).map((j) => [j.nome, j.time]), confirmei(r), desfechoDe(r), estado.caixa.length >= CAIXA_MAX])]);
   if (forcar || marca !== marcaDasRaides) {
     marcaDasRaides = marca;
@@ -6578,12 +6538,12 @@ async function mexerNoBanco(url, metodo, corpo) {
 
 const mexerNasRaides = (caminho, metodo, corpo) => mexerNoBanco(urlDasRaides(caminho), metodo, corpo);
 
-// onde fica a sua confirmação: as automáticas ficam separadas, por hora e por ovo
+// onde fica a sua confirmação: as automáticas ficam separadas, por rodada
 const urlDoJogador = (raide) => (raide.auto ? `${BANCO}/raidesDaHora/${raide.hora}/${raide.vaga}/${aparelho.id}.json`
   : urlDasRaides(`/${raide.id}/jogadores/${aparelho.id}`));
 
 async function confirmarNaRaide(raide) {
-  const time = timeParaRaide();
+  const time = timeParaRaide(raide);
   if (!time.length || !podeSincronizar() || Date.now() >= raide.comeca) return;
   const entrada = { nome: meuNome(), time, quando: { '.sv': 'timestamp' } };
   if (raide.auto) entrada.comeca = raide.comeca; // o banco usa isto para travar a entrada na hora da luta
@@ -6642,7 +6602,7 @@ function cancelarRaide(raide) {
 
 function secaoDeRaideDoDono() {
   const titulo = el('h3', 'titulo-raide', '🔥 Raide');
-  const aviso = el('p', null, 'A cada 10 minutos nasce um ovo sozinho. Aqui você lança uma extra.');
+  const aviso = el('p', null, 'A cada 10 minutos aparece uma raide sozinha. Aqui você lança uma extra.');
   const marcada = manuais.find((r) => faseDaRaide(r) === 'espera');
   if (marcada) {
     const falta = Math.max(0, Math.ceil((marcada.comeca - Date.now()) / 60000));
@@ -6685,14 +6645,10 @@ const linhaDoCard = (texto, classe) => {
   return linha;
 };
 
-const figuraDoChefe = (raide, shiny = raide.shiny) => Object.assign(el('img'), { alt: '', src: retrato(raide.chefe, shiny) });
+const figuraDoChefe = (raide, shiny = raide.shiny) => Object.assign(el('img'), { alt: ESPECIES[raide.chefe].nome, src: retrato(raide.chefe, shiny) });
+const tituloDaRaide = (raide) => `${nomeDoChefe(raide)} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`;
 
 function cartaoDeEspera(raide) {
-  const ovo = el('canvas'); // parado
-  ovo.width = OVO_L;
-  ovo.height = OVO_A;
-  ovo.getContext('2d').drawImage(ovoDoNivel(raide.nivel), 0, 0);
-
   const turma = turmaDaRaide(raide);
   const eu = turma.find((j) => j.uid === aparelho.id);
   const lotada = turma.length >= RAIDE_VAGAS;
@@ -6708,21 +6664,19 @@ function cartaoDeEspera(raide) {
   const botoes = [];
   if (confirmei(raide)) botoes.push(botao('Sair', () => sairDaRaide(raide), 'vender'));
   else if (!lotada) botoes.push(botao('Participar', () => confirmarNaRaide(raide), 'comprar'));
-  botoes.push(botao('Editar time', editarTimeDaRaide));
+  botoes.push(botao('Editar time', () => editarTimeDaRaide(raide)));
 
-  const card = cardDaRaide(ovo, `Raide nível ${raide.nivel} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`,
-    [conta, linhaDoCard(gente)], botoes);
+  const card = cardDaRaide(figuraDoChefe(raide), tituloDaRaide(raide), [conta, resumoDoChefe(raide), linhaDoCard(gente)], botoes, 'espera');
   // confirmado, mostra o time que vai lutar; antes, o que iria
   const equipe = el('div', 'equipe');
-  equipe.append(...(eu?.time ?? timeParaRaide()).map((p) => Object.assign(el('img'), { alt: ESPECIES[p.id].nome, src: figurinha(p) })));
+  equipe.append(...(eu?.time ?? timeParaRaide(raide)).map((p) => Object.assign(el('img'), { alt: ESPECIES[p.id].nome, src: figurinha(p) })));
   card.insertBefore(equipe, card.lastChild);
   return card;
 }
 
 function cartaoDeLuta(raide) {
-  return cardDaRaide(figuraDoChefe(raide),
-    `Raide nível ${raide.nivel} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`,
-    [linhaDoCard('Acontecendo agora!', 'forte'), linhaDoCard(`${ESPECIES[raide.chefe].nome} · ${turmaDaRaide(raide).length} participando`),
+  return cardDaRaide(figuraDoChefe(raide), tituloDaRaide(raide),
+    [linhaDoCard('Acontecendo agora!', 'forte'), linhaDoCard(`${turmaDaRaide(raide).length} participando`),
       linhaDoCard(turmaDaRaide(raide).map((j) => j.nome).join(', '))],
     [botao('Assistir', () => abrirCenaDaRaide(raide), 'comprar')], 'pronto');
 }
@@ -6778,7 +6732,7 @@ function desenharCartoesDaRaide() {
   const cartoes = ordem.map((r) => por[faseDaRaide(r)](r));
   if (!esperando().some((r) => r.auto)) {
     const hora = new Date((rodadaAtual() + 1) * RODADA_MS).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    cartoes.unshift(el('p', null, `🥚 Próximo ovo às ${hora}.`));
+    cartoes.unshift(el('p', null, `🔥 Próxima raide às ${hora}.`));
   }
   if (erroDasRaides) cartoes.push(el('p', 'alerta', erroDasRaides));
   lugar.replaceChildren(...cartoes);
@@ -6797,11 +6751,11 @@ function canalDeRaides(aba) {
 setInterval(() => {
   if (!podeSincronizar()) return;
   entregarCapturas();
-  // virou a rodada: o ovo novo já existe, antes mesmo de ler o banco
+  // virou a rodada: a raide nova já existe, antes mesmo de ler o banco
   if (rodadaAtual() !== rodadaJuntada) juntarRaides();
   // passou da hora: lê logo, para fechar a turma
   const fechando = raides.some((r) => !turmaFechada(r) && Date.now() >= r.comeca + FOLGA_DA_TURMA);
-  // com os cards na tela confere a cada poucos segundos; com ovos abertos, de vez em quando; senão, a cada minuto
+  // com os cards na tela confere a cada poucos segundos; com raides abertas, de vez em quando; senão, a cada minuto
   const espera = fechando ? 1000 : vendoRaides() ? 5000 : esperando().length ? 20000 : 60000;
   if (Date.now() - ultimaLeituraDasRaides > espera) lerRaides();
   else atualizarRaides();
@@ -6924,7 +6878,7 @@ const DICAS = {
       'Toque no nome de alguém para ver o perfil.',
       'Para mostrar um Pokémon seu, abra o card dele e toque em "Mostrar no chat". Toque no nome do Pokémon para ver.',
       'O ★ Sistema avisa ali shiny, lendários de raide, elos novos da Arena e vendas do Mercado. Toque no nome do Pokémon para ver o IV. Mensagens somem depois de 7 dias.',
-      'A cada rodada de ovos de raide o Global avisa quais chegaram. Vá até a aba Raides para confirmar.',
+      'O Global avisa as raides de 4★ e 5★. Vá até a aba Raides, monte o time e confirme.',
     ]],
   ],
   arena: () => [
@@ -6949,11 +6903,11 @@ const DICAS = {
   ],
   raide: () => [
     ['Como é', [
-      'A aba Raides fica laranja quando há ovo novo para confirmar ou uma luta sua para assistir.',
-      'A cada 10 minutos nasce um ovo, de nível sorteado (1 a 5; os de nível alto são mais raros). A luta é 20 minutos depois, então sempre tem ovo esperando e as lutas começam em horários diferentes.',
-      'O chat e a faixa de cima só avisam os ovos de 4★ e 5★ (o 5★ é o dos lendários). Os outros você vê aqui na aba.',
-      `Confirme antes da luta (até ${RAIDE_VAGAS} pessoas por ovo). Luta o time que aparece no card ao confirmar.`,
-      '"Editar time" monta um time só para raides, sem mexer no da caçada.',
+      'A aba Raides fica laranja quando há raide nova para confirmar ou uma luta sua para assistir.',
+      'A cada 10 minutos aparece uma raide, de nível sorteado (1 a 5; as de nível alto são mais raras), já mostrando o chefe. A luta é 20 minutos depois, então sempre tem raide esperando e as lutas começam em horários diferentes.',
+      'O chat e a faixa de cima só avisam as raides de 4★ e 5★ (a 5★ é a dos lendários). As outras você vê aqui na aba.',
+      `Confirme antes da luta (até ${RAIDE_VAGAS} pessoas por raide). Luta o time que aparece no card ao confirmar.`,
+      '"Editar time" monta o seu time contra aquele chefe, sem mexer no da caçada. Cada chefe guarda o seu: quando ele voltar, o time já está lá.',
       'A luta é automática e acontece mesmo com o jogo fechado. Dá para assistir na hora ou depois.',
       'Cada um tem o seu time, e a vida do chefe é uma só. Ele só bate em área, forte e de tempos em tempos.',
       'Quem ficar sem Pokémon ainda captura se o grupo derrubar o chefe.',
@@ -6996,6 +6950,13 @@ function painelDeDicas(chave) {
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
 // A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '02.12.26.12',
+    itens: [
+      '👀 <b>Chefe à mostra:</b> acabou o ovo. Cada raide já mostra o Pokémon que vem, com o nível e o tipo.',
+      '⚔ <b>Um time para cada chefe:</b> toque em "Editar time" no card e monte o seu. Ele fica guardado para a próxima vez que aquele chefe aparecer.',
+    ],
+  },
   {
     versao: '02.12.26.11',
     itens: [
