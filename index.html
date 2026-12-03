@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261203080150">
+<meta name="versao" content="20261203081205">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -993,6 +993,7 @@ function estadoNovo() {
     timeDaRaide: [], // o antigo time único de raide: vale para o chefe que ainda não tem o seu
     timesDeRaide: {}, // um time por chefe de raide: espécie -> uids
     inscricoes: {}, // raides automáticas em que você confirmou: id -> hora da luta (para receber o resultado depois)
+    faxinaDeRaides: [], // ids que saíram do histórico: a sua confirmação sai do banco quando o prazo passa
     caixa: [], // { uid, id, nivel, xp, a, d, s, shiny }
     proximo: 1,
     ativo: null, // uid
@@ -6354,6 +6355,7 @@ function quadroDaRaide() {
 // (as regras do banco só deixam essa conta criar em /raides).
 const RAIDE_PRAZO = 7 * 24 * 3600 * 1000; // até aqui fica no banco: quem estava fora ainda recebe o resultado
 const RAIDE_NA_TELA = 48 * 3600 * 1000; // os cards somem antes, para não empilhar
+const RAIDE_HISTORICO = 10; // raides acabadas que ficam na tela e no save
 const RAIDE_ESPERAS = [[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']];
 const DOCES_DA_RAIDE = 10; // de quem captura o Pokémon da raide: doces dele, só aqui e só se capturar
 
@@ -6405,7 +6407,8 @@ function desfechoDe(raide) {
     return { total, usadas: feito.usadas, pegou: feito.pegou, recebido: true, premio: feito.auto ? premio : { shiny: raide.shiny } };
   }
   const bola = bolaQueCaptura(raide, aparelho.id, total, feito?.usadas, premio.shiny);
-  return { total, usadas: bola || total, pegou: !!bola, recebido: false, premio };
+  // a que saiu do histórico já foi resolvida: rever a batalha dela não entrega o prêmio outra vez
+  return { total, usadas: bola || total, pegou: !!bola, recebido: estado.faxinaDeRaides.includes(raide.id), premio };
 }
 
 const nomeDoPremio = (raide, d) => `${ESPECIES[raide.chefe].nome}${d.premio.shiny ? ' shiny' : ''}`;
@@ -6611,6 +6614,9 @@ async function lerRaidesDoBanco() {
   try {
     await Promise.all([lerManuais(inicio), lerHoras(inicio)]);
     erroDasRaides = '';
+    juntarRaides();
+    apararHistorico();
+    limparRaidesVelhas().catch(() => {});
   } catch (erro) {
     erroDasRaides = erro.message === 'recusado'
       ? 'O banco recusou as raides. Confira se as regras novas foram publicadas no Firebase.'
@@ -6645,8 +6651,10 @@ async function lerHoras(inicio) {
   const quais = new Set(rodadasQueImportam().map((n) => `r${n}`));
   for (const id of Object.keys(estado.inscricoes)) {
     const auto = autoDoId(id);
-    if (!auto || passouDoPrazo(auto.comeca)) delete estado.inscricoes[id];
-    else quais.add(chaveDoId(id));
+    if (!auto || passouDoPrazo(auto.comeca)) {
+      delete estado.inscricoes[id];
+      if (auto) estado.faxinaDeRaides.push(id);
+    } else quais.add(chaveDoId(id));
   }
   // depois que a turma fecha, o que o banco tem daquela raide não muda mais: não precisa ler de novo
   const faltam = [...quais].filter((chave) => (horasLidas.get(chave)?.lidaEm ?? 0) < autosDaChave(chave)[0].comeca + FOLGA_DA_TURMA);
@@ -6668,6 +6676,44 @@ function juntarRaides() {
     }
   }
   raides = [...manuais, ...autos].sort((a, b) => b.comeca - a.comeca);
+}
+
+// no save ficam só as últimas raides em que você entrou: cada uma a mais é uma leitura do banco toda vez que o jogo
+// abre. Só sai a que já está resolvida (o prêmio entrou, ou não havia o que receber) e que não volta a ser lida
+function apararHistorico() {
+  const recentes = new Set(rodadasQueImportam().map((n) => `r${n}`));
+  const sobram = Object.keys(estado.inscricoes).sort((a, b) => estado.inscricoes[b] - estado.inscricoes[a]).slice(RAIDE_HISTORICO);
+  let saiu = false;
+  for (const id of sobram) {
+    const chave = chaveDoId(id);
+    if (!chave?.startsWith('r') || recentes.has(chave)) continue; // as antigas, por hora, só saem pelo prazo
+    const raide = raides.find((r) => r.id === id);
+    if (!estado.raides[id] && !(raide && faseDaRaide(raide) === 'acabou' && !desfechoDe(raide))) continue;
+    delete estado.inscricoes[id];
+    delete estado.raides[id];
+    horasLidas.delete(chave); // sai da lista junto: sem o registro, o prêmio seria entregue de novo
+    estado.faxinaDeRaides.push(id);
+    saiu = true;
+  }
+  if (!saiu) return;
+  juntarRaides();
+  sujo = true;
+}
+
+// a sua confirmação nas raides antigas é apagada do banco quando o prazo passa (antes disso as regras não deixam,
+// e os outros ainda precisam dela para calcular o resultado). Poucas de cada vez
+async function limparRaidesVelhas() {
+  const prontas = estado.faxinaDeRaides
+    .filter((id) => (autoDoId(id)?.comeca ?? 0) < Date.now() - RAIDE_PRAZO - HORA_MS).slice(0, 3);
+  for (const id of prontas) {
+    const auto = autoDoId(id);
+    if (auto) {
+      const resposta = await fetch(await comToken(urlDoJogador(auto)), { method: 'DELETE' });
+      if (!resposta.ok && resposta.status !== 401) return; // falhou: tenta de novo depois
+    }
+    estado.faxinaDeRaides = estado.faxinaDeRaides.filter((x) => x !== id);
+    sujo = true;
+  }
 }
 
 // ainda dá tempo de entrar (a hora pode ter passado antes de a leitura que fecha a turma chegar)
@@ -6946,7 +6992,9 @@ function desenharCartoesDaRaide() {
   // das automáticas, o que já acabou só aparece se você entrou: senão seria uma pilha de raides dos outros
   const ordem = raides.filter((r) => r.comeca > Date.now() - RAIDE_NA_TELA && (!r.auto || faseDaRaide(r) !== 'acabou' || confirmei(r)))
     .sort((a, b) => peso[faseDaRaide(a)] - peso[faseDaRaide(b)] || b.comeca - a.comeca);
-  const cartoes = ordem.map((r) => por[faseDaRaide(r)](r));
+  let acabadas = 0;
+  const cartoes = ordem.filter((r) => faseDaRaide(r) !== 'acabou' || ++acabadas <= RAIDE_HISTORICO)
+    .map((r) => por[faseDaRaide(r)](r));
   if (!esperando().some((r) => r.auto)) {
     const hora = new Date((rodadaAtual() + 1) * RODADA_MS).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     cartoes.unshift(el('p', null, `🔥 Próxima raide às ${hora}.`));
@@ -7167,8 +7215,14 @@ function painelDeDicas(chave) {
 </script>
 <script>
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
-// A cada publicação entra uma nova aqui, no topo (da mais nova para a mais antiga). O nome é a data (dia.mês.ano) e um número.
+// A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '03.12.26.5',
+    itens: [
+      '🧹 <b>Jogo mais leve:</b> a aba Raides mostra as 10 últimas raides, e este canal guarda as 3 últimas atualizações.',
+    ],
+  },
   {
     versao: '03.12.26.4',
     itens: [
@@ -7183,113 +7237,6 @@ const ATUALIZACOES = [
       '⚔ <b>Ginásios de Johto:</b> Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce e Clair, cada um com a sua insígnia.',
       '💪 <b>Faixa Muscular:</b> com as 8 insígnias de Johto, +10% de dano nas hunts, para sempre. Não vale em raide, arena nem ginásio.',
       '🏅 <b>Perfil mais limpo:</b> no lugar das insígnias, aparece a medalha de Mestre de Kanto ou de Johto para quem completou as 8. As insígnias continuam na aba Missões.',
-    ],
-  },
-  {
-    versao: '03.12.26.2',
-    itens: [
-      '🌙 <b>Modo escuro:</b> na engrenagem, para jogar à noite. Se o seu aparelho já estiver no tema escuro, o jogo abre assim; dá para trocar quando quiser.',
-    ],
-  },
-  {
-    versao: '03.12.26.1',
-    itens: [
-      '🔎 <b>Shiny do tamanho certo:</b> na hora de montar o time da raide (e no card e na luta), o shiny aparecia menor que os outros. Corrigido.',
-      '✨ <b>Caixa cheia:</b> o shiny agora é capturado mesmo sem espaço.',
-      '🛠 Os tipos do filtro da aba Pokémon agora aparecem em português, e desistir de um ginásio depois que a luta acabou não conta mais como derrota.',
-    ],
-  },
-  {
-    versao: '02.12.26.13',
-    itens: [
-      '🧬 <b>Evento novo, Melhoria de IV:</b> enquanto estiver ligado, os Pokémon da caçada aparecem com um IV mínimo, mostrado na faixa do evento. Para aproveitar, deixe a captura do Bot em "todos que caírem". Não vale para raides nem para o tempo fora.',
-    ],
-  },
-  {
-    versao: '02.12.26.12',
-    itens: [
-      '👀 <b>Chefe à mostra:</b> acabou o ovo. Cada raide já mostra o Pokémon que vem, com o nível e o tipo.',
-      '⚔ <b>Um time para cada chefe:</b> toque em "Editar time" no card e monte o seu. Ele fica guardado para a próxima vez que aquele chefe aparecer.',
-    ],
-  },
-  {
-    versao: '02.12.26.11',
-    itens: [
-      '👥 <b>Quem vai na raide:</b> depois de entrar, o card continua mostrando o nome de quem vai com você. Durante a luta também.',
-    ],
-  },
-  {
-    versao: '02.12.26.10',
-    itens: [
-      '🔥 <b>Raides o dia todo:</b> agora nasce um ovo novo a cada 10 minutos (eram 2 por hora), e a luta é 20 minutos depois. Sempre tem ovo esperando, e as lutas nunca começam juntas. Os níveis mais altos já saem: o 5★, com os lendários, uns 11 por dia. O chat e a faixa avisam só os ovos de 4★ e 5★.',
-      '🎯 <b>Raides:</b> o Pokémon capturado vem com IV a partir de 67% (era 80%) e o shiny ficou mais raro: 1 em 50 nos níveis 1 a 3 e 1 em 100 nos níveis 4 e 5.',
-      '✨ <b>Shiny:</b> agora vem com IV a partir de 82% (era 91%) e ficou mais raro na caçada: 1 em 12.500 (era 1 em 10.240).',
-      'Quem não recarregou o jogo precisa abrir de novo para ver os mesmos ovos que os outros.',
-    ],
-  },
-  {
-    versao: '02.12.26.9',
-    itens: [
-      '🗺 <b>Áreas reorganizadas:</b> sem as evoluções, os Pokémon foram redistribuídos para que todas as áreas, inclusive as de nível alto (Victory Road, Caverna de Cerulean, Monte Prata...), tenham de 4 a 9 Pokémon. Cada Pokémon continua em uma área só, e alguns mudaram de lugar.',
-    ],
-  },
-  {
-    versao: '02.12.26.8',
-    itens: [
-      '🧬 <b>Evoluções fora da caçada:</b> Pokémon que são evolução de outro (como Raticate e Machoke) não aparecem mais nas hunts. Para ter um, cace o anterior e evolua com doces; para o shiny, cace o shiny do anterior e evolua.',
-    ],
-  },
-  {
-    versao: '02.12.26.7',
-    itens: [
-      '⚡ <b>Exp/h na Hunt:</b> embaixo do mapa, na aba Hunt, agora aparece quanto de XP por hora a sua caçada está rendendo (média dos últimos 10 minutos).',
-    ],
-  },
-  {
-    versao: '02.12.26.6',
-    itens: [
-      '💬 <b>Chat mais rápido:</b> a sua mensagem aparece na hora, assim que você envia, sem esperar a internet confirmar.',
-    ],
-  },
-  {
-    versao: '02.12.26.5',
-    itens: [
-      '🍬 <b>Raides:</b> quem capturar o Pokémon da raide ganha também 10 doces dele. Se não capturar, não ganha.',
-    ],
-  },
-  {
-    versao: '02.12.26.4',
-    itens: [
-      '🛒 <b>Mercado mais limpo:</b> agora é só o mercado, com o botão Anunciar. As trocas saíram por enquanto e devem voltar de outro jeito.',
-      '↩ <b>Trocas que estavam abertas</b> foram desfeitas, e cada Pokémon volta para o dono.',
-      '⚙ <b>Bot na engrenagem:</b> as opções abrem por cima do jogo, no próprio menu. O Anunciar ganhou um X para fechar.',
-    ],
-  },
-  {
-    versao: '02.12.26.3',
-    itens: [
-      '⚙ <b>Menu de engrenagem:</b> fica no topo, ao lado do dinheiro. O Bot foi para lá, e a barra de baixo ficou com 10 botões.',
-      '🥚 <b>Raides com botão próprio:</b> não ficam mais escondidas dentro do Chat. O botão fica laranja quando há ovo novo para confirmar.',
-      '📢 <b>Aviso de ovo no chat:</b> a cada rodada o Global avisa quais ovos de raide chegaram e a que horas é a luta.',
-      '🛒 <b>Anunciar no mercado:</b> botão novo no Mercado. Você escolhe Pokémon ou doces, o que vender e digita o preço que quiser cobrar. O botão Anunciar saiu do card do Pokémon.',
-    ],
-  },
-  {
-    versao: '02.12.26.2',
-    itens: [
-      '🏅 <b>Insígnias de verdade:</b> agora são os desenhos das insígnias de Kanto (Boulder, Cascade, Thunder, Rainbow, Soul, Marsh, Volcano e Earth), no perfil e nas missões.',
-      '⚔ <b>Líderes com identidade:</b> cada líder aparece com o visual dele (o mesmo dos jogos de Kanto) na missão e na arena da luta, com a insígnia na plaquinha.',
-    ],
-  },
-  {
-    versao: '02.12.26.1',
-    itens: [
-      '📋 <b>Missões:</b> a Pokédex de Kanto (sem os lendários) foi dividida em 8 partes. Completou uma, resgate XP da conta e dinheiro, e a próxima missão aparece.',
-      '⚔ <b>Ginásios:</b> com a parte resgatada, desafie o líder. A luta é de 1 contra 1: você escolhe quem entra e pode trocar no meio (o inimigo bate uma vez).',
-      '🏅 <b>Insígnias:</b> cada vitória dá uma, e ela aparece no seu perfil e no dos outros. Com as 8 de Kanto você ganha o Amuleto de Doces: +3% de chance de doce.',
-      '🍬 <b>Doces:</b> agora vêm ao derrubar o Pokémon (5% de chance), e não mais ao capturar.',
-      '💎 <b>IV:</b> na caçada, IV alto ficou bem mais raro: 70% ou mais em 1 a cada 4.000 selvagens, 80% ou mais em 1 a cada 8.000 e 90% ou mais em 1 a cada 12.000. As raides continuam dando 80% ou mais.',
-      '📰 <b>Atualizações:</b> este canal novo no chat, com o resumo de cada atualização.',
     ],
   },
 ];
