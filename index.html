@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261203084159">
+<meta name="versao" content="20261203114324">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -118,6 +118,8 @@ select { width: 100%; padding: 4px; }
 .carta { display: flex; flex-direction: column; align-items: center; padding: 3px; font-size: 13px; line-height: 1.25; }
 .carta img { width: 64px; height: 64px; image-rendering: pixelated; }
 .carta.ativo { background: #c8f0b0; }
+.carta.na-arena { position: relative; }
+.carta.na-arena::before { content: '⚔'; position: absolute; top: 2px; left: 3px; font-size: 13px; line-height: 1; }
 .carta.favorito { position: relative; }
 .carta.favorito::after { content: '⭐'; position: absolute; top: 2px; right: 3px; font-size: 13px; line-height: 1; }
 .carta.oculto img { filter: brightness(0); opacity: .35; }
@@ -1183,6 +1185,7 @@ function estadoNovo() {
     hunt: [16], // espécies que aparecem no mapa
     capturar: 'tudo', // tudo, novos ou nada (shiny é sempre capturado)
     time: [], // até 6 uids
+    timeArena: [], // o time próprio da arena (uids); vazio = luta o da caçada
     trocaAuto: true,
     doces: {}, // por família
     vendaAbaixo: 0, // vende na hora da captura quem tiver IV menor que isto (0 = desligado)
@@ -1301,6 +1304,16 @@ function ganharXpDaConta(quanto, semTaxa = false) {
 
 const TIME_MAX = 6;
 const noTime = (uid) => estado.time.includes(uid);
+
+// a arena tem o time dela, que não muda quando você mexe no da caçada; sem um montado, vale o da caçada
+const timeProprioDaArena = () => (estado.timeArena ?? []).filter((uid) => doUid(uid)).slice(0, TIME_MAX);
+const noTimeDaArena = (uid) => timeProprioDaArena().includes(uid);
+function idsDaArena() {
+  const proprio = timeProprioDaArena();
+  return proprio.length ? proprio : [...estado.time];
+}
+// quem está em algum dos dois times não sai da caixa
+const escalado = (uid) => noTime(uid) || noTimeDaArena(uid);
 
 // garante um time válido: só quem existe, até 6, e o ativo sempre dentro
 function arrumarTime() {
@@ -1459,7 +1472,7 @@ function preco(p) {
     * Math.sqrt(255 / ESPECIES[p.id].taxa) * (p.shiny ? 10 : 1)));
 }
 
-const podeVender = (p) => !noTime(p.uid) && p.uid !== estado.ativo && !p.favorito;
+const podeVender = (p) => !escalado(p.uid) && p.uid !== estado.ativo && !p.favorito;
 
 // o favorito fica travado: não entra em venda nenhuma nem vai para o mercado
 function favoritar(uid) {
@@ -1498,7 +1511,7 @@ function vender(uids) {
 function repetidos(manter = 1) {
   const quantos = {};
   return [...estado.caixa]
-    .sort((a, b) => noTime(b.uid) - noTime(a.uid) || ivPct(b) - ivPct(a) || b.nivel - a.nivel)
+    .sort((a, b) => escalado(b.uid) - escalado(a.uid) || ivPct(b) - ivPct(a) || b.nivel - a.nivel)
     .filter((p) => {
       quantos[p.id] = (quantos[p.id] ?? 0) + 1;
       return quantos[p.id] > manter && podeVender(p) && !p.shiny && ivPct(p) < 100;
@@ -3099,7 +3112,7 @@ const perguntar = (html, aoConfirmar) => janela(html, [['Sim', aoConfirmar], ['N
 // toda venda passa por aqui; se houver Pokémon bom no meio, avisa antes
 function venderComAviso(lista, depois) {
   const vendiveis = lista.filter(podeVender);
-  if (!vendiveis.length) return janela('<p>Nada para vender. Quem está no time ou é favorito não pode ser vendido.</p>', [['Ok']]);
+  if (!vendiveis.length) return janela('<p>Nada para vender. Quem está no time, no time da arena ou é favorito não pode ser vendido.</p>', [['Ok']]);
   const valor = vendiveis.reduce((soma, p) => soma + preco(p), 0);
   const bons = vendiveis.filter(ehBom).sort((a, b) => ivPct(b) - ivPct(a));
   let texto = `<p>Vender <b>${vendiveis.length}</b> Pokémon por <b>${dinheiro(valor)}</b>?</p>`;
@@ -3332,11 +3345,12 @@ function abaCaixa(aba) {
     const especie = trocandoLugar === null ? '' : `${ESPECIES[p.id].nome}<br>`;
     const c = carta(p.id, `${especie}${p.shiny ? '✨' : ''}Nv ${p.nivel}<br>IV ${ivPct(p)}%<br>${estrelinhas(p)}`, {
       shiny: p.shiny,
-      classe: `${marcados.has(p.uid) ? 'marcado' : ''} ${p.favorito ? 'favorito' : ''}`,
+      classe: `${marcados.has(p.uid) ? 'marcado' : ''} ${p.favorito ? 'favorito' : ''} ${noTimeDaArena(p.uid) ? 'na-arena' : ''}`,
       aoClicar: () => {
         if (trocandoLugar !== null) return colocarNoLugar(p.uid);
         if (!selecionando) return abrirFicha(p.uid);
         if (p.favorito) return comemorar('⭐ Favorito não entra na venda');
+        if (noTimeDaArena(p.uid)) return comemorar('⚔ Quem está no time da arena não entra na venda');
         if (!marcados.delete(p.uid)) marcados.add(p.uid);
         mudou();
       },
@@ -3399,7 +3413,7 @@ function acoesDoLugar(uid) {
 // o jogo continua com a ficha aberta: se algo do que ela mostra mudar, ela é refeita
 let fichaViva = null; // { uid, marca, no }
 const marcaDaFicha = (p) => [p.id, p.nivel, docesDe(p.id), estado.ativo === p.uid, !!desmaiado(p.uid), !!p.favorito,
-  estado.time.indexOf(p.uid), estado.time.length].join();
+  estado.time.indexOf(p.uid), estado.time.length, noTimeDaArena(p.uid)].join();
 
 function atualizarFicha() {
   // a mesma janela serve para perfil e troca: só mexe se ainda for esta ficha na tela
@@ -3503,6 +3517,7 @@ function abrirFicha(uid) {
   ficha.append(evolucoes, acoes);
   if (p.favorito) ficha.append(el('p', null, '⭐ Favorito: não pode ser vendido nem anunciado.'));
   else if (noTime(uid)) ficha.append(el('p', null, 'Quem está no time não pode ser vendido nem anunciado.'));
+  else if (noTimeDaArena(uid)) ficha.append(el('p', null, '⚔ Está no time da arena: não pode ser vendido nem anunciado.'));
   $('#ficha').classList.remove('hidden');
   fichaViva = { uid, marca: marcaDaFicha(p), no: ficha.querySelector('h3') };
 }
@@ -4715,7 +4730,7 @@ function passoDaLuta(luta, dt) {
 // ---------- o banco ----------
 
 const urlDaArena = (id = '') => `${BANCO}/salas/${SALA_GERAL}/arena${id ? `/${id}` : ''}.json`;
-const timeDaArena = () => estado.time.map(doUid).filter(Boolean)
+const timeDaArena = () => idsDaArena().map(doUid).filter(Boolean)
   .map(({ id, nivel, a, d, s, shiny }) => ({ id, nivel, a, d, s, shiny: !!shiny }));
 
 // não confia no que vem da rede (e as mesmas regras de IV valem para os outros)
@@ -4787,7 +4802,7 @@ function entrarNaLuta(rival) {
   const perda = Math.min(PERDA_NA_DERROTA, meus);
   liga.pontos -= perda;
   liga.derrotas++;
-  const partida = { luta: criarLuta(timeDaArena(), rival.time), uids: [...estado.time], rival, meus, perda, antes: performance.now(), encerrada: false };
+  const partida = { luta: criarLuta(timeDaArena(), rival.time), uids: idsDaArena(), rival, meus, perda, antes: performance.now(), encerrada: false };
   guardarNaConta();
   return partida;
 }
@@ -5027,7 +5042,7 @@ function retratoDoJogador(jogador, conta) {
     grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel}<br>IV ${ivPct(p)}%</span>`));
   }
   const medalhas = conta ? medalhasDoPerfil(Number.isInteger(conta.insignias) ? conta.insignias & 65535 : 0) : [];
-  return [resumo, ...medalhas, el('h4', null, `Time · força ${numero(forcaDoTime(jogador.time))}`), grade];
+  return [resumo, ...medalhas, el('h4', null, `Time da arena · força ${numero(forcaDoTime(jogador.time))}`), grade];
 }
 
 // desenhado aqui (e não um emoji) para ser igual em qualquer aparelho
@@ -5084,6 +5099,30 @@ async function abrirPerfil(id, nome) {
   if (TROCAS_ATIVAS) corpo.append(botao('🔁 Propor troca', () => novaTrocaCom(jogador), 'comprar lutar'));
 }
 
+// ---------- o time da arena ----------
+
+function guardarTimeDaArena(uids) {
+  estado.timeArena = [...uids];
+  salvar();
+  fecharFicha();
+  mudou();
+  publicarNaArena().catch(() => {}); // os outros já enfrentam o time novo
+}
+
+function editarTimeDaArena() {
+  const escolhidos = idsDaArena();
+  const { conta, busca, grade, limpar } = seletorDeTime(escolhidos, 'lutam na ordem em que você tocar. O time da caçada não muda.');
+  const linha = el('div', 'linha');
+  linha.append(botao('Salvar', () => {
+    if (!escolhidos.length) return janela('<p>Escolha pelo menos um Pokémon.</p>', [['Ok']]);
+    guardarTimeDaArena(escolhidos);
+  }, 'comprar'));
+  if (timeProprioDaArena().length) linha.append(botao('Usar o da caçada', () => guardarTimeDaArena([])));
+  linha.append(limpar, botao('Cancelar', fecharFicha));
+  $('#ficha .caixa').replaceChildren(el('h3', null, 'Time da arena'), conta, busca, grade, linha);
+  $('#ficha').classList.remove('hidden');
+}
+
 // ---------- aba ----------
 
 function atualizarBotaoDaArena() {
@@ -5114,14 +5153,18 @@ function abaArena(aba) {
   const erro = el('p', 'alerta');
   erro.textContent = erroDaArena;
 
-  const time = estado.time.map(doUid).filter(Boolean);
+  const time = idsDaArena().map(doUid).filter(Boolean);
   const grade = el('div', 'grade-time');
   for (const p of time) {
     grade.append(carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel} · IV ${ivPct(p)}%`,
       { shiny: p.shiny, aoClicar: () => abrirFicha(p.uid) }));
   }
+  const aviso = el('p', null, timeProprioDaArena().length
+    ? 'Este time é só da arena: mexer no da caçada não muda ele.'
+    : 'Por enquanto é uma cópia do time da caçada. Monte um só da arena para ele não mudar.');
+  const montar = botao('✏️ Montar time da arena', editarTimeDaArena, 'lutar');
 
-  aba.append(cartao, lutar, erro, el('h4', null, `Seu time · força ${numero(forcaDoTime(time))}`), grade);
+  aba.append(cartao, lutar, erro, el('h4', null, `Time da arena · força ${numero(forcaDoTime(time))}`), grade, aviso, montar);
   atualizarBotaoDaArena();
 }
 </script>
@@ -6720,13 +6763,8 @@ function figuraDoIcone(p) {
   return recorte;
 }
 
-function editarTimeDaRaide(raide) {
-  const { chefe } = raide;
-  const escolhidos = idsDoTimeDaRaide(chefe);
-
-  const topo = el('div', 'chefe-do-time');
-  topo.append(figuraDoChefe(raide), resumoDoChefe(raide));
-
+// a lista da caixa para montar um time (raide e arena): mexe em `escolhidos` a cada toque
+function seletorDeTime(escolhidos, explicacao) {
   const conta = el('p');
   const busca = el('input');
   busca.type = 'search';
@@ -6736,7 +6774,7 @@ function editarTimeDaRaide(raide) {
 
   // só troca as marcas: recriar a lista a cada toque faria a rolagem pular
   const marcar = () => {
-    conta.textContent = `${escolhidos.length}/${TIME_MAX} · lutam na ordem em que você tocar. O time da caçada não muda.`;
+    conta.textContent = `${escolhidos.length}/${TIME_MAX} · ${explicacao}`;
     for (const [uid, { no, nivel }] of botoes) {
       const lugar = escolhidos.indexOf(uid);
       no.classList.toggle('on', lugar >= 0);
@@ -6763,6 +6801,19 @@ function editarTimeDaRaide(raide) {
     for (const { no, nome } of botoes.values()) no.classList.toggle('hidden', !nome.includes(texto));
   };
 
+  marcar();
+  const limpar = botao('Limpar', () => { escolhidos.length = 0; marcar(); });
+  return { conta, busca, grade, limpar };
+}
+
+function editarTimeDaRaide(raide) {
+  const { chefe } = raide;
+  const escolhidos = idsDoTimeDaRaide(chefe);
+
+  const topo = el('div', 'chefe-do-time');
+  topo.append(figuraDoChefe(raide), resumoDoChefe(raide));
+  const { conta, busca, grade, limpar } = seletorDeTime(escolhidos, 'lutam na ordem em que você tocar. O time da caçada não muda.');
+
   const linha = el('div', 'linha');
   linha.append(botao('Salvar', async () => {
     if (!escolhidos.length) return janela('<p>Escolha pelo menos um Pokémon.</p>', [['Ok']]);
@@ -6772,9 +6823,8 @@ function editarTimeDaRaide(raide) {
     // quem já confirmou numa raide deste chefe passa a lutar com o time novo
     for (const r of raides.filter((x) => x.chefe === chefe && faseDaRaide(x) === 'espera' && confirmei(x))) await confirmarNaRaide(r);
     atualizarRaides(true);
-  }, 'comprar'), botao('Limpar', () => { escolhidos.length = 0; marcar(); }), botao('Cancelar', fecharFicha));
+  }, 'comprar'), limpar, botao('Cancelar', fecharFicha));
 
-  marcar();
   $('#ficha .caixa').replaceChildren(el('h3', null, `Time contra ${ESPECIES[chefe].nome} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`),
     topo, conta, busca, grade, linha);
   $('#ficha').classList.remove('hidden');
@@ -7358,6 +7408,8 @@ const DICAS = {
   arena: () => [
     ['Batalha', [
       'Seu time contra o de outro jogador, sorteado. A luta é automática.',
+      'Em Montar time da arena você escolhe um time só dela, que não muda quando você troca o da caçada. Sem ele, luta o time da caçada.',
+      'Quem está no time da arena não pode ser vendido nem anunciado.',
       'Nível e IV pesam mais que a espécie. Vantagem de tipo vale menos que na caçada.',
       `Uma batalha a cada ${ESPERA_DA_ARENA / 1000} segundos. Se o tempo da luta acabar, ganha quem sobrou com mais vida.`,
     ]],
@@ -7365,7 +7417,7 @@ const DICAS = {
       'Vitória: de 10 a 35 pontos (mais contra quem está acima de você).',
       `Derrota: menos ${PERDA_NA_DERROTA} pontos. Fechar o jogo no meio também conta como derrota.`,
       'Você só ganha ou perde nas batalhas que você começa (ou que a arena automática do Bot, na engrenagem, começa por você).',
-      `O time todo ganha XP: ${emPct(XP_DA_ARENA.vitoria * TAXA_DE_XP)} da barra do nível na vitória e ${emPct(XP_DA_ARENA.derrota * TAXA_DE_XP)} na derrota.`,
+      `O time que lutou ganha XP: ${emPct(XP_DA_ARENA.vitoria * TAXA_DE_XP)} da barra do nível na vitória e ${emPct(XP_DA_ARENA.derrota * TAXA_DE_XP)} na derrota.`,
       `A vitória também dá XP de treinador: ${String(Math.round(XP_DA_ARENA.treinador * TAXA_DE_XP * 1000) / 10).replace('.', ',')}% da barra da conta.`,
       `Na arena automática, todo esse XP vale ${emPct(XP_NA_AUTOMATICA)}.`,
     ]],
@@ -7425,6 +7477,12 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '03.12.26.7',
+    itens: [
+      '⚔ <b>Time da arena:</b> na aba Arena, monte um time só dela. Pode trocar o time da caçada para upar sem enfraquecer a arena. O XP das batalhas vai para o time que lutou.',
+    ],
+  },
+  {
     versao: '03.12.26.6',
     itens: [
       '🌋 <b>Chegou Hoenn:</b> os 135 Pokémon da 3ª geração, com 12 áreas novas nos mesmos níveis de Kanto e Johto. Escolha Hoenn na Hunt e na Dex. Na caçada só aparecem as formas iniciais: junte doces para evoluir.',
@@ -7436,13 +7494,6 @@ const ATUALIZACOES = [
     versao: '03.12.26.5',
     itens: [
       '🧹 <b>Jogo mais leve:</b> a aba Raides mostra as 10 últimas raides, e este canal guarda as 3 últimas atualizações.',
-    ],
-  },
-  {
-    versao: '03.12.26.4',
-    itens: [
-      '🎵 <b>Música:</b> um tema calmo, de passeio, enquanto você joga e outro, agitado, nas raides, na arena e nos ginásios.',
-      '🔊 <b>Efeitos:</b> cada golpe soa conforme o tipo, e as bolas fazem barulho no arremesso. Música e efeitos se desligam separado, na engrenagem.',
     ],
   },
 ];
