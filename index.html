@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261203114324">
+<meta name="versao" content="20261205015503">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -118,6 +118,12 @@ select { width: 100%; padding: 4px; }
 .carta { display: flex; flex-direction: column; align-items: center; padding: 3px; font-size: 13px; line-height: 1.25; }
 .carta img { width: 64px; height: 64px; image-rendering: pixelated; }
 .carta.ativo { background: #c8f0b0; }
+.tabuleiro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 8px 0; }
+.tabuleiro b { font-size: 12px; text-align: center; }
+.tabuleiro button.casa { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 62px; padding: 2px; font-size: 12px; border-style: dashed; }
+.tabuleiro button.casa:not(:empty) { border-style: solid; }
+.tabuleiro button.on { box-shadow: 0 0 0 3px #f0a020; }
+#ficha .tabuleiro :is(img, canvas) { width: 48px; height: 38px; object-fit: contain; }
 .carta.na-arena { position: relative; }
 .carta.na-arena::before { content: '⚔'; position: absolute; top: 2px; left: 3px; font-size: 13px; line-height: 1; }
 .carta.favorito { position: relative; }
@@ -263,6 +269,8 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 .chip-tipo { padding: 0 6px; background: #fff; border: 2px solid #404850; border-left: 9px solid; border-radius: 4px; line-height: 1.35; text-transform: capitalize; }
 .chefe-do-time { display: flex; gap: 10px; align-items: center; text-align: left; }
 .chefe-do-time > img { flex: none; width: 84px; height: 84px; object-fit: contain; image-rendering: pixelated; }
+.chefe-do-time > small { margin-left: auto; opacity: .7; white-space: nowrap; }
+.cartao-raide .info b small.info-chefe { opacity: .6; }
 .cartao-raide .info { line-height: 1.45; overflow-wrap: anywhere; }
 .cartao-raide .info b { display: block; }
 .cartao-raide .equipe, .cartao-raide .botoes, .cartao-raide details { grid-column: 1 / -1; }
@@ -830,7 +838,114 @@ Kyogre,water,3,670
 Groudon,ground,3,670
 Rayquaza,dragon/flying,45,680
 Jirachi,steel/psychic,3,600
-Deoxys,psychic,3,600`;
+Deoxys,psychic,3,600
+Turtwig,grass,45,318
+Grotle,grass,45,405
+Torterra,grass/ground,45,525
+Chimchar,fire,45,309
+Monferno,fire/fighting,45,405
+Infernape,fire/fighting,45,534
+Piplup,water,45,314
+Prinplup,water,45,405
+Empoleon,water/steel,45,530
+Starly,normal/flying,255,245
+Staravia,normal/flying,120,340
+Staraptor,normal/flying,45,485
+Bidoof,normal,255,250
+Bibarel,normal/water,127,410
+Kricketot,bug,255,194
+Kricketune,bug,45,384
+Shinx,electric,235,263
+Luxio,electric,120,363
+Luxray,electric,45,523
+Budew,grass/poison,255,280
+Roserade,grass/poison,75,515
+Cranidos,rock,45,350
+Rampardos,rock,45,495
+Shieldon,rock/steel,45,350
+Bastiodon,rock/steel,45,495
+Burmy,bug,120,224
+Wormadam,bug/grass,45,424
+Mothim,bug/flying,45,424
+Combee,bug/flying,120,244
+Vespiquen,bug/flying,45,474
+Pachirisu,electric,200,405
+Buizel,water,190,330
+Floatzel,water,75,495
+Cherubi,grass,190,275
+Cherrim,grass,75,450
+Shellos,water,190,325
+Gastrodon,water/ground,75,475
+Ambipom,normal,45,482
+Drifloon,ghost/flying,125,348
+Drifblim,ghost/flying,60,498
+Buneary,normal,190,350
+Lopunny,normal,60,480
+Mismagius,ghost,45,495
+Honchkrow,dark/flying,30,505
+Glameow,normal,190,310
+Purugly,normal,75,452
+Chingling,psychic,120,285
+Stunky,poison/dark,225,329
+Skuntank,poison/dark,60,479
+Bronzor,steel/psychic,255,300
+Bronzong,steel/psychic,90,500
+Bonsly,rock,255,290
+Mime Jr.,psychic,145,310
+Happiny,normal,130,220
+Chatot,normal/flying,30,411
+Spiritomb,ghost/dark,100,485
+Gible,dragon/ground,45,300
+Gabite,dragon/ground,45,410
+Garchomp,dragon/ground,45,600
+Munchlax,normal,50,390
+Riolu,fighting,75,285
+Lucario,fighting/steel,45,525
+Hippopotas,ground,140,330
+Hippowdon,ground,60,525
+Skorupi,poison/bug,120,330
+Drapion,poison/dark,45,500
+Croagunk,poison/fighting,140,300
+Toxicroak,poison/fighting,75,490
+Carnivine,grass,200,454
+Finneon,water,190,330
+Lumineon,water,75,460
+Mantyke,water/flying,25,345
+Snover,grass/ice,120,334
+Abomasnow,grass/ice,60,494
+Weavile,dark/ice,45,510
+Magnezone,electric/steel,30,535
+Lickilicky,normal,30,515
+Rhyperior,ground/rock,30,535
+Tangrowth,grass,30,535
+Electivire,electric,30,540
+Magmortar,fire,30,540
+Togekiss,normal/flying,30,545
+Yanmega,bug/flying,30,515
+Leafeon,grass,45,525
+Glaceon,ice,45,525
+Gliscor,ground/flying,30,510
+Mamoswine,ice/ground,50,530
+Porygon-Z,normal,30,535
+Gallade,psychic/fighting,45,518
+Probopass,rock/steel,60,525
+Dusknoir,ghost,45,525
+Froslass,ice/ghost,75,480
+Rotom,electric/ghost,45,440
+Uxie,psychic,3,580
+Mesprit,psychic,3,580
+Azelf,psychic,3,580
+Dialga,steel/dragon,3,680
+Palkia,water/dragon,3,680
+Heatran,fire/steel,3,600
+Regigigas,normal,3,670
+Giratina,ghost/dragon,3,680
+Cresselia,psychic,3,580
+Phione,water,30,480
+Manaphy,water,3,600
+Darkrai,dark,3,600
+Shaymin,grass,45,600
+Arceus,normal,3,720`;
 
 const ESPECIES = [null, ...LINHAS.trim().split('\n').map((linha, i) => {
   const [nome, tipos, taxa, base] = linha.split(',');
@@ -850,7 +965,7 @@ const EVOLUCOES = {
   81: [82, 30], 84: [85, 31], 86: [87, 34], 88: [89, 38], 90: [91, 34], 92: [93, 25],
   93: [94, 38], 96: [97, 26], 98: [99, 28], 100: [101, 30], 102: [103, 34],
   104: [105, 28], 109: [110, 35], 111: [112, 42], 116: [117, 32], 118: [119, 33],
-  120: [121, 34], 129: [130, 20], 133: [[134, 135, 136, 196, 197], 30], 138: [139, 40],
+  120: [121, 34], 129: [130, 20], 133: [[134, 135, 136, 196, 197, 470, 471], 30], 138: [139, 40],
   140: [141, 40], 147: [148, 30], 148: [149, 55],
   // 2ª geração (inclui os bebês e as evoluções novas dos de Kanto)
   42: [169, 40], 95: [208, 40], 113: [242, 40], 117: [230, 50], 123: [212, 40], 137: [233, 35],
@@ -864,13 +979,23 @@ const EVOLUCOES = {
   // 3ª geração
   252: [253, 16], 253: [254, 36], 255: [256, 16], 256: [257, 36], 258: [259, 16], 259: [260, 36],
   261: [262, 18], 263: [264, 20], 265: [[266, 268], 7], 266: [267, 10], 268: [269, 10], 270: [271, 14], 271: [272, 30],
-  273: [274, 14], 274: [275, 30], 276: [277, 22], 278: [279, 25], 280: [281, 20], 281: [282, 30], 283: [284, 22],
+  273: [274, 14], 274: [275, 30], 276: [277, 22], 278: [279, 25], 280: [281, 20], 281: [[282, 475], 30], 283: [284, 22],
   285: [286, 23], 287: [288, 18], 288: [289, 36], 290: [[291, 292], 20], 293: [294, 20], 294: [295, 40], 296: [297, 24],
   298: [183, 12], 300: [301, 30], 304: [305, 32], 305: [306, 42], 307: [308, 37], 309: [310, 26], 316: [317, 26],
   318: [319, 30], 320: [321, 40], 322: [323, 33], 325: [326, 32], 328: [329, 35], 329: [330, 45], 331: [332, 32],
   333: [334, 35], 339: [340, 30], 341: [342, 30], 343: [344, 36], 345: [346, 40], 347: [348, 40], 349: [350, 30],
-  353: [354, 37], 355: [356, 37], 360: [202, 15], 361: [362, 42], 363: [364, 32], 364: [365, 44], 366: [[367, 368], 30],
+  353: [354, 37], 355: [356, 37], 360: [202, 15], 361: [[362, 478], 42], 363: [364, 32], 364: [365, 44], 366: [[367, 368], 30],
   371: [372, 30], 372: [373, 50], 374: [375, 20], 375: [376, 45],
+  // 4ª geração (inclui os bebês e as evoluções novas das gerações anteriores)
+  82: [462, 40], 108: [463, 33], 112: [464, 42], 114: [465, 38], 125: [466, 40], 126: [467, 40], 176: [468, 40],
+  190: [424, 32], 193: [469, 33], 198: [430, 35], 200: [429, 35], 207: [472, 40], 215: [461, 40], 221: [473, 45],
+  233: [474, 45], 299: [476, 40], 315: [407, 35], 356: [477, 45],
+  387: [388, 18], 388: [389, 32], 390: [391, 14], 391: [392, 36], 393: [394, 16], 394: [395, 36], 396: [397, 14],
+  397: [398, 34], 399: [400, 15], 401: [402, 10], 403: [404, 15], 404: [405, 30], 406: [315, 15], 408: [409, 30],
+  410: [411, 30], 412: [[413, 414], 20], 415: [416, 21], 418: [419, 26], 420: [421, 25], 422: [423, 30], 425: [426, 28],
+  427: [428, 25], 431: [432, 38], 433: [358, 15], 434: [435, 34], 436: [437, 33], 438: [185, 15], 439: [122, 15],
+  440: [113, 15], 443: [444, 24], 444: [445, 48], 446: [143, 30], 447: [448, 25], 449: [450, 34], 451: [452, 40],
+  453: [454, 37], 456: [457, 31], 458: [226, 25], 459: [460, 40],
 };
 
 // as áreas liberam quando um Pokémon seu alcança, lutando, o primeiro nível da área
@@ -913,10 +1038,23 @@ const ROTAS = [
   { nome: 'Caverna Shoal', regiao: 'Hoenn', niveis: [70, 76], ids: [361, 363, 349, 339, 360] },
   { nome: 'Monte Pyre', regiao: 'Hoenn', niveis: [80, 88], ids: [353, 355, 358, 359, 337, 338] },
   { nome: 'Cataratas Meteoro', regiao: 'Hoenn', niveis: [90, 100], ids: [371, 374, 333, 280] },
+  // Sinnoh
+  { nome: 'Rota 201', regiao: 'Sinnoh', mansa: true, niveis: [1, 3], ids: [396, 399, 401, 403] },
+  { nome: 'Floresta de Eterna', regiao: 'Sinnoh', niveis: [6, 9], ids: [406, 415, 412, 420] },
+  { nome: 'Mina de Oreburgh', regiao: 'Sinnoh', niveis: [10, 14], ids: [408, 410, 436] },
+  { nome: 'Lago Verity', regiao: 'Sinnoh', niveis: [15, 20], ids: [387, 390, 393] },
+  { nome: 'Hearthome', regiao: 'Sinnoh', niveis: [22, 28], ids: [427, 433, 439, 440] },
+  { nome: 'Rota 210', regiao: 'Sinnoh', niveis: [30, 36], ids: [441, 417, 431] },
+  { nome: 'Grande Pântano', regiao: 'Sinnoh', niveis: [40, 46], ids: [451, 453, 455] },
+  { nome: 'Deserto da Rota 228', regiao: 'Sinnoh', niveis: [50, 56], ids: [449, 434, 438] },
+  { nome: 'Praia de Sunyshore', regiao: 'Sinnoh', niveis: [60, 66], ids: [418, 422, 456] },
+  { nome: 'Pico Snowpoint', regiao: 'Sinnoh', niveis: [70, 76], ids: [459, 446, 425] },
+  { nome: 'Ilha de Ferro', regiao: 'Sinnoh', niveis: [80, 88], ids: [447, 479, 458] },
+  { nome: 'Monte Coronet', regiao: 'Sinnoh', niveis: [90, 100], ids: [443, 442] },
 ];
 
-// os lendários (144-146, 150, 151, 243-245, 249-251, 377-386) não estão em nenhuma área: só saem nas raides
-const geracaoDe = (id) => (id <= 151 ? 1 : id <= 251 ? 2 : 3);
+// os lendários (144-146, 150, 151, 243-245, 249-251, 377-386, 480-493) não estão em nenhuma área: só saem nas raides
+const geracaoDe = (id) => (id <= 151 ? 1 : id <= 251 ? 2 : id <= 386 ? 3 : 4);
 
 const TOTAL_ESPECIES = ESPECIES.length - 1;
 
@@ -1070,7 +1208,23 @@ const STATS = `45 49 49 65 65 45,60 62 63 80 80 60,80 82 83 100 100 80,39 52 43 
 90 60 70 75 70 45,110 80 90 95 90 65,35 64 85 74 55 32,55 104 105 94 75 52,55 84 105 114 75 52,100 90 130 45 65 55,43 30 55 40 65 97,
 45 75 60 40 30 50,65 95 100 60 50 50,95 135 80 110 80 100,40 55 80 35 60 30,60 75 100 55 80 50,80 135 130 95 90 70,80 100 200 50 100 50,
 80 50 100 100 200 50,80 75 150 75 150 50,80 80 90 110 130 110,80 90 80 130 110 110,100 100 90 150 140 90,100 150 140 100 90 90,105 150 90 150 90 95,
-100 100 100 100 100 100,50 150 50 150 50 150`.split(',').map((s) => s.trim().split(/\s+/).map(Number));
+100 100 100 100 100 100,50 150 50 150 50 150,
+55 68 64 45 55 31,75 89 85 55 65 36,95 109 105 75 85 56,44 58 44 58 44 61,64 78 52 78 52 81,76 104 71 104 71 108,53 51 53 61 56 40,
+64 66 68 81 76 50,84 86 88 111 101 60,40 55 30 30 30 60,55 75 50 40 40 80,85 120 70 50 60 100,59 45 40 35 40 31,79 85 60 55 60 71,
+37 25 41 25 41 25,77 85 51 55 51 65,45 65 34 40 34 45,60 85 49 60 49 60,80 120 79 95 79 70,40 30 35 50 70 55,60 70 65 125 105 90,
+67 125 40 30 30 58,97 165 60 65 50 58,30 42 118 42 88 30,60 52 168 47 138 30,40 29 45 29 45 36,60 59 85 79 105 36,70 94 50 94 50 66,
+30 30 42 30 42 70,70 80 102 80 102 40,60 45 70 45 90 95,55 65 35 60 30 85,85 105 55 85 50 115,45 35 45 62 53 35,70 60 70 87 78 85,
+76 48 48 57 62 34,111 83 68 92 82 39,75 100 66 60 66 115,90 50 34 60 44 70,150 80 44 90 54 80,55 66 44 44 56 85,65 76 84 54 96 105,
+60 60 60 105 105 105,100 125 52 105 52 71,49 55 42 42 37 85,71 82 64 64 59 112,45 30 50 65 50 45,63 63 47 41 41 74,103 93 67 71 61 84,
+57 24 86 24 86 23,67 89 116 79 116 33,50 80 95 10 45 10,20 25 45 70 90 60,100 5 5 15 65 30,76 65 45 92 42 91,50 92 108 92 108 35,
+58 70 45 40 45 42,68 90 65 50 55 82,108 130 95 80 85 102,135 85 40 40 85 5,40 70 40 35 40 60,70 110 70 115 70 90,68 72 78 38 42 32,
+108 112 118 68 72 47,40 50 90 30 55 65,70 90 110 60 75 95,48 61 40 61 40 50,83 106 65 86 65 85,74 100 72 90 72 46,49 49 56 49 61 66,
+69 69 76 69 86 91,45 20 50 60 120 50,60 62 50 62 60 40,90 92 75 92 85 60,70 120 65 45 85 125,70 70 115 130 90 60,110 85 95 80 95 50,
+115 140 130 55 55 40,100 100 125 110 50 50,75 123 67 95 85 95,75 95 67 125 95 83,85 50 95 120 115 80,86 76 86 116 56 95,65 110 130 60 65 95,
+65 60 110 130 95 65,75 95 125 45 75 95,110 130 80 70 60 80,85 80 70 135 75 90,68 125 65 65 115 80,60 55 145 75 150 40,45 100 135 65 135 45,
+70 80 70 80 70 110,50 50 77 95 77 91,75 75 130 75 130 95,80 105 105 105 105 80,75 125 70 125 70 115,100 120 120 150 100 90,90 120 100 150 120 100,
+91 90 106 130 106 77,110 160 110 80 110 100,150 100 120 100 120 90,120 70 110 75 120 85,80 80 80 80 80 80,100 100 100 100 100 100,70 90 90 135 90 125,
+100 100 100 100 100 100,120 120 120 120 120 120`.split(',').map((s) => s.trim().split(/\s+/).map(Number));
 
 // Converte para os status do Pokémon GO (mesma fórmula do GO, sem os ajustes caso a caso)
 for (const e of ESPECIES.slice(1)) {
@@ -1173,8 +1327,7 @@ function estadoNovo() {
     liga: { pontos: 0, vitorias: 0, derrotas: 0, ultima: 0 }, // arena
     autoArena: false, // batalha sozinho quando a arena libera
     raides: {}, // por raide: quantas Premier Balls já usou e se capturou
-    timeDaRaide: [], // o antigo time único de raide: vale para o chefe que ainda não tem o seu
-    timesDeRaide: {}, // um time por chefe de raide: espécie -> uids
+    timesPontuais: {}, // time diferente só para uma raide: id -> { uids, comeca }. Sem ele, vai o seu time
     inscricoes: {}, // raides automáticas em que você confirmou: id -> hora da luta (para receber o resultado depois)
     faxinaDeRaides: [], // ids que saíram do histórico: a sua confirmação sai do banco quando o prazo passa
     caixa: [], // { uid, id, nivel, xp, a, d, s, shiny }
@@ -1186,6 +1339,7 @@ function estadoNovo() {
     capturar: 'tudo', // tudo, novos ou nada (shiny é sempre capturado)
     time: [], // até 6 uids
     timeArena: [], // o time próprio da arena (uids); vazio = luta o da caçada
+    casasDaArena: {}, // a formação: uid -> casa do tabuleiro; vazio = a posição de sempre
     trocaAuto: true,
     doces: {}, // por família
     vendaAbaixo: 0, // vende na hora da captura quem tiver IV menor que isto (0 = desligado)
@@ -1274,13 +1428,16 @@ function guardar(p) {
 }
 
 // ---------- ginásios ----------
-// com as 8 insígnias de Kanto vem o Amuleto de Doces; com as 8 de Johto, a Faixa Muscular
+// com as 8 insígnias de Kanto vem o Amuleto de Doces; com as de Johto, a Faixa Muscular; com as de Hoenn, o Amuleto de Captura
 const GINASIOS_POR_REGIAO = 8;
-const TOTAL_DE_GINASIOS = 2 * GINASIOS_POR_REGIAO;
+const TOTAL_DE_GINASIOS = 3 * GINASIOS_POR_REGIAO;
 const temAsOito = (regiao) => Array.from({ length: GINASIOS_POR_REGIAO }, (_, i) => regiao * GINASIOS_POR_REGIAO + i + 1)
   .every((n) => estado.insignias?.[n]);
 const temAmuleto = () => temAsOito(0);
 const temFaixa = () => temAsOito(1);
+const temAmuletoDeCaptura = () => temAsOito(2);
+const BONUS_DE_CAPTURA = 0.05; // 5 pontos na chance de cada bola, na caçada e na raide
+const bonusDoAmuletoDeCaptura = () => (temAmuletoDeCaptura() ? BONUS_DE_CAPTURA : 0);
 // as insígnias viram um número (um bit para cada), que vai no ranking para os outros verem
 const mascaraDeInsignias = () => Array.from({ length: TOTAL_DE_GINASIOS }, (_, i) => i + 1)
   .reduce((m, n) => m | (estado.insignias?.[n] ? 1 << (n - 1) : 0), 0);
@@ -1311,6 +1468,27 @@ const noTimeDaArena = (uid) => timeProprioDaArena().includes(uid);
 function idsDaArena() {
   const proprio = timeProprioDaArena();
   return proprio.length ? proprio : [...estado.time];
+}
+// O tabuleiro da arena tem 3 colunas (trás, meio, frente) e 4 fileiras: casa = fileira * 3 + coluna
+const CASAS_DA_ARENA = 12;
+const ORDEM_DAS_CASAS = [2, 5, 8, 11, 1, 4, 7, 10, 0, 3, 6, 9]; // quem não tem casa entra pela frente
+// a casa de cada um, na ordem do time; null = ninguém foi posicionado
+function casasDoTime(ids) {
+  const salvas = estado.casasDaArena ?? {};
+  const ocupadas = new Set();
+  const casas = ids.map((uid) => {
+    const casa = salvas[uid];
+    if (!Number.isInteger(casa) || casa < 0 || casa >= CASAS_DA_ARENA || ocupadas.has(casa)) return null;
+    ocupadas.add(casa);
+    return casa;
+  });
+  if (!ocupadas.size) return null;
+  return casas.map((casa) => {
+    if (casa !== null) return casa;
+    const livre = ORDEM_DAS_CASAS.find((c) => !ocupadas.has(c));
+    ocupadas.add(livre);
+    return livre;
+  });
 }
 // quem está em algum dos dois times não sai da caixa
 const escalado = (uid) => noTime(uid) || noTimeDaArena(uid);
@@ -1419,7 +1597,8 @@ for (const [de, [para]] of Object.entries(EVOLUCOES)) {
     if (geracaoDe(Number(de)) <= geracaoDe(id)) ANTERIOR[id] = Number(de);
   }
 }
-const BEBE_DE = { 172: 25, 173: 35, 174: 39, 238: 124, 239: 125, 240: 126, 298: 183, 360: 202 }; // o bebê usa o doce da família
+const BEBE_DE = { 172: 25, 173: 35, 174: 39, 238: 124, 239: 125, 240: 126, 298: 183, 360: 202,
+  406: 315, 433: 358, 438: 185, 439: 122, 440: 113, 446: 143, 458: 226 }; // o bebê usa o doce da família
 
 function familia(id) {
   id = BEBE_DE[id] ?? Number(id);
@@ -1432,6 +1611,7 @@ const CUSTOS_ESPECIAIS = {
   10: 12, 11: 50, 13: 12, 14: 50, 16: 12, 17: 50, 129: 400, 133: 25,
   172: 25, 173: 25, 174: 25, 236: 25, 238: 25, 239: 25, 240: 25, 298: 25, 360: 25, // bebês
   265: 12, 266: 50, 268: 50, 349: 100,
+  401: 25, 406: 25, 433: 25, 438: 25, 439: 25, 440: 25, 446: 25, 447: 50, 458: 25,
 };
 
 function custoEvolucao(id) {
@@ -2151,7 +2331,7 @@ function derrotar(p, s) {
 // ---------- capturas (várias de uma vez, enquanto a luta continua) ----------
 
 const CHANCE_DOCE = 0.05; // de derrubar um selvagem render um doce (o amuleto dos ginásios soma mais)
-const BONUS_DO_AMULETO = 0.03; // 3 pontos: de 5% para 8%
+const BONUS_DO_AMULETO = 0.05; // 5 pontos: de 5% para 10%
 const chanceDeDoce = () => CHANCE_DOCE + (temAmuleto() ? BONUS_DO_AMULETO : 0);
 const TEMPO_CAPTURA = 0.85; // do arremesso ao resultado
 const ENTRE_ARREMESSOS = 0.12;
@@ -2200,7 +2380,7 @@ function chanceDeCaptura(id, tipo, shiny = false) {
   const ajustada = Math.min(taxa, 45) + Math.max(0, taxa - 45) * 0.4;
   const chance = Math.min(0.9, (ajustada / 255) * 0.6 * mult + 0.02);
   const normal = shiny ? Math.min(0.95, chance * SHINY_CAPTURA * multShiny) : chance;
-  return Math.min(0.95, normal + bonusDoEvento());
+  return Math.min(0.95, normal + bonusDoEvento() + bonusDoAmuletoDeCaptura());
 }
 
 // O selvagem luta com o nível da área, mas vem para a caixa com bem menos: quem captura precisa subir o Pokémon
@@ -2263,8 +2443,9 @@ const ALCANCE_AREA = 3;
 const ESPERA_AREA = 8;
 
 // o ataque em área é de quem está na última evolução (ou não evolui)
-// quem ganhou evolução na 2ª geração (Golbat, Onix, Chansey...) não perde o ataque que já tinha
-const TINHA_AREA = new Set([42, 95, 113, 117, 123, 137]);
+// quem ganhou evolução numa geração nova (Golbat, Onix, Rhydon, Magmar...) não perde o ataque que já tinha
+const TINHA_AREA = new Set([42, 95, 113, 117, 123, 137,
+  82, 108, 112, 114, 125, 126, 176, 190, 193, 198, 200, 207, 215, 221, 233, 299, 315, 356]);
 const temArea = (id) => !evolucoesDe(id).length || TINHA_AREA.has(id);
 
 // o tipo que aparece na animação; normal/voador ataca como voador
@@ -2539,6 +2720,10 @@ const TAMANHOS = new Map([
   ...[321, 350, 382, 383, 384].map((id) => [id, 1.4]),
   ...[254, 257, 260, 289, 295, 297, 306, 319, 330, 357, 365, 373, 376, 377, 378, 379].map((id) => [id, 1.25]),
   ...[275, 282, 310, 332, 334, 359].map((id) => [id, 1.12]),
+  // Sinnoh: Dialga, Palkia, Giratina e Regigigas são gigantes; os grandes e os um pouco maiores
+  ...[483, 484, 486, 487, 493].map((id) => [id, 1.4]),
+  ...[389, 392, 395, 445, 450, 460, 464, 465, 473, 485, 488].map((id) => [id, 1.25]),
+  ...[398, 405, 409, 411, 423, 448, 452, 461, 463, 466, 467, 469, 472, 475, 477].map((id) => [id, 1.12]),
   // um pouco maiores: Pidgeot, Fearow, Poliwrath, Muk, Hypno, Rhyhorn, Scyther e Pinsir
   ...[18, 22, 62, 89, 97, 111, 123, 127].map((id) => [id, 1.12]),
 ]);
@@ -3953,6 +4138,10 @@ function abrirAnunciar() {
   const resumo = el('p', 'faltam');
 
   const avisar_ = (texto, erro = false) => { resumo.className = erro ? 'alerta' : 'faltam'; resumo.textContent = texto; };
+  const resumirPokemon = () => {
+    const p = doUid(novoAnuncio.uid);
+    avisar_(p ? `Escolhido: ${descricao({ tipo: 'pokemon', pokemon: p })}${ehBom(p) ? ' ⚠ Esse é um Pokémon bom.' : ''}` : 'Toque no Pokémon que quer vender.');
+  };
 
   function desenharEscolha() {
     const doces = novoAnuncio.tipo === 'doces';
@@ -3962,16 +4151,22 @@ function abrirAnunciar() {
       const busca = novoAnuncio.busca.trim().toLowerCase();
       const todos = estado.caixa.filter((p) => podeVender(p) && ESPECIES[p.id].nome.toLowerCase().includes(busca))
         .sort((a, b) => ivPct(b) - ivPct(a) || b.nivel - a.nivel);
-      const grade = el('div', 'grade');
-      for (const p of todos.slice(0, 18)) {
-        grade.append(carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel} · IV ${ivPct(p)}%`, {
-          shiny: p.shiny, classe: p.uid === novoAnuncio.uid ? 'marcado' : '', aoClicar: () => { novoAnuncio.uid = p.uid; desenharEscolha(); },
-        }));
-      }
-      escolha.replaceChildren(todos.length ? grade : el('p', null, 'Nenhum Pokémon livre para anunciar.'));
-      if (todos.length > 18) escolha.append(el('p', 'faltam', `Mostrando 18 de ${todos.length}. Busque pelo nome para achar outro.`));
-      const p = doUid(novoAnuncio.uid);
-      avisar_(p ? `Escolhido: ${descricao({ tipo: 'pokemon', pokemon: p })}${ehBom(p) ? ' ⚠ Esse é um Pokémon bom.' : ''}` : 'Toque no Pokémon que quer vender.');
+      // todos aparecem, um por linha como os doces; a figura só carrega quando a rolagem chega nela
+      const linhas = todos.map((p) => {
+        const linha = el('div', `anuncio escolhivel${p.uid === novoAnuncio.uid ? ' escolhido' : ''}`,
+          `<img alt="" loading="lazy" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨ ' : ''}${ESPECIES[p.id].nome}: <b>Nv ${p.nivel}</b> · IV ${ivPct(p)}%</span>`);
+        // só troca a marca: refazer a lista faria a rolagem pular
+        linha.onclick = () => {
+          novoAnuncio.uid = p.uid;
+          for (const outra of linhas) outra.classList.toggle('escolhido', outra === linha);
+          resumirPokemon();
+        };
+        return linha;
+      });
+      escolha.replaceChildren(...(linhas.length ? linhas : [el('p', null, 'Nenhum Pokémon livre para anunciar.')]));
+      const presos = estado.caixa.filter((p) => !podeVender(p)).length;
+      if (presos && !busca) escolha.append(el('p', 'faltam', `Fora da lista: ${presos} que ${presos > 1 ? 'estão num time ou são favoritos' : 'está num time ou é favorito'}.`));
+      resumirPokemon();
     } else {
       const com = Object.entries(estado.doces).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
       escolha.replaceChildren(...(com.length ? com.map(([id, n]) => {
@@ -3996,7 +4191,7 @@ function abrirAnunciar() {
     );
     desenharEscolha();
   }
-  campoBusca.oninput = () => { novoAnuncio.busca = campoBusca.value; desenharEscolha(); };
+  campoBusca.oninput = () => { novoAnuncio.busca = campoBusca.value; desenharEscolha(); escolha.scrollTop = 0; };
 
   function confirmar() {
     const valor = Math.floor(Number(campoPreco.value));
@@ -4662,13 +4857,23 @@ const INTERVALO_PVP = 1.1;
 const LIMITE_PVP = 90; // segundos
 const COMECO_PVP = 1.2; // tempo para ver os dois times antes
 
+// onde cada coluna e fileira do tabuleiro fica no campo (o lado do rival é o espelho)
+const COLUNAS_NO_CAMPO = [110, 180, 250];
+const FILEIRAS_NO_CAMPO = [150, 232, 314, 396];
+
+// quem tem casa começa nela; sem formação, a fila em zigue-zague de sempre
+function lugarNaLuta(p, i, lado) {
+  if (p.c === undefined) return { x: lado ? 580 - (i % 2) * 60 : 140 + (i % 2) * 60, y: 150 + i * 52 };
+  const x = COLUNAS_NO_CAMPO[p.c % 3];
+  return { x: lado ? 720 - x : x, y: FILEIRAS_NO_CAMPO[Math.floor(p.c / 3)] };
+}
+
 function criarLuta(meu, deles) {
   const unidades = [meu, deles].flatMap((time, lado) => time.map((p, i) => {
     const atributo = atributosPvP(p);
     return {
       p, lado, ...atributo, vida: atributo.hp,
-      x: lado ? 580 - (i % 2) * 60 : 140 + (i % 2) * 60,
-      y: 150 + i * 52,
+      ...lugarNaLuta(p, i, lado),
       golpe: Math.random(),
     };
   }));
@@ -4730,16 +4935,23 @@ function passoDaLuta(luta, dt) {
 // ---------- o banco ----------
 
 const urlDaArena = (id = '') => `${BANCO}/salas/${SALA_GERAL}/arena${id ? `/${id}` : ''}.json`;
-const timeDaArena = () => idsDaArena().map(doUid).filter(Boolean)
-  .map(({ id, nivel, a, d, s, shiny }) => ({ id, nivel, a, d, s, shiny: !!shiny }));
+function timeDaArena() {
+  const ids = idsDaArena().filter((uid) => doUid(uid));
+  const casas = casasDoTime(ids);
+  return ids.map(doUid).map(({ id, nivel, a, d, s, shiny }, i) => ({ id, nivel, a, d, s, shiny: !!shiny, ...(casas && { c: casas[i] }) }));
+}
 
 // não confia no que vem da rede (e as mesmas regras de IV valem para os outros)
 function lerTime(lista) {
-  return Object.values(lista ?? {})
+  const time = Object.values(lista ?? {})
     .filter((p) => p && inteiro(p.id, 1, TOTAL_ESPECIES) && inteiro(p.nivel, 1, NIVEL_MAX)
       && inteiro(p.a, 0, 15) && inteiro(p.d, 0, 15) && inteiro(p.s, 0, 15))
     .slice(0, TIME_MAX)
-    .map(({ id, nivel, a, d, s, shiny }) => ajustarIV({ id, nivel, a, d, s, shiny: !!shiny }));
+    .map(({ id, nivel, a, d, s, shiny, c }) => ajustarIV({ id, nivel, a, d, s, shiny: !!shiny, c }));
+  // formação só vale inteira: cada um na sua casa; senão fica a posição de sempre
+  const posto = time.every((p) => inteiro(p.c, 0, CASAS_DA_ARENA - 1)) && new Set(time.map((p) => p.c)).size === time.length;
+  if (!posto) for (const p of time) delete p.c;
+  return time;
 }
 
 let naArena = ''; // o que já está no banco, para só escrever quando mudar
@@ -5041,7 +5253,7 @@ function retratoDoJogador(jogador, conta) {
   for (const p of jogador.time) {
     grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel}<br>IV ${ivPct(p)}%</span>`));
   }
-  const medalhas = conta ? medalhasDoPerfil(Number.isInteger(conta.insignias) ? conta.insignias & 65535 : 0) : [];
+  const medalhas = conta ? medalhasDoPerfil(Number.isInteger(conta.insignias) ? conta.insignias & 16777215 : 0) : [];
   return [resumo, ...medalhas, el('h4', null, `Time da arena · força ${numero(forcaDoTime(jogador.time))}`), grade];
 }
 
@@ -5123,6 +5335,59 @@ function editarTimeDaArena() {
   $('#ficha').classList.remove('hidden');
 }
 
+// ---------- a formação ----------
+
+const NOMES_DAS_COLUNAS = ['Trás', 'Meio', 'Frente'];
+
+// toque num Pokémon e depois na casa para onde ele vai; casa ocupada troca os dois de lugar
+function posicionarNaArena() {
+  const ids = idsDaArena().filter((uid) => doUid(uid));
+  let casas = casasDoTime(ids) ?? ids.map((_, i) => ORDEM_DAS_CASAS[i]);
+  let escolhido = null;
+  const aviso = el('p');
+  const tabuleiro = el('div', 'tabuleiro');
+  const desenhar = () => {
+    aviso.textContent = escolhido === null ? 'Toque em um Pokémon e depois na casa. O rival fica à direita.'
+      : `Onde fica ${ESPECIES[doUid(ids[escolhido]).id].nome}?`;
+    tabuleiro.replaceChildren(...NOMES_DAS_COLUNAS.map((nome) => el('b', null, nome)));
+    for (let casa = 0; casa < CASAS_DA_ARENA; casa++) {
+      const i = casas.indexOf(casa);
+      const no = botao('', () => {
+        if (escolhido === null) {
+          if (i < 0) return;
+          escolhido = i;
+        } else {
+          if (i >= 0) casas[i] = casas[escolhido];
+          casas[escolhido] = casa;
+          escolhido = null;
+        }
+        desenhar();
+      }, `casa ${i >= 0 && i === escolhido ? 'on' : ''}`);
+      if (i >= 0) {
+        const p = doUid(ids[i]);
+        no.title = ESPECIES[p.id].nome;
+        no.append(figuraDoIcone(p), el('span', null, `Nv ${p.nivel}`));
+      }
+      tabuleiro.append(no);
+    }
+  };
+  desenhar();
+  const linha = el('div', 'linha');
+  linha.append(botao('Salvar', () => guardarFormacao(ids, casas), 'comprar'));
+  if (casasDoTime(ids)) linha.append(botao('Posição padrão', () => guardarFormacao(ids, null)));
+  linha.append(botao('Cancelar', fecharFicha));
+  $('#ficha .caixa').replaceChildren(el('h3', null, 'Formação da arena'), aviso, tabuleiro, linha);
+  $('#ficha').classList.remove('hidden');
+}
+
+function guardarFormacao(ids, casas) {
+  estado.casasDaArena = casas ? Object.fromEntries(ids.map((uid, i) => [uid, casas[i]])) : {};
+  salvar();
+  fecharFicha();
+  mudou();
+  publicarNaArena().catch(() => {});
+}
+
 // ---------- aba ----------
 
 function atualizarBotaoDaArena() {
@@ -5164,18 +5429,20 @@ function abaArena(aba) {
     : 'Por enquanto é uma cópia do time da caçada. Monte um só da arena para ele não mudar.');
   const montar = botao('✏️ Montar time da arena', editarTimeDaArena, 'lutar');
 
-  aba.append(cartao, lutar, erro, el('h4', null, `Time da arena · força ${numero(forcaDoTime(time))}`), grade, aviso, montar);
+  const posicionar = botao('🧭 Posicionar', posicionarNaArena, 'lutar');
+
+  aba.append(cartao, lutar, erro, el('h4', null, `Time da arena · força ${numero(forcaDoTime(time))}`), grade, aviso, montar, posicionar);
   atualizarBotaoDaArena();
 }
 </script>
 <script>
-// Missões da Pokédex e ginásios de Kanto e Johto.
+// Missões da Pokédex e ginásios de Kanto, Johto e Hoenn.
 // A Pokédex de cada região, sem os lendários, vira 8 partes. Cada parte é uma missão: completar dá um pouco de XP da conta
 // e de dinheiro e libera o ginásio daquela parte. A missão seguinte da região só aparece depois de resgatar a anterior.
-// Vencer o líder dá a insígnia; as 8 de Kanto dão o Amuleto de Doces e as 8 de Johto, a Faixa Muscular.
-// As partes, os ginásios e as insígnias vão numa fila só: 0 a 7 são de Kanto, 8 a 15 de Johto.
-const REGIOES_COM_GINASIO = ['Kanto', 'Johto'];
-const LENDARIOS = new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251]);
+// Vencer o líder dá a insígnia; as 8 de Kanto dão o Amuleto de Doces, as de Johto a Faixa Muscular e as de Hoenn o Amuleto de Captura.
+// As partes, os ginásios e as insígnias vão numa fila só: 0 a 7 são de Kanto, 8 a 15 de Johto, 16 a 23 de Hoenn.
+const REGIOES_COM_GINASIO = ['Kanto', 'Johto', 'Hoenn'];
+const LENDARIOS = new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386]);
 function dividirDex(de, ate, tamanhos) {
   const ids = [];
   for (let i = de; i <= ate; i++) if (!LENDARIOS.has(i)) ids.push(i);
@@ -5189,6 +5456,7 @@ function dividirDex(de, ate, tamanhos) {
 const PARTES_DA_DEX = [
   ...dividirDex(1, 151, [19, 19, 18, 18, 18, 18, 18, 18]),
   ...dividirDex(152, 251, [12, 12, 12, 12, 12, 12, 11, 11]),
+  ...dividirDex(252, 386, [16, 16, 16, 16, 16, 15, 15, 15]),
 ];
 const regiaoDoGinasio = (i) => Math.floor(i / GINASIOS_POR_REGIAO);
 const parteNaRegiao = (i) => (i % GINASIOS_POR_REGIAO) + 1;
@@ -5197,8 +5465,8 @@ const parteNaRegiao = (i) => (i % GINASIOS_POR_REGIAO) + 1;
 const recompensaDaParte = (i) => ({ xp: Math.round(xpDaConta(estado.conta.nivel) * 0.25), dinheiro: 250 * (i + 2) });
 
 // os números para ajustar a dificuldade: nível e IV (igual nos 3 atributos) de cada líder; o último do time vem 3 níveis acima
-const NIVEIS_DOS_LIDERES = [20, 30, 40, 50, 60, 70, 80, 90, /* Johto */ 30, 40, 50, 60, 68, 76, 82, 84];
-const IV_DOS_LIDERES = [5, 6, 7, 8, 9, 10, 10, 11, /* Johto */ 7, 8, 9, 10, 10, 11, 11, 10];
+const NIVEIS_DOS_LIDERES = [20, 30, 40, 50, 60, 70, 80, 90, /* Johto */ 30, 40, 50, 60, 68, 76, 82, 84, /* Hoenn */ 40, 50, 60, 68, 74, 80, 84, 88];
+const IV_DOS_LIDERES = [5, 6, 7, 8, 9, 10, 10, 11, /* Johto */ 7, 8, 9, 10, 10, 11, 11, 10, /* Hoenn */ 8, 9, 10, 10, 11, 11, 11, 11];
 const GINASIOS = [
   { cidade: 'Pewter', lider: 'Brock', sprite: 'brock', cor: '#a88860', time: [74, 95, 111] },
   { cidade: 'Cerulean', lider: 'Misty', sprite: 'misty', cor: '#4898d8', time: [120, 55, 121, 62] },
@@ -5217,9 +5485,18 @@ const GINASIOS = [
   { cidade: 'Olivine', lider: 'Jasmine', sprite: 'jasmine', cor: '#a0b0c0', time: [82, 205, 227, 212, 208] },
   { cidade: 'Mahogany', lider: 'Pryce', sprite: 'pryce', cor: '#70c8d8', time: [87, 221, 215, 124, 91, 131] },
   { cidade: 'Blackthorn', lider: 'Clair', sprite: 'clair', cor: '#4878c0', time: [130, 148, 142, 6, 230, 149] },
+  // Hoenn
+  { cidade: 'Rustboro', lider: 'Roxanne', sprite: 'roxanne', cor: '#b09060', time: [74, 304, 299] },
+  { cidade: 'Dewford', lider: 'Brawly', sprite: 'brawly', cor: '#4888b8', time: [66, 307, 297] },
+  { cidade: 'Mauville', lider: 'Wattson', sprite: 'wattson', cor: '#e8b830', time: [101, 309, 82, 310] },
+  { cidade: 'Lavaridge', lider: 'Flannery', sprite: 'flannery', cor: '#e06038', time: [218, 322, 219, 324] },
+  { cidade: 'Petalburg', lider: 'Norman', sprite: 'norman', cor: '#a89888', time: [327, 288, 264, 289] },
+  { cidade: 'Fortree', lider: 'Winona', sprite: 'winona', cor: '#88a8e8', time: [333, 357, 279, 227, 334] },
+  { cidade: 'Mossdeep', lider: 'Tate e Liza', sprite: 'liza', cor: '#d868a8', time: [178, 344, 326, 337, 338] },
+  { cidade: 'Sootopolis', lider: 'Wallace', sprite: 'wallace', cor: '#48b0c8', time: [370, 340, 364, 130, 321, 350] },
 ];
 
-// as insígnias vêm da PokeAPI (1 a 8 são as de Kanto, 9 a 16 as de Johto)
+// as insígnias vêm da PokeAPI (1 a 8 são as de Kanto, 9 a 16 as de Johto, 17 a 24 as de Hoenn)
 const insigniaDe = (n) => `${SPRITES}/badges/${n}.png`;
 
 // Os líderes de Kanto usam o desenho deles no FireRed, da mesma fonte do nosso treinador. Os de Johto não estão lá:
@@ -5235,13 +5512,20 @@ const LIDERES_ADAPTADOS = {
   pryce: ['old_man_1', { '94c5ee': 'a8e0e8', '6283cd': '4890a8' }],
   clair: ['cooltrainer_f', { '6a52bd': '2878cc', 'a48bee': '60bcf4', '413962': '124474', 'ee7341': '485068', 'ac4139': '242c40' }],
 };
-const folhasAdaptadas = {}; // nome do líder -> a folha já recolorida
+// Os de Hoenn são o desenho deles no Emerald, que vem com fundo de uma cor só: ele é tirado na hora
+const GENTE_DO_EMERALD = 'https://raw.githubusercontent.com/pret/pokeemerald/master/graphics/object_events/pics/people/';
+const LIDERES_DO_EMERALD = {
+  roxanne: 'gym_leaders/roxanne', brawly: 'gym_leaders/brawly', wattson: 'gym_leaders/wattson', flannery: 'gym_leaders/flannery',
+  norman: 'gym_leaders/norman', winona: 'gym_leaders/winona', liza: 'gym_leaders/liza', wallace: 'wallace',
+};
+const folhasAdaptadas = {}; // nome do líder -> a folha já tratada
 
 const rgbDe = (cor) => [0, 2, 4].map((i) => parseInt(cor.slice(i, i + 2), 16));
 
 // só os três primeiros quadros (parado de frente, de costas e de lado), que é o que o card e a luta mostram
 function adaptarLider(nome) {
-  const [personagem, cores] = LIDERES_ADAPTADOS[nome];
+  const doEmerald = LIDERES_DO_EMERALD[nome];
+  const [personagem, cores] = doEmerald ? [doEmerald, {}] : LIDERES_ADAPTADOS[nome];
   const trocas = Object.entries(cores).map(([de, para]) => [rgbDe(de), rgbDe(para)]);
   const original = new Image();
   original.crossOrigin = 'anonymous'; // sem isto o navegador não deixa ler as cores
@@ -5251,7 +5535,9 @@ function adaptarLider(nome) {
     pincel.drawImage(original, 0, 0);
     const foto = pincel.getImageData(0, 0, 48, 32);
     const { data } = foto;
+    const fundo = doEmerald && [data[0], data[1], data[2]];
     for (let k = 0; k < data.length; k += 4) {
+      if (fundo && fundo.every((v, j) => data[k + j] === v)) data[k + 3] = 0;
       const achada = data[k + 3] && trocas.find(([de]) => de.every((v, j) => Math.abs(data[k + j] - v) <= 3));
       if (achada) data.set(achada[1], k);
     }
@@ -5259,13 +5545,13 @@ function adaptarLider(nome) {
     folhasAdaptadas[nome] = quadros.toDataURL();
     sujo = true;
   };
-  original.src = `${GENTE_DO_FIRERED}${personagem}.png`;
+  original.src = `${doEmerald ? GENTE_DO_EMERALD : GENTE_DO_FIRERED}${personagem}.png`;
 }
 
 // enquanto a folha de um adaptado não chega, fica sem desenho
 const folhaDoLider = (i) => {
   const { sprite } = GINASIOS[i];
-  return LIDERES_ADAPTADOS[sprite] ? folhasAdaptadas[sprite] ?? '' : `${GENTE_DO_FIRERED}${sprite}.png`;
+  return LIDERES_ADAPTADOS[sprite] || LIDERES_DO_EMERALD[sprite] ? folhasAdaptadas[sprite] ?? '' : `${GENTE_DO_FIRERED}${sprite}.png`;
 };
 
 const timeDoLider = (i) => GINASIOS[i].time.map((id, k, todos) => ({
@@ -5306,7 +5592,7 @@ function medalhasDoPerfil(mascara) {
   return [linha];
 }
 
-Object.keys(LIDERES_ADAPTADOS).forEach(adaptarLider);
+Object.keys({ ...LIDERES_ADAPTADOS, ...LIDERES_DO_EMERALD }).forEach(adaptarLider);
 
 // ---------- a aba Missões ----------
 
@@ -5373,9 +5659,12 @@ function abaDasMissoes(aba) {
   for (const r of REGIOES_COM_GINASIO) linha.append(botao(r, () => { regiaoDasMissoes = r; mudou(); }, r === regiaoDasMissoes ? 'on' : ''));
   const ganhas = Array.from({ length: GINASIOS_POR_REGIAO }, (_, k) => primeira + k + 1).filter((n) => estado.insignias[n]).length;
   aba.append(linha, el('p', null, `Insígnias de ${regiaoDasMissoes}: <b>${ganhas}/${GINASIOS_POR_REGIAO}</b>`), faixaDeInsignias(mascaraDeInsignias(), regiao));
-  aba.append(regiao
-    ? premioDaRegiao('muscle-band', 'Faixa Muscular', `+${Math.round(BONUS_DA_FAIXA * 100)}% de dano nas hunts`, temFaixa())
-    : premioDaRegiao('amulet-coin', 'Amuleto de Doces', `+${Math.round(BONUS_DO_AMULETO * 100)}% de chance de doce`, temAmuleto()));
+  const premios = [
+    ['amulet-coin', 'Amuleto de Doces', `+${Math.round(BONUS_DO_AMULETO * 100)}% de chance de doce`, temAmuleto()],
+    ['muscle-band', 'Faixa Muscular', `+${Math.round(BONUS_DA_FAIXA * 100)}% de dano nas hunts`, temFaixa()],
+    ['catching-charm', 'Amuleto de Captura', `+${Math.round(BONUS_DE_CAPTURA * 100)}% de chance de captura nas hunts e raides`, temAmuletoDeCaptura()],
+  ];
+  aba.append(premioDaRegiao(...premios[regiao]));
   for (let i = primeira; i <= ate; i++) aba.append(cartaoDaMissao(i));
   if (ate < ultima) aba.append(el('p', null, 'A próxima missão aparece quando você resgatar esta.'));
 }
@@ -5489,8 +5778,13 @@ function terminarGinasio(venceu) {
     const primeira = !estado.insignias[gi.i + 1];
     estado.insignias[gi.i + 1] = true;
     avisar(primeira ? `🏅 Você venceu ${g.lider} e ganhou a insígnia de ${g.cidade}!` : `⚔ Você venceu ${g.lider} de novo.`);
-    if (primeira && !regiaoDoGinasio(gi.i) && temAmuleto()) avisar('🍬 Amuleto de Doces conquistado: +3% de chance de doce!');
-    if (primeira && regiaoDoGinasio(gi.i) && temFaixa()) {
+    if (primeira && !regiaoDoGinasio(gi.i) && temAmuleto()) avisar(`🍬 Amuleto de Doces conquistado: +${Math.round(BONUS_DO_AMULETO * 100)}% de chance de doce!`);
+    if (primeira && regiaoDoGinasio(gi.i) === 2 && temAmuletoDeCaptura()) {
+      const frase = `Amuleto de Captura conquistado: +${Math.round(BONUS_DE_CAPTURA * 100)}% de chance de captura nas hunts e raides!`;
+      avisar(`🎯 ${frase}`);
+      comemorar(frase);
+    }
+    if (primeira && regiaoDoGinasio(gi.i) === 1 && temFaixa()) {
       const frase = `Faixa Muscular conquistada: +${Math.round(BONUS_DA_FAIXA * 100)}% de dano nas hunts!`;
       avisar(`⚔ ${frase}`);
       comemorar(frase);
@@ -5988,14 +6282,22 @@ const RAIDES = {
   // 3 ou 4 pessoas com 6 Pokémon nível 100 de tipo forte contra ele. Sem vantagem de tipo ninguém ganha.
   5: { chefes: [150, 144, 145, 146, 151, 243, 244, 245, 249, 250, 251], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1, shiny: 1 / 100,
     vida: { 150: 50000, 151: 50000, 144: 35000, 145: 32000, 146: 47000, 243: 60000, 244: 60000, 245: 37500, 249: 35000, 250: 46000, 251: 34500,
-      377: 49500, 378: 42000, 379: 38500, 380: 26500, 381: 26500, 382: 39000, 383: 53000, 384: 27500, 385: 26000, 386: 62000 } },
+      377: 49500, 378: 42000, 379: 38500, 380: 26500, 381: 26500, 382: 39000, 383: 53000, 384: 27500, 385: 26000, 386: 62000,
+      480: 67500, 481: 67500, 482: 67500, 483: 26000, 484: 16000, 485: 42000, 486: 23500, 487: 22500, 488: 67500, 490: 42500,
+      491: 38000, 492: 70500, 493: 23500 } },
 };
 
 // Os chefes de Hoenn entram nas raides a partir desta hora. Mudar as listas muda o sorteio, por isso as raides que
 // apareceram antes continuam saindo das listas antigas
 const HOENN_NAS_RAIDES_MS = Date.UTC(2026, 11, 3, 12, 0, 0);
 const CHEFES_DE_HOENN = { 1: [261, 265], 2: [280, 371], 3: [286, 330], 4: [373, 376], 5: [377, 378, 379, 380, 381, 382, 383, 384, 385, 386] };
-const chefesDoNivel = (nivel, quando) => (quando >= HOENN_NAS_RAIDES_MS ? [...RAIDES[nivel].chefes, ...CHEFES_DE_HOENN[nivel]] : RAIDES[nivel].chefes);
+const SINNOH_NAS_RAIDES_MS = Date.UTC(2026, 11, 5, 15, 0, 0);
+const CHEFES_DE_SINNOH = { 1: [396, 399], 2: [447, 443], 3: [405, 448], 4: [445, 466, 489], 5: [480, 481, 482, 483, 484, 485, 486, 487, 488, 490, 491, 492, 493] };
+const chefesDoNivel = (nivel, quando) => [
+  ...RAIDES[nivel].chefes,
+  ...(quando >= HOENN_NAS_RAIDES_MS ? CHEFES_DE_HOENN[nivel] : []),
+  ...(quando >= SINNOH_NAS_RAIDES_MS ? CHEFES_DE_SINNOH[nivel] : []),
+];
 
 // A chance de shiny das raides por hora (as de antes da era de 10 minutos)
 const SHINY_ANTIGO = { 1: 1 / 30, 2: 1 / 30, 3: 1 / 30, 4: 1 / 50, 5: 1 / 50 };
@@ -6100,10 +6402,10 @@ function premioDaRaide(raide, uid) {
 
 // em qual Premier Ball ele é capturado (0 = em nenhuma); as `jaUsadas` primeiras não valem de novo.
 // Como na caçada, o shiny tem o dobro da chance
-function bolaQueCaptura(raide, uid, total, jaUsadas = 0, shiny = false) {
+function bolaQueCaptura(raide, uid, total, jaUsadas = 0, shiny = false, bonus = 0) {
   const rng = sementeDaRaide((raide.semente ^ numeroDaConta(uid)) >>> 0);
   const { chance } = RAIDES[raide.nivel];
-  const porBola = shiny ? Math.min(0.95, chance * SHINY_CAPTURA) : chance;
+  const porBola = Math.min(0.95, (shiny ? Math.min(0.95, chance * SHINY_CAPTURA) : chance) + bonus);
   for (let bola = 1; bola <= total; bola++) {
     if (rng() < porBola && bola > jaUsadas) return bola;
   }
@@ -6604,7 +6906,7 @@ function quadroDaRaide() {
 // (as regras do banco só deixam essa conta criar em /raides).
 const RAIDE_PRAZO = 7 * 24 * 3600 * 1000; // até aqui fica no banco: quem estava fora ainda recebe o resultado
 const RAIDE_NA_TELA = 48 * 3600 * 1000; // os cards somem antes, para não empilhar
-const RAIDE_HISTORICO = 10; // raides acabadas que ficam na tela e no save
+const RAIDE_HISTORICO = 10; // as últimas raides acabadas que ficam na tela, com ou sem você
 const RAIDE_ESPERAS = [[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']];
 const DOCES_DA_RAIDE = 10; // de quem captura o Pokémon da raide: doces dele, só aqui e só se capturar
 
@@ -6655,7 +6957,7 @@ function desfechoDe(raide) {
     // jogada na mão, antes da captura automática: os IVs daquele não são os deste sorteio
     return { total, usadas: feito.usadas, pegou: feito.pegou, recebido: true, premio: feito.auto ? premio : { shiny: raide.shiny } };
   }
-  const bola = bolaQueCaptura(raide, aparelho.id, total, feito?.usadas, premio.shiny);
+  const bola = bolaQueCaptura(raide, aparelho.id, total, feito?.usadas, premio.shiny, bonusDoAmuletoDeCaptura());
   // a que saiu do histórico já foi resolvida: rever a batalha dela não entrega o prêmio outra vez
   return { total, usadas: bola || total, pegou: !!bola, recebido: estado.faxinaDeRaides.includes(raide.id), premio };
 }
@@ -6736,17 +7038,24 @@ function resumoDoChefe(raide) {
   return linha;
 }
 
-// ---------- o time da raide: um para cada chefe, separado do da caçada ----------
+// ---------- o time da raide: o que está com você, a não ser que se monte um só para ela ----------
 
-// sem um time montado contra este chefe (ou se todos saíram da caixa), vale o antigo time de raide e, por fim, o da caçada
-function idsDoTimeDaRaide(chefe) {
+// sem um time só para esta raide (ou se todos dele saíram da caixa), vai o seu time de agora
+function idsDoTimeDaRaide(raide) {
   const naCaixa = (lista) => (lista ?? []).filter((uid) => doUid(uid));
-  const lista = [estado.timesDeRaide[chefe], estado.timeDaRaide, estado.time].map(naCaixa).find((l) => l.length) ?? [];
-  return lista.slice(0, TIME_MAX);
+  const soDela = naCaixa(estado.timesPontuais[raide.id]?.uids);
+  return (soDela.length ? soDela : naCaixa(estado.time)).slice(0, TIME_MAX);
 }
 
-const timeParaRaide = (raide) => idsDoTimeDaRaide(raide.chefe).map(doUid)
+const timeParaRaide = (raide) => idsDoTimeDaRaide(raide).map(doUid)
   .map(({ id, nivel, a, d, s, shiny }) => ({ id, nivel, a, d, s, shiny: !!shiny }));
+
+// guarda o time montado só para uma raide. Sem lista, ou igual ao seu time, ela volta a acompanhar o seu
+function marcarTimeDaRaide(raide, uids) {
+  for (const [id, t] of Object.entries(estado.timesPontuais)) if (!(t.comeca > Date.now())) delete estado.timesPontuais[id];
+  if (!uids?.length || uids.join() === estado.time.join()) delete estado.timesPontuais[raide.id];
+  else estado.timesPontuais[raide.id] = { uids: [...uids], comeca: raide.comeca };
+}
 
 // o ícone shiny vem de outra fonte, num quadro de 68x56 com o mesmo desenho no meio de uma borda vazia:
 // recortado nos 40x30 do ícone comum, fica do tamanho dos outros
@@ -6806,26 +7115,62 @@ function seletorDeTime(escolhidos, explicacao) {
   return { conta, busca, grade, limpar };
 }
 
-function editarTimeDaRaide(raide) {
-  const { chefe } = raide;
-  const escolhidos = idsDoTimeDaRaide(chefe);
+// o card do chefe, para montar o time: o que bate nele e no que ele bate. `voltar` leva de volta a quem abriu
+function verChefe(raide, voltar) {
+  const e = ESPECIES[raide.chefe];
+  const regra = regraDaRaide(raide);
+  const contraEle = (ataque) => e.tipos.reduce((m, t) => m * (TIPOS[ataque][0].includes(t) ? 2
+    : TIPOS[ataque][1].includes(t) ? 0.5 : TIPOS[ataque][2].includes(t) ? 0.25 : 1), 1);
+  const nomes = (lista) => lista.map((t) => NOMES_TIPOS[t]).join(', ') || 'nenhum';
+  const chance = Math.round((RAIDES[raide.nivel].chance + bonusDoAmuletoDeCaptura()) * 100);
 
-  const topo = el('div', 'chefe-do-time');
-  topo.append(figuraDoChefe(raide), resumoDoChefe(raide));
-  const { conta, busca, grade, limpar } = seletorDeTime(escolhidos, 'lutam na ordem em que você tocar. O time da caçada não muda.');
+  const info = el('div', null, `<p>Nv ${regra.nivel} · HP ${numero(regra.hp)} · ${e.tipos.map((t) => NOMES_TIPOS[t]).join(' / ')}</p>
+    <p><span class="forte">Valem 3x nele: ${nomes(Object.keys(TIPOS).filter((t) => contraEle(t) > 1))}</span></p>
+    <p><span class="fraco">Quase não fazem efeito: ${nomes(Object.keys(TIPOS).filter((t) => contraEle(t) < 1))}</span></p>
+    <p><span class="fraco">Ele bate forte em: ${nomes([...new Set(e.tipos.flatMap((t) => TIPOS[t]?.[0] ?? []))])}</span></p>
+    <p>Quem capturar recebe no Nv ${RAIDES[raide.nivel].premio} · ${chance}% por Premier Ball</p>`);
 
-  const linha = el('div', 'linha');
-  linha.append(botao('Salvar', async () => {
-    if (!escolhidos.length) return janela('<p>Escolha pelo menos um Pokémon.</p>', [['Ok']]);
-    estado.timesDeRaide[chefe] = [...escolhidos];
+  $('#ficha .caixa').replaceChildren(
+    topoDoModal(`${nomeDoChefe(raide)} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`, fecharFicha, voltar),
+    figuraDoChefe(raide), info);
+  $('#ficha').classList.remove('hidden');
+}
+
+// no card da raide, tocar na figura ou no nome do chefe abre o card dele
+function comCardDoChefe(card, raide) {
+  const titulo = card.querySelector('.info > b');
+  titulo.append(el('small', 'info-chefe', ' ⓘ'));
+  for (const alvo of [card.querySelector(':scope > img'), titulo]) {
+    alvo.onclick = () => verChefe(raide);
+    alvo.classList.add('toque');
+  }
+  return card;
+}
+
+function editarTimeDaRaide(raide, escolhidos = idsDoTimeDaRaide(raide)) {
+  const topo = el('div', 'chefe-do-time toque');
+  topo.append(figuraDoChefe(raide), resumoDoChefe(raide), el('small', null, 'ⓘ Ver card'));
+  topo.onclick = () => verChefe(raide, () => editarTimeDaRaide(raide, escolhidos)); // volta com o que já foi marcado
+  const { conta, busca, grade, limpar } = seletorDeTime(escolhidos, 'lutam na ordem em que você tocar. Vale só para esta raide.');
+
+  const guardarEscolha = async (uids) => {
+    marcarTimeDaRaide(raide, uids);
     salvar();
     fecharFicha();
-    // quem já confirmou numa raide deste chefe passa a lutar com o time novo
-    for (const r of raides.filter((x) => x.chefe === chefe && faseDaRaide(x) === 'espera' && confirmei(x))) await confirmarNaRaide(r);
+    // quem já confirmou nesta raide passa a lutar com o time novo
+    const atual = raides.find((r) => r.id === raide.id) ?? raide;
+    if (faseDaRaide(atual) === 'espera' && confirmei(atual)) await confirmarNaRaide(atual);
     atualizarRaides(true);
-  }, 'comprar'), limpar, botao('Cancelar', fecharFicha));
+  };
 
-  $('#ficha .caixa').replaceChildren(el('h3', null, `Time contra ${ESPECIES[chefe].nome} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`),
+  const linha = el('div', 'linha');
+  linha.append(botao('Salvar', () => {
+    if (!escolhidos.length) return janela('<p>Escolha pelo menos um Pokémon.</p>', [['Ok']]);
+    guardarEscolha(escolhidos);
+  }, 'comprar'), botao('Usar meu time', () => guardarEscolha(null)), limpar, botao('Cancelar', fecharFicha));
+
+  $('#ficha .caixa').replaceChildren(
+    el('h3', null, `Time contra ${ESPECIES[raide.chefe].nome} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`),
     topo, conta, busca, grade, linha);
   $('#ficha').classList.remove('hidden');
 }
@@ -6848,8 +7193,9 @@ const autosDaChave = (chave) => {
 };
 const passouDoPrazo = (comeca) => comeca <= Date.now() - RAIDE_PRAZO;
 const rodadaAtual = () => Math.floor(Date.now() / RODADA_MS);
-// as raides que ainda esperam, estão lutando ou acabaram de lutar: a rodada de agora e as 3 de antes
-const rodadasQueImportam = () => Array.from({ length: 4 }, (_, i) => rodadaAtual() - 3 + i)
+// as raides que esperam, as que estão lutando e as do histórico: a rodada de agora, a anterior, a que pode estar
+// lutando e as RAIDE_HISTORICO de antes
+const rodadasQueImportam = () => Array.from({ length: RAIDE_HISTORICO + 3 }, (_, i) => rodadaAtual() - RAIDE_HISTORICO - 2 + i)
   .filter((n) => n * RODADA_MS >= Math.max(NOVA_ERA_DAS_RAIDES_MS, TEMPORADA_COMECA));
 
 function lerRaides() {
@@ -6934,13 +7280,12 @@ function juntarRaides() {
   raides = [...manuais, ...autos].sort((a, b) => b.comeca - a.comeca);
 }
 
-// no save ficam só as últimas raides em que você entrou: cada uma a mais é uma leitura do banco toda vez que o jogo
-// abre. Só sai a que já está resolvida (o prêmio entrou, ou não havia o que receber) e que não volta a ser lida
+// a raide em que você entrou e que já saiu do histórico não precisa continuar no save: cada uma a mais é uma leitura
+// do banco toda vez que o jogo abre. Só sai a que está resolvida (o prêmio entrou, ou não havia o que receber)
 function apararHistorico() {
   const recentes = new Set(rodadasQueImportam().map((n) => `r${n}`));
-  const sobram = Object.keys(estado.inscricoes).sort((a, b) => estado.inscricoes[b] - estado.inscricoes[a]).slice(RAIDE_HISTORICO);
   let saiu = false;
-  for (const id of sobram) {
+  for (const id of Object.keys(estado.inscricoes)) {
     const chave = chaveDoId(id);
     if (!chave?.startsWith('r') || recentes.has(chave)) continue; // as antigas, por hora, só saem pelo prazo
     const raide = raides.find((r) => r.id === id);
@@ -7028,7 +7373,7 @@ function atualizarRaides(forcar = false) {
   }
   marcarBotaoDoChat();
   if (!vendoRaides()) return;
-  const marca = JSON.stringify([erroDasRaides, estado.timeDaRaide, estado.timesDeRaide, estado.time, rodadaAtual(),
+  const marca = JSON.stringify([erroDasRaides, estado.timesPontuais, estado.time, rodadaAtual(),
     ...raides.map((r) => [r.id, faseDaRaide(r), turmaDaRaide(r).map((j) => [j.nome, j.time]), confirmei(r), desfechoDe(r), estado.caixa.length >= CAIXA_MAX])]);
   if (forcar || marca !== marcaDasRaides) {
     marcaDasRaides = marca;
@@ -7185,7 +7530,9 @@ function cartaoDeEspera(raide) {
   else if (!lotada) botoes.push(botao('Participar', () => confirmarNaRaide(raide), 'comprar'));
   botoes.push(botao('Editar time', () => editarTimeDaRaide(raide)));
 
-  const card = cardDaRaide(figuraDoChefe(raide), tituloDaRaide(raide), [conta, resumoDoChefe(raide), linhaDoCard(gente)], botoes, 'espera');
+  const linhas = [conta, resumoDoChefe(raide), linhaDoCard(gente)];
+  if (estado.timesPontuais[raide.id]) linhas.push(linhaDoCard('Time montado só para esta raide', 'forte'));
+  const card = cardDaRaide(figuraDoChefe(raide), tituloDaRaide(raide), linhas, botoes, 'espera');
   // confirmado, mostra o time que vai lutar; antes, o que iria
   const equipe = el('div', 'equipe');
   equipe.append(...(eu?.time ?? timeParaRaide(raide)).map(figuraDoIcone));
@@ -7245,12 +7592,13 @@ function desenharCartoesDaRaide() {
   if (!lugar) return;
   const por = { espera: cartaoDeEspera, luta: cartaoDeLuta, acabou: cartaoDeResultado };
   const peso = { espera: 0, luta: 0, acabou: 1 };
-  // das automáticas, o que já acabou só aparece se você entrou: senão seria uma pilha de raides dos outros
-  const ordem = raides.filter((r) => r.comeca > Date.now() - RAIDE_NA_TELA && (!r.auto || faseDaRaide(r) !== 'acabou' || confirmei(r)))
+  // a que já passou da hora e ainda não foi lida não aparece como se estivesse esperando
+  const ordem = raides.filter((r) => r.comeca > Date.now() - RAIDE_NA_TELA && (faseDaRaide(r) !== 'espera' || Date.now() < r.comeca + 60000))
     .sort((a, b) => peso[faseDaRaide(a)] - peso[faseDaRaide(b)] || b.comeca - a.comeca);
   let acabadas = 0;
-  const cartoes = ordem.filter((r) => faseDaRaide(r) !== 'acabou' || ++acabadas <= RAIDE_HISTORICO)
-    .map((r) => por[faseDaRaide(r)](r));
+  // o histórico são as últimas que aconteceram; fora dele só fica a que ainda tem prêmio esperando vaga na caixa
+  const cartoes = ordem.filter((r) => faseDaRaide(r) !== 'acabou' || ++acabadas <= RAIDE_HISTORICO || semEspaco(desfechoDe(r)))
+    .map((r) => comCardDoChefe(por[faseDaRaide(r)](r), r));
   if (!esperando().some((r) => r.auto)) {
     const hora = new Date((rodadaAtual() + 1) * RODADA_MS).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     cartoes.unshift(el('p', null, `🔥 Próxima raide às ${hora}.`));
@@ -7306,8 +7654,8 @@ const DICAS = {
       `O selvagem luta com o nível da área, mas chega na sua caixa com ${Math.round(NIVEL_NA_CAPTURA * 100)}% dele (Nv 89 vira ${nivelCapturado(89)}). Para ele ficar forte, é treinar.`,
       'Lendários não aparecem na caçada: só dá para pegar nas raides.',
       'Quem é evolução de outro Pokémon não aparece na caçada: cace o anterior e evolua com doces. Se quiser o shiny, cace o shiny do anterior e evolua.',
-      'Na Rota 1, na Rota 29 e na Rota 101 eles são mansos; nas outras áreas atacam.',
-      'Kanto, Johto e Hoenn têm áreas próprias, com os mesmos níveis.',
+      'Na Rota 1, na Rota 29, na Rota 101 e na Rota 201 eles são mansos; nas outras áreas atacam.',
+      'Kanto, Johto, Hoenn e Sinnoh têm áreas próprias, com os mesmos níveis.',
       'Cada área libera quando um Pokémon seu chega, lutando, ao primeiro nível dela.',
       'O Exp/h é a média real do XP que a caçada rendeu nos últimos 10 minutos. Começa a aparecer depois de uns 30 segundos e zera quando você troca de hunt.',
     ]],
@@ -7372,12 +7720,13 @@ const DICAS = {
   ],
   missoes: () => [
     ['Missões', [
-      'A Pokédex de Kanto e a de Johto, sem os lendários, viram 8 partes cada. Completar uma parte rende um pouco de XP da conta e de dinheiro.',
+      'A Pokédex de Kanto, a de Johto e a de Hoenn, sem os lendários, viram 8 partes cada. Completar uma parte rende um pouco de XP da conta e de dinheiro.',
       'A próxima missão só aparece depois de resgatar a anterior.',
       'Com a parte resgatada você pode desafiar o líder: a luta é de um contra um e você escolhe quem entra. Trocar no meio dá um golpe de graça para o inimigo.',
-      'Cada vitória dá uma insígnia. Completando as 8 de uma região, o seu perfil ganha a medalha de Mestre dela. Com as 8 de Kanto vem o Amuleto de Doces: +3 pontos na chance de doce.',
+      `Cada vitória dá uma insígnia. Completando as 8 de uma região, o seu perfil ganha a medalha de Mestre dela. Com as 8 de Kanto vem o Amuleto de Doces: +${Math.round(BONUS_DO_AMULETO * 100)} pontos na chance de doce.`,
       `Com as 8 de Johto vem a Faixa Muscular: +${Math.round(BONUS_DA_FAIXA * 100)}% de dano na caçada, para sempre, inclusive com o jogo fechado. Não vale em raide, arena nem ginásio.`,
-      'Kanto e Johto andam separados: dá para fazer as duas ao mesmo tempo.',
+      `Com as 8 de Hoenn vem o Amuleto de Captura: +${Math.round(BONUS_DE_CAPTURA * 100)} pontos na chance de cada bola, na caçada e na raide, para sempre.`,
+      'As regiões andam separadas: dá para fazer todas ao mesmo tempo.',
     ]],
   ],
   mercado: () => [
@@ -7410,6 +7759,7 @@ const DICAS = {
       'Seu time contra o de outro jogador, sorteado. A luta é automática.',
       'Em Montar time da arena você escolhe um time só dela, que não muda quando você troca o da caçada. Sem ele, luta o time da caçada.',
       'Quem está no time da arena não pode ser vendido nem anunciado.',
+      'Em Posicionar você escolhe a casa de cada um: 3 colunas (trás, meio e frente) e 4 fileiras. Cada um começa a luta ali.',
       'Nível e IV pesam mais que a espécie. Vantagem de tipo vale menos que na caçada.',
       `Uma batalha a cada ${ESPERA_DA_ARENA / 1000} segundos. Se o tempo da luta acabar, ganha quem sobrou com mais vida.`,
     ]],
@@ -7433,7 +7783,8 @@ const DICAS = {
       'A cada 10 minutos aparece uma raide, de nível sorteado (1 a 5; as de nível alto são mais raras), já mostrando o chefe. A luta é 20 minutos depois, então sempre tem raide esperando e as lutas começam em horários diferentes.',
       'O chat e a faixa de cima só avisam as raides de 4★ e 5★ (a 5★ é a dos lendários). As outras você vê aqui na aba.',
       `Confirme antes da luta (até ${RAIDE_VAGAS} pessoas por raide). Luta o time que aparece no card ao confirmar.`,
-      '"Editar time" monta o seu time contra aquele chefe, sem mexer no da caçada. Cada chefe guarda o seu: quando ele voltar, o time já está lá.',
+      'Nas raides vai o time que está com você. "Editar time" monta um diferente só para aquela raide, sem mexer no seu; "Usar meu time" desfaz.',
+      'Toque no chefe (ⓘ) para ver o card dele: o nível, o HP, que tipos batem forte nele e em quais ele bate.',
       'A luta é automática e acontece mesmo com o jogo fechado. Dá para assistir na hora ou depois.',
       'Cada um tem o seu time, e a vida do chefe é uma só. Ele só bate em área, forte e de tempos em tempos.',
       'Quem ficar sem Pokémon ainda captura se o grupo derrubar o chefe.',
@@ -7477,6 +7828,18 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '05.12.26.1',
+    itens: [
+      '❄ <b>Chegou Sinnoh:</b> os 107 Pokémon da 4ª geração, com 12 áreas novas, evoluções novas para antigos (como Magnezone, Rhyperior e Togekiss) e chefes nas raides.',
+      '🏅 <b>Ginásios de Hoenn:</b> 8 missões e 8 líderes. Com as 8 insígnias vem o Amuleto de Captura: +5% na chance de cada bola, na caçada e nas raides.',
+      '🍬 <b>Amuleto de Doces:</b> o prêmio dos ginásios de Kanto agora dá +5% de chance de doce (era +3%).',
+      '🧭 <b>Formação na arena:</b> em Posicionar, escolha a casa onde cada Pokémon começa a luta.',
+      '📜 <b>Histórico de raides:</b> agora mostra as 10 últimas que aconteceram, e não só as que você entrou.',
+      '🔥 <b>Time nas raides:</b> vai o time que está com você; em Editar time dá para mudar só para uma raide. Toque no chefe para ver o card dele.',
+      '🏪 <b>Anunciar Pokémon:</b> agora aparecem todos os que estão livres, em lista, como na venda de doces.',
+    ],
+  },
+  {
     versao: '03.12.26.7',
     itens: [
       '⚔ <b>Time da arena:</b> na aba Arena, monte um time só dela. Pode trocar o time da caçada para upar sem enfraquecer a arena. O XP das batalhas vai para o time que lutou.',
@@ -7488,12 +7851,6 @@ const ATUALIZACOES = [
       '🌋 <b>Chegou Hoenn:</b> os 135 Pokémon da 3ª geração, com 12 áreas novas nos mesmos níveis de Kanto e Johto. Escolha Hoenn na Hunt e na Dex. Na caçada só aparecem as formas iniciais: junte doces para evoluir.',
       '🔥 <b>Raides:</b> entraram chefes de Hoenn, com os Regis, Latias, Latios, Kyogre, Groudon, Rayquaza, Jirachi e Deoxys no 5★.',
       '⭐ <b>Favoritos:</b> na ficha, favorite um Pokémon para ele não ser vendido nem anunciado sem querer.',
-    ],
-  },
-  {
-    versao: '03.12.26.5',
-    itens: [
-      '🧹 <b>Jogo mais leve:</b> a aba Raides mostra as 10 últimas raides, e este canal guarda as 3 últimas atualizações.',
     ],
   },
 ];
@@ -8018,7 +8375,7 @@ const LIMITE_OFFLINE_S = 8 * 3600;
 const PASSO_S = 0.2;
 const $ = (s) => document.querySelector(s);
 const retrato = (id, shiny) =>
-  imagem(`${SPRITES}/pokemon/versions/generation-iii/firered-leafgreen/${shiny ? 'shiny/' : ''}${id}.png`).src;
+  imagem(`${SPRITES}/pokemon/versions/${geracaoDe(id) < 4 ? 'generation-iii/firered-leafgreen' : 'generation-iv/platinum'}/${shiny ? 'shiny/' : ''}${id}.png`).src;
 
 let abaAtual = 'hunt';
 let ultimaAba = 0;
@@ -8273,7 +8630,7 @@ setInterval(() => {
 const marcaDaLista = () => `${total()}-${estado.nivelRecorde}`;
 
 // Hunt e Dex mostram uma região de cada vez
-const REGIOES = ['Kanto', 'Johto', 'Hoenn']; // na ordem das gerações
+const REGIOES = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh']; // na ordem das gerações
 const regiaoDe = (id) => REGIOES[geracaoDe(id) - 1];
 let regiaoDaHunt = null;
 let regiaoDaDex = 'Kanto';
