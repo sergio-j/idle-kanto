@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261205130827">
+<meta name="versao" content="20261205131544">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -1761,7 +1761,7 @@ function soltar(uids) {
 // o doce que sobra vira XP: 100 doces, de qualquer família e podendo misturar, fazem 1 Exp Candy. O XP de cada uma é fixo
 // e pequeno de propósito: ajuda quem está começando, mas subir lutando continua rendendo bem mais. Não há limite de uso.
 const DOCES_POR_EXP_CANDY = 100;
-const XP_DA_EXP_CANDY = 5000;
+const XP_DA_EXP_CANDY = 10000;
 
 // o doce que falta para levar quem está nesta espécie até a última evolução
 const custoAteOFim = (id) => (evolucoesDe(id).length ? custoEvolucao(id) + Math.max(...evolucoesDe(id).map(custoAteOFim)) : 0);
@@ -8178,6 +8178,12 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '05.12.26.7',
+    itens: [
+      '🍭 <b>Exp Candy em dobro:</b> cada uma agora dá 10.000 XP, e um nível 1 vai ao 18 com uma. O preço continua 100 doces, e as que você já tinha guardadas valem o novo valor.',
+    ],
+  },
+  {
     versao: '05.12.26.6',
     itens: [
       '🍭 <b>Exp Candy:</b> doce sobrando agora vira XP. Na Loja, em "Trocar doces", 100 doces de qualquer família (podendo misturar) fazem 1 Exp Candy.',
@@ -8189,13 +8195,6 @@ const ATUALIZACOES = [
     itens: [
       '⭐ <b>Raides lendárias:</b> acabou o limite de dano por pessoa. Quem está forte bate à vontade, e quem participa ganha as Premier Balls, não importa o dano. Os chefes 5★ continuam com 30% menos HP.',
       '🔴 <b>Pokébola:</b> o arremesso ficou mais discreto, sem o rastro forte e as faíscas.',
-    ],
-  },
-  {
-    versao: '05.12.26.4',
-    itens: [
-      '⭐ <b>Raides lendárias:</b> os chefes 5★ estão com 30% menos HP, e cada pessoa tira no máximo 30% dele: precisa de pelo menos 4 pessoas, com times bons.',
-      '🍬 <b>Soltar:</b> agora são 5 da mesma família para ganhar 1 doce (eram 3). O que você já soltou e ainda não virou doce continua contando.',
     ],
   },
 ];
