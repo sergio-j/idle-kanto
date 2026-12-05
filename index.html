@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261205091724">
+<meta name="versao" content="20261205095259">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -1360,6 +1360,7 @@ function estadoNovo() {
     doces: {}, // por família
     soltos: {}, // por família: soltos que ainda não completaram um doce
     vendaAbaixo: 0, // vende na hora da captura quem tiver IV menor que isto (0 = desligado)
+    soltarNaCaptura: false, // em vez de vender esses, solta para ganhar doce
     limiteBom: 80, // IV a partir do qual a venda pede confirmação
     pendentes: [], // pedidos ao mercado ainda sem resposta
     pedidosDeTroca: [], // o que saiu da caixa para uma troca e ainda não teve resposta
@@ -1732,19 +1733,24 @@ function contaDaSoltura(lista) {
 
 const docesDaSoltura = (lista) => contaDaSoltura(lista).reduce((soma, c) => soma + c.doces, 0);
 
-function soltar(uids) {
-  const saem = new Set(uids);
-  const vao = estado.caixa.filter((p) => saem.has(p.uid) && podeSoltar(p));
-  const conta = contaDaSoltura(vao);
-  const foram = new Set(vao);
-  estado.caixa = estado.caixa.filter((p) => !foram.has(p));
+// anota a sobra de cada família e entrega os doces completados; devolve quantos vieram
+function darDocesDaSoltura(lista) {
+  const conta = contaDaSoltura(lista);
   estado.soltos ??= {};
   for (const { f, doces, sobra } of conta) {
     estado.soltos[f] = sobra;
     if (doces) ganharDoces(f, doces);
   }
   sujo = true;
-  return { quantos: vao.length, doces: conta.reduce((soma, c) => soma + c.doces, 0) };
+  return conta.reduce((soma, c) => soma + c.doces, 0);
+}
+
+function soltar(uids) {
+  const saem = new Set(uids);
+  const vao = estado.caixa.filter((p) => saem.has(p.uid) && podeSoltar(p));
+  const foram = new Set(vao);
+  estado.caixa = estado.caixa.filter((p) => !foram.has(p));
+  return { quantos: vao.length, doces: darDocesDaSoltura(vao) };
 }
 
 // ---------- mapa ----------
@@ -2462,8 +2468,13 @@ function resolverCaptura({ s, bola: tipo }) {
   }
   const paraOCard = { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: p.shiny }; // o que o toque no nome mostra
   if (!novo && !p.shiny && ivPct(p) < estado.vendaAbaixo) {
-    estado.dinheiro += preco(p);
     estado.capturados[p.id] = true;
+    if (estado.soltarNaCaptura) { // em vez do dinheiro, conta para o doce da família
+      const doces = darDocesDaSoltura([p]);
+      if (doces) textoNoMapa({ x: s.x, y: s.y - 0.7 }, '+doce', '#ff90d0');
+      return escrever(`Capturou ${nome} e soltou${doces ? ' · +1 doce' : ''}`, paraOCard);
+    }
+    estado.dinheiro += preco(p);
     return escrever(`Capturou ${nome} e vendeu por ₽${preco(p)}`, paraOCard);
   }
   guardar(p);
@@ -7793,7 +7804,7 @@ const DICAS = {
       '"Capturar" escolhe quem leva bola quando cai. Shiny é sempre capturado.',
       'Dá para usar uma bola para repetidos e outra para espécies novas e shiny.',
       'Cada selvagem caído leva uma bola só: se escapar, foi embora.',
-      'Venda automática vende na hora quem tiver IV abaixo do limite. Nunca vende shiny nem o primeiro da espécie.',
+      `Venda automática vende na hora quem tiver IV abaixo do limite. Em "Soltar", em vez de dinheiro vem doce: 1 a cada ${SOLTOS_POR_DOCE} da mesma família. Nunca pega shiny nem o primeiro da espécie.`,
       'Poções são usadas quando o HP cai abaixo da porcentagem que você escolher.',
       `Arena automática: uma batalha a cada ${ESPERA_DA_ARENA / 1000} segundos com o jogo aberto, valendo os mesmos pontos das suas e ${emPct(XP_NA_AUTOMATICA)} do XP. Os resultados ficam em Chat, Batalha.`,
     ]],
@@ -7950,6 +7961,12 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '05.12.26.3',
+    itens: [
+      '🤖 <b>Bot solta por doce:</b> na aba Bot, escolha "Soltar": quem for capturado com IV abaixo do seu limite vira doce (1 a cada 3 da família) em vez de dinheiro.',
+    ],
+  },
+  {
     versao: '05.12.26.2',
     itens: [
       '⚖ <b>Slaking:</b> perdeu 25% do ataque. Continua no topo, agora ao lado do Garchomp.',
@@ -7969,12 +7986,6 @@ const ATUALIZACOES = [
       '📜 <b>Histórico de raides:</b> agora mostra as 10 últimas que aconteceram, e não só as que você entrou.',
       '🔥 <b>Time nas raides:</b> vai o time que está com você; em Editar time dá para mudar só para uma raide. Toque no chefe para ver o card dele.',
       '🏪 <b>Anunciar Pokémon:</b> agora aparecem todos os que estão livres, em lista, como na venda de doces.',
-    ],
-  },
-  {
-    versao: '03.12.26.7',
-    itens: [
-      '⚔ <b>Time da arena:</b> na aba Arena, monte um time só dela. Pode trocar o time da caçada para upar sem enfraquecer a arena. O XP das batalhas vai para o time que lutou.',
     ],
   },
 ];
@@ -8656,13 +8667,14 @@ function escolherHunt(id) {
   if (!escolherVarios) $('#mapa').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-// limite da venda na hora da captura; em 100 só sobram os normais perfeitos (e os shiny)
+// limite do que não fica na hora da captura (vendido ou solto); em 100 só sobram os normais perfeitos (e os shiny)
 function definirVendaAbaixo(valor) {
   const v = Math.max(0, Math.min(100, Math.floor(Number(valor) || 0)));
   const aplicar = () => { estado.vendaAbaixo = v; mudou(); };
   if (v > estado.limiteBom) {
-    return perguntar(`<p class="alerta">⚠ Isso vende Pokémon bons (IV a partir de ${estado.limiteBom}%).</p>
-      <p>Vender automaticamente tudo abaixo de ${v}%. Tem certeza?</p>`, aplicar);
+    const solta = estado.soltarNaCaptura;
+    return perguntar(`<p class="alerta">⚠ Isso ${solta ? 'solta' : 'vende'} Pokémon bons (IV a partir de ${estado.limiteBom}%).</p>
+      <p>${solta ? 'Soltar' : 'Vender'} automaticamente tudo abaixo de ${v}%. Tem certeza?</p>`, aplicar);
   }
   aplicar();
 }
@@ -8686,16 +8698,23 @@ function secaoDeCaptura() {
 
 function secaoDeVenda() {
   const atual = estado.vendaAbaixo;
-  const secao = el('div', null, `<h4>Venda automática: ${atual ? `abaixo de ${atual}% IV` : 'desligada'}</h4>`);
+  const solta = !!estado.soltarNaCaptura;
+  const secao = el('div', null, `<h4>${solta ? 'Soltura' : 'Venda'} automática: ${atual ? `abaixo de ${atual}% IV` : 'desligada'}</h4>`);
+  const destino = el('div', 'linha');
+  for (const [texto, valor] of [['Vender (dinheiro)', false], ['🍬 Soltar (doce)', true]]) {
+    destino.append(botao(texto, () => { estado.soltarNaCaptura = valor; mudou(); }, solta === valor ? 'on' : ''));
+  }
   const linha = el('div', 'linha');
   for (const v of [0, 50, 60, 70, 80]) {
     linha.append(botao(v ? `< ${v}%` : 'Desligada', () => definirVendaAbaixo(v), atual === v ? 'on' : ''));
   }
   secao.append(
-    el('p', null, 'Ao capturar, vender quem tiver IV abaixo de:'),
+    destino,
+    el('p', null, `Ao capturar, ${solta ? 'soltar' : 'vender'} quem tiver IV abaixo de:`),
     linha,
     campoNumero('Outro valor (%)', atual, definirVendaAbaixo),
   );
+  if (solta) secao.append(el('p', null, `A cada ${SOLTOS_POR_DOCE} da mesma família vem 1 doce. Para pegar os repetidos, deixe Capturar em "todos que caírem".`));
   return secao;
 }
 
