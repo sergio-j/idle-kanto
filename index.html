@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261205015503">
+<meta name="versao" content="20261205091724">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -1234,6 +1234,23 @@ for (const e of ESPECIES.slice(1)) {
   e.goDef = Math.round(Math.round(2 * (0.625 * Math.max(def, spd) + 0.375 * Math.min(def, spd))) * modVel);
   e.goSta = Math.floor(hp * 1.75 + 50);
 }
+
+// ---------- equilíbrio ----------
+// Ajustes nossos por cima da conta acima. Os valores de antes ficam em `deAntes`: as raides já lutadas usam eles
+const EQUILIBRIO = {
+  289: { goAtk: 239 }, // Slaking: sem a preguiça dos jogos originais passava de todos; perde 25% do ataque
+  // fracos que só aparecem nas áreas altas: sobem para uns 40% da força que o Slaking tinha
+  201: { goAtk: 220, goDef: 130, goSta: 150 }, // Unown
+  202: { goAtk: 130, goDef: 144 }, // Wobbuffet (o HP dele já é enorme)
+  222: { goAtk: 160, goDef: 205, goSta: 176 }, // Corsola
+  235: { goAtk: 180, goDef: 150, goSta: 190 }, // Smeargle
+  370: { goAtk: 175, goDef: 160, goSta: 190 }, // Luvdisc
+};
+for (const [id, novo] of Object.entries(EQUILIBRIO)) {
+  const e = ESPECIES[id];
+  e.deAntes = { goAtk: e.goAtk, goDef: e.goDef, goSta: e.goSta };
+  Object.assign(e, novo);
+}
 </script>
 <script>
 // Regras do jogo. Não toca na tela: roda igual com o jogo aberto ou calculando o tempo fora.
@@ -1294,8 +1311,7 @@ function ajustarIV(p) {
   return p;
 }
 
-function atributos(p) {
-  const e = ESPECIES[p.id];
+function atributos(p, e = ESPECIES[p.id]) {
   const m = cpm(p.nivel) * bonusDe(p);
   return {
     atk: (e.goAtk + p.a) * m,
@@ -1342,6 +1358,7 @@ function estadoNovo() {
     casasDaArena: {}, // a formação: uid -> casa do tabuleiro; vazio = a posição de sempre
     trocaAuto: true,
     doces: {}, // por família
+    soltos: {}, // por família: soltos que ainda não completaram um doce
     vendaAbaixo: 0, // vende na hora da captura quem tiver IV menor que isto (0 = desligado)
     limiteBom: 80, // IV a partir do qual a venda pede confirmação
     pendentes: [], // pedidos ao mercado ainda sem resposta
@@ -1696,6 +1713,38 @@ function repetidos(manter = 1) {
       quantos[p.id] = (quantos[p.id] ?? 0) + 1;
       return quantos[p.id] > manter && podeVender(p) && !p.shiny && ivPct(p) < 100;
     });
+}
+
+// ---------- soltar ----------
+// em vez de vender, soltar: a cada 3 da mesma família vem 1 doce dela
+const SOLTOS_POR_DOCE = 3;
+const podeSoltar = (p) => podeVender(p) && !p.shiny; // shiny solto não teria volta
+
+// quanto cada família da lista rende; o que sobra fica contado para a próxima vez
+function contaDaSoltura(lista) {
+  const quantos = {};
+  for (const p of lista) {
+    const f = familia(p.id);
+    quantos[f] = (quantos[f] ?? estado.soltos?.[f] ?? 0) + 1;
+  }
+  return Object.entries(quantos).map(([f, n]) => ({ f: Number(f), doces: Math.floor(n / SOLTOS_POR_DOCE), sobra: n % SOLTOS_POR_DOCE }));
+}
+
+const docesDaSoltura = (lista) => contaDaSoltura(lista).reduce((soma, c) => soma + c.doces, 0);
+
+function soltar(uids) {
+  const saem = new Set(uids);
+  const vao = estado.caixa.filter((p) => saem.has(p.uid) && podeSoltar(p));
+  const conta = contaDaSoltura(vao);
+  const foram = new Set(vao);
+  estado.caixa = estado.caixa.filter((p) => !foram.has(p));
+  estado.soltos ??= {};
+  for (const { f, doces, sobra } of conta) {
+    estado.soltos[f] = sobra;
+    if (doces) ganharDoces(f, doces);
+  }
+  sujo = true;
+  return { quantos: vao.length, doces: conta.reduce((soma, c) => soma + c.doces, 0) };
 }
 
 // ---------- mapa ----------
@@ -2199,6 +2248,13 @@ function golpear(atacante, defensor, onde, reducao = 1) {
 const BONUS_DA_FAIXA = 0.1;
 const forcaNaCacada = () => FORCA_DO_SEU_GOLPE * (temFaixa() ? 1 + BONUS_DA_FAIXA : 1);
 
+// ---------- o Ditto ----------
+const DITTO = 132;
+// transformado ele fica com a espécie do adversário (ataque, defesa, tipos e golpe) e mantém o próprio HP, nível e IVs
+const transformado = (p, idAlvo) => (p.id === DITTO && idAlvo ? { ...p, id: idAlvo } : p);
+// quem está lutando por você na caçada: o Ditto copia o selvagem que está enfrentando
+const formaEmCampo = (p) => transformado(p, mundo?.alvo && !mundo.alvo.caido ? mundo.alvo.id : null);
+
 // ---------- poções ----------
 
 function comprarPocao(tipo, qtd) {
@@ -2373,10 +2429,13 @@ function melhorarIV(p, minimo) {
   return p;
 }
 
+// quem é capturado com uma taxa diferente da do jogo (o preço de venda continua pela do jogo)
+const TAXA_NA_CAPTURA = { 374: 45 }; // Beldum pedia a sorte de um lendário: agora é como o Bagon, da mesma área
+
 // dos difíceis (taxa até 45) fica a taxa do jogo; o que passa disso conta bem menos
 function chanceDeCaptura(id, tipo, shiny = false) {
   const { mult, multShiny = 1 } = BOLAS[tipo];
-  const { taxa } = ESPECIES[id];
+  const taxa = TAXA_NA_CAPTURA[id] ?? ESPECIES[id].taxa;
   const ajustada = Math.min(taxa, 45) + Math.max(0, taxa - 45) * 0.4;
   const chance = Math.min(0.9, (ajustada / 255) * 0.6 * mult + 0.02);
   const normal = shiny ? Math.min(0.95, chance * SHINY_CAPTURA * multShiny) : chance;
@@ -2470,9 +2529,10 @@ function atacarEmArea(p, dt) {
   // espera juntar pelo menos dois, a não ser que só reste um
   if (!perto.length || perto.length < Math.min(2, vivos.length)) return;
   mundo.esperaArea = ESPERA_AREA;
-  efeitoVisual('area', mundo.par, mundo.par, tipoDoGolpe(p.id));
+  const forma = formaEmCampo(p);
+  efeitoVisual('area', mundo.par, mundo.par, tipoDoGolpe(forma.id));
   for (const s of perto) {
-    s.vida -= golpear(p, s, s, forcaNaCacada() * 0.8);
+    s.vida -= golpear(forma, s, s, forcaNaCacada() * 0.8);
     if (s.vida <= 0) derrotar(p, s);
   }
 }
@@ -2487,8 +2547,9 @@ function atacarAlvo(p, dt) {
   mundo.t += dt;
   if (mundo.t < 1 || entre(mundo.par, s) > 2.6) return;
   mundo.t = 0;
-  efeitoVisual('tiro', mundo.par, s, tipoDoGolpe(p.id));
-  s.vida -= golpear(p, s, s, forcaNaCacada());
+  const forma = formaEmCampo(p);
+  efeitoVisual('tiro', mundo.par, s, tipoDoGolpe(forma.id));
+  s.vida -= golpear(forma, s, s, forcaNaCacada());
   if (s.vida <= 0) derrotar(p, s);
 }
 
@@ -2502,7 +2563,7 @@ function ataquesDosSelvagens(p, dt) {
     s.golpe = 2;
     efeitoVisual('tiro', s, mundo.par, tipoDoGolpe(s.id));
     // quem não é o seu alvo bate mais fraco, para cinco de uma vez não serem injustos
-    mundo.vidas[p.uid] = vidaDe(p) - golpear(s, p, mundo.par, alvo ? 0.45 : 0.16);
+    mundo.vidas[p.uid] = vidaDe(p) - golpear(s, formaEmCampo(p), mundo.par, alvo ? 0.45 : 0.16);
     if (mundo.vidas[p.uid] <= 0) return desmaiar(p);
   }
 }
@@ -2705,6 +2766,15 @@ function barra(x, y, fracao) {
   bloco(fracao > 0.5 ? '#58d080' : fracao > 0.2 ? '#f8c030' : '#f05848', x + 7, y, Math.max(0, 36 * fracao), 6);
 }
 
+// um Dittinho ao lado da barra de vida: é como se sabe que aquele ali é o seu Ditto transformado
+function seloDoDitto(x, y) {
+  const img = icone(DITTO);
+  if (!carregada(img)) return;
+  bloco('#303840', x - 18, y - 10, 24, 24);
+  bloco('#f8e8f8', x - 16, y - 8, 20, 20);
+  ctx.drawImage(img, x - 30, y - 24, 48, 36); // o desenho ocupa só o meio de baixo do ícone
+}
+
 // os ícones vêm quase todos do mesmo tamanho: os grandes ganham um aumento discreto no mapa
 const TAMANHOS = new Map([
   // os gigantes: Arbok, Onix, Gyarados, Lapras, Snorlax e Dragonair
@@ -2886,17 +2956,19 @@ function desenhar() {
     coisas.push({
       y: par.y,
       pintar: () => {
-        desenharPokemon(p.id, px(par.x), py(par.y), {
+        const forma = formaEmCampo(p);
+        desenharPokemon(forma.id, px(par.x), py(par.y), {
           virado: lutando ? alvo.x > par.x : mundo.rumo.x > 0,
           shiny: p.shiny,
           pulo: pulinho(par.andando),
         });
-        const alto = alturaExtra(p.id);
+        const alto = alturaExtra(forma.id);
         barra(px(par.x), py(par.y) - 18 - alto, vidaDe(p) / atributos(p).hp);
+        if (forma !== p) seloDoDitto(px(par.x), py(par.y) - 18 - alto);
         if (temArea(p.id)) { // carga do ataque em área, na cor do tipo
           const carga = 1 - Math.max(0, mundo.esperaArea) / ESPERA_AREA;
           bloco('#303840', px(par.x) + 6, py(par.y) - 11 - alto, 38, 6);
-          bloco(carga >= 1 ? '#ffffff' : COR_TIPO[tipoDoGolpe(p.id)], px(par.x) + 7, py(par.y) - 10 - alto, 36 * Math.min(1, carga), 4);
+          bloco(carga >= 1 ? '#ffffff' : COR_TIPO[tipoDoGolpe(forma.id)], px(par.x) + 7, py(par.y) - 10 - alto, 36 * Math.min(1, carga), 4);
         }
       },
     });
@@ -3316,6 +3388,30 @@ function venderComAviso(lista, depois) {
   });
 }
 
+// soltar não rende dinheiro: rende doce (shiny, favoritos e quem está num time ficam)
+function soltarComAviso(lista, depois) {
+  const vao = lista.filter(podeSoltar);
+  if (!vao.length) return janela('<p>Nada para soltar. Shiny, favoritos e quem está num time ficam.</p>', [['Ok']]);
+  const ficam = lista.length - vao.length;
+  const bons = vao.filter(ehBom).sort((a, b) => ivPct(b) - ivPct(a));
+  let texto = `<p>Soltar <b>${vao.length}</b> Pokémon e ganhar <b>🍬 ${docesDaSoltura(vao)}</b>?</p>
+    <p>A cada ${SOLTOS_POR_DOCE} da mesma família vem 1 doce dela. O que sobrar conta na próxima vez. Quem é solto não volta.</p>`;
+  if (ficam) texto += `<p>${ficam} da escolha ${ficam === 1 ? 'fica' : 'ficam'}: shiny não se solta.</p>`;
+  if (bons.length) {
+    const nomes = bons.slice(0, 8).map((p) => `${ESPECIES[p.id].nome} com IV <b>${ivPct(p)}%</b>`).join('<br>');
+    texto = `<p class="alerta">⚠ Você está tentando soltar ${bons.length === 1 ? 'um Pokémon bom' : `${bons.length} Pokémon bons`}:</p>
+      <p>${nomes}${bons.length > 8 ? `<br>e mais ${bons.length - 8}` : ''}</p>${texto}`;
+  }
+  perguntar(texto, () => {
+    const { quantos, doces } = soltar(vao.map((p) => p.uid));
+    escrever(`Soltou ${quantos} Pokémon e ganhou ${doces} doce${doces === 1 ? '' : 's'}.`);
+    comemorar(`🍬 +${doces} doce${doces === 1 ? '' : 's'}`);
+    marcados.clear();
+    depois?.();
+    mudou();
+  });
+}
+
 // ---------- lista ----------
 
 const guardados = () => estado.caixa.filter((p) => !noTime(p.uid));
@@ -3392,7 +3488,7 @@ function painelFiltros() {
 }
 
 function painelVendaRapida() {
-  const d = painel('Venda rápida', vendaAberta, (v) => { vendaAberta = v; });
+  const d = painel('Vender ou soltar', vendaAberta, (v) => { vendaAberta = v; });
   const controles = el('div', 'controles');
   controles.append(
     campoNumero('IV abaixo de (%)', ivDaVenda, (v) => { ivDaVenda = Number(v); }),
@@ -3401,6 +3497,8 @@ function painelVendaRapida() {
     opcao('Repetidos: manter por espécie', manterRepetidos,
       [1, 2, 3, 6, 10].map((n) => [n, `${n} melhores`]), (v) => { manterRepetidos = Number(v); }),
     botao(`Vender ${repetidos(manterRepetidos).length} repetidos`, () => venderComAviso(repetidos(manterRepetidos))),
+    botao(`Soltar ${repetidos(manterRepetidos).length} repetidos (🍬 ${docesDaSoltura(repetidos(manterRepetidos))})`,
+      () => soltarComAviso(repetidos(manterRepetidos))),
   );
   d.append(controles);
   return d;
@@ -3505,7 +3603,7 @@ function abaCaixa(aba) {
   if (trocandoLugar === null) {
     aba.append(painelVendaRapida(), painelDoces());
     const acoes = el('div', 'linha');
-    acoes.append(botao(selecionando ? 'Sair da seleção' : 'Selecionar para vender', () => {
+    acoes.append(botao(selecionando ? 'Sair da seleção' : 'Selecionar vários', () => {
       selecionando = !selecionando;
       marcados.clear();
       mudou();
@@ -3515,10 +3613,14 @@ function abaCaixa(aba) {
       const vende = botao(`Vender ${marcados.size} por ${dinheiro(valor)}`,
         () => venderComAviso([...marcados].map(doUid)), 'vender');
       vende.disabled = !marcados.size;
+      const solta = botao(`Soltar (🍬 ${docesDaSoltura([...marcados].map(doUid).filter(podeSoltar))})`,
+        () => soltarComAviso([...marcados].map(doUid)));
+      solta.disabled = !marcados.size;
       acoes.append(
         botao('Marcar todos da lista', () => { for (const p of filtrados().filter(podeVender)) marcados.add(p.uid); mudou(); }),
         botao('Desmarcar', () => { marcados.clear(); mudou(); }),
         vende,
+        solta,
       );
     }
     aba.append(acoes);
@@ -4872,7 +4974,7 @@ function criarLuta(meu, deles) {
   const unidades = [meu, deles].flatMap((time, lado) => time.map((p, i) => {
     const atributo = atributosPvP(p);
     return {
-      p, lado, ...atributo, vida: atributo.hp,
+      p, lado, ...atributo, vida: atributo.hp, ...(p.id === DITTO && { ditto: p }),
       ...lugarNaLuta(p, i, lado),
       golpe: Math.random(),
     };
@@ -4881,6 +4983,16 @@ function criarLuta(meu, deles) {
 }
 
 const vivosDo = (luta, lado) => luta.unidades.filter((u) => u.lado === lado && u.vida > 0);
+
+// o Ditto vira uma cópia de quem enfrenta, e só troca quando o copiado cai. O HP continua o dele
+function copiarNaLuta(luta, u, alvo) {
+  u.copiado = alvo;
+  if (alvo.p.id === u.p.id) return; // já está igual
+  u.p = transformado(u.ditto, alvo.p.id);
+  const { atk, def } = atributosPvP(u.p);
+  Object.assign(u, { atk, def });
+  luta.textos.push({ x: u.x, y: u.y, texto: 'Transformou!', cor: '#ff90d0', t: 0 });
+}
 
 function passoDaLuta(luta, dt) {
   luta.t += dt;
@@ -4895,6 +5007,7 @@ function passoDaLuta(luta, dt) {
     if (u.vida <= 0) continue;
     const alvo = vivosDo(luta, 1 - u.lado).sort((a, b) => entre(u, a) - entre(u, b))[0];
     if (!alvo) break;
+    if (u.ditto && !(u.copiado?.vida > 0)) copiarNaLuta(luta, u, alvo);
     u.virado = alvo.x > u.x;
     // a meia casa de folga é necessária: quem anda para em 170,0000000001 e ficaria "chegando" para sempre
     u.andando = entre(u, alvo) > ALCANCE_PVP + 0.5;
@@ -5168,6 +5281,7 @@ function desenharArena() {
       virado: u.virado ?? !u.lado, caido: u.vida <= 0, shiny: u.p.shiny, pulo: pulinho(u.andando && !luta.fim),
     });
     if (u.vida > 0) barra(u.x - CASA / 2, u.y - 44 - alturaExtra(u.p.id), u.vida / u.hp);
+    if (u.vida > 0 && u.ditto && u.p.id !== DITTO) seloDoDitto(u.x - CASA / 2, u.y - 44 - alturaExtra(u.p.id));
   }
   for (const g of luta.tiros) {
     ctx.save();
@@ -5868,6 +5982,7 @@ function desenharGinasio() {
         virado: u.virado ?? !u.lado, caido: u.vida <= 0, shiny: u.p.shiny, pulo: pulinho(u.andando && !luta.fim),
       });
       if (u.vida > 0) barra(u.x - CASA / 2, u.y - 44 - alturaExtra(u.p.id), u.vida / u.hp);
+      if (u.vida > 0 && u.ditto && u.p.id !== DITTO) seloDoDitto(u.x - CASA / 2, u.y - 44 - alturaExtra(u.p.id));
     }
     for (const g of luta.tiros) {
       ctx.save();
@@ -6432,13 +6547,18 @@ function turmaDaRaide(raide) {
     .slice(0, RAIDE_VAGAS);
 }
 
+// os ajustes de equilíbrio de Pokémon (stats.js) valem nas raides que lutam a partir desta hora
+const EQUILIBRIO_NAS_RAIDES_MS = Date.UTC(2026, 11, 5, 18, 0, 0);
+const especieNaRaide = (raide, id) => (raide.comeca < EQUILIBRIO_NAS_RAIDES_MS
+  ? { ...ESPECIES[id], ...ESPECIES[id].deAntes } : ESPECIES[id]);
+
 function criarRaide(raide, turma = turmaDaRaide(raide)) {
   const regra = regraDaRaide(raide);
   const rng = sementeDaRaide(raide.semente);
   const jogadores = turma.map((j) => ({
     uid: j.uid,
     nome: j.nome,
-    time: j.time.map((p) => { const a = atributos(p); return { p, ...a, vida: a.hp }; }),
+    time: j.time.map((p) => { const a = atributos(p, especieNaRaide(raide, p.id)); return { p, ...a, vida: a.hp }; }),
     ativo: 0, dano: 0, golpe: rng() * RAIDE_REGRAS.ritmo, golpes: 0, troca: 0, fora: false,
   }));
   return {
@@ -7699,12 +7819,14 @@ const DICAS = {
     ['🍬 Doces e evolução', [
       `Cada Pokémon derrubado tem ${emPct(chanceDeDoce())} de chance de render 1 doce, capturando ou não.`,
       'O doce é da família: serve para Charmander, Charmeleon e Charizard, por exemplo.',
+      `Repetido também vira doce: em "Vender ou soltar" ou em "Selecionar vários", solte. A cada ${SOLTOS_POR_DOCE} da mesma família vem 1 doce; o que sobra conta na próxima vez.`,
       'Para evoluir, toque no Pokémon. Nível e IV continuam os mesmos.',
       'Quem está na última evolução (ou não evolui) ganha ataque em área.',
     ]],
     ['Time', [
       `Até ${TIME_MAX}. Só quem está em campo ganha XP na caçada; o nível vai até ${NIVEL_MAX}.`,
       'Quem você captura entra direto no time enquanto houver vaga (até 6); depois, vai para a caixa.',
+      'O Ditto se transforma em quem está enfrentando, na caçada, na arena e no ginásio: copia ataque, defesa e tipo, mas o HP continua o dele. Na raide ele não muda.',
       'Quem está no banco recupera HP aos poucos. Quem desmaia volta em 30 segundos.',
       'Se não sobrar ninguém de pé, o time descansa 10 segundos e volta cheio.',
       'Quem está no time não pode ser vendido nem anunciado.',
@@ -7828,6 +7950,16 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '05.12.26.2',
+    itens: [
+      '⚖ <b>Slaking:</b> perdeu 25% do ataque. Continua no topo, agora ao lado do Garchomp.',
+      '💪 <b>Reforço:</b> Smeargle, Luvdisc, Wobbuffet, Unown e Corsola ficaram bem mais fortes (os selvagens também).',
+      '🎯 <b>Beldum:</b> a captura ficou igual à do Bagon, bem mais fácil.',
+      '🟣 <b>Ditto:</b> agora se transforma no adversário na caçada, na arena e no ginásio. O HP continua o dele.',
+      '🍬 <b>Soltar:</b> na aba Pokémon, solte repetidos em vez de vender: a cada 3 da mesma família vem 1 doce.',
+    ],
+  },
+  {
     versao: '05.12.26.1',
     itens: [
       '❄ <b>Chegou Sinnoh:</b> os 107 Pokémon da 4ª geração, com 12 áreas novas, evoluções novas para antigos (como Magnezone, Rhyperior e Togekiss) e chefes nas raides.',
@@ -7843,14 +7975,6 @@ const ATUALIZACOES = [
     versao: '03.12.26.7',
     itens: [
       '⚔ <b>Time da arena:</b> na aba Arena, monte um time só dela. Pode trocar o time da caçada para upar sem enfraquecer a arena. O XP das batalhas vai para o time que lutou.',
-    ],
-  },
-  {
-    versao: '03.12.26.6',
-    itens: [
-      '🌋 <b>Chegou Hoenn:</b> os 135 Pokémon da 3ª geração, com 12 áreas novas nos mesmos níveis de Kanto e Johto. Escolha Hoenn na Hunt e na Dex. Na caçada só aparecem as formas iniciais: junte doces para evoluir.',
-      '🔥 <b>Raides:</b> entraram chefes de Hoenn, com os Regis, Latias, Latios, Kyogre, Groudon, Rayquaza, Jirachi e Deoxys no 5★.',
-      '⭐ <b>Favoritos:</b> na ficha, favorite um Pokémon para ele não ser vendido nem anunciado sem querer.',
     ],
   },
 ];
@@ -8614,8 +8738,9 @@ function abaBot(aba) {
 function confronto(id) {
   const p = ativo();
   if (!p) return '';
-  const bato = efeito(p.id, id);
-  const apanho = efeito(id, p.id);
+  const eu = transformado(p, id).id; // o Ditto vira essa espécie
+  const bato = efeito(eu, id);
+  const apanho = efeito(id, eu);
   const ataque = bato > 1 ? `<span class="forte"><i class="seta cima"></i> ${bato}x</span>` : bato < 1 ? `<span class="fraco"><i class="seta baixo"></i> ${bato}x</span>` : '';
   return `${ataque}${apanho > 1 ? ' <span class="perigo">!</span>' : ''}`;
 }
