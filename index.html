@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261205131544">
+<meta name="versao" content="20261205161507">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -2448,6 +2448,24 @@ function removerSelvagem(s) {
   mundo.selvagens = mundo.selvagens.filter((x) => x !== s);
 }
 
+// quem aprende com a derrota: só quem lutou; no XP compartilhado, o time todo (o nível 100 fica fora da conta)
+function quemAprende(p) {
+  if (!xpCompartilhado()) return [p];
+  const time = estado.time.map(doUid).filter((x) => x.nivel < NIVEL_MAX);
+  return time.length ? time : [p];
+}
+
+// o XP é um só, dividido em partes iguais; cada parte leva o shiny e o desconto de nível de quem recebe
+function darXpDaDerrota(p, s) {
+  // em ondas se derruba bem mais por minuto, então cada um vale um pouco menos de XP
+  const xp = Math.round((s.nivel * ESPECIES[s.id].base) / 45) + 4;
+  const quem = quemAprende(p);
+  return quem.reduce((total, x) => {
+    const parte = (xp / quem.length) * (x.shiny ? SHINY_XP : 1) * xpPorDiferenca(x.nivel, s.nivel) * TAXA_DE_XP;
+    return total + ganharXp(x, Math.max(1, Math.round(parte)));
+  }, 0);
+}
+
 function derrotar(p, s) {
   const premio = 12 + s.nivel * 3;
   estado.dinheiro += premio;
@@ -2458,9 +2476,7 @@ function derrotar(p, s) {
   ganharXpDaConta(10 + s.nivel);
   const max = atributos(p).hp;
   mundo.vidas[p.uid] = Math.min(max, vidaDe(p) + Math.round(max * 0.1));
-  // em ondas se derruba bem mais por minuto, então cada um vale um pouco menos de XP
-  const xp = (Math.round((s.nivel * ESPECIES[s.id].base) / 45) + 4) * (p.shiny ? SHINY_XP : 1);
-  registrarXpDaHunt(ganharXp(p, Math.max(1, Math.round(xp * xpPorDiferenca(p.nivel, s.nivel) * TAXA_DE_XP))));
+  registrarXpDaHunt(darXpDaDerrota(p, s));
   s.caido = true;
   s.destino = null;
   if (querCapturar(s)) mundo.fila.push(s);
@@ -2497,13 +2513,15 @@ function arremessar(s) {
 }
 
 // ---------- evento ----------
-let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), doces (vezes), shiny (vezes), iv (% mínima), fim }: vem do banco
+let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), doces (vezes), shiny (vezes), iv (% mínima), partilha (XP dividido no time), fim }: vem do banco
 const eventoAtivo = () => !!evento && Date.now() < evento.fim;
 // não vale na conta do tempo que você passou fora
 const bonusDoEvento = () => (eventoAtivo() && !silencioso ? evento.bonus / 100 : 0);
 // a fração vira chance de ganhar 1 a mais: assim os 5% valem até para quem ganha pouco XP
 const xpComEvento = (xp) => (eventoAtivo() && !silencioso
   ? Math.floor(xp * (1 + (evento.xp || 0) / 100) + Math.random()) : xp);
+// XP compartilhado: o XP de cada selvagem derrubado na caçada é dividido entre o time
+const xpCompartilhado = () => eventoAtivo() && !silencioso && !!evento.partilha;
 // quantas vezes mais shiny aparece
 const vezesShiny = () => (eventoAtivo() && !silencioso ? evento.shiny || 1 : 1);
 // quantos doces vêm quando cai doce
@@ -5103,7 +5121,7 @@ setInterval(() => {
 </script>
 <script>
 // Arena: o seu time contra o time de outro jogador do servidor, 100% automático.
-// Aqui nível e IV pesam bem mais que a espécie. Ganhar dá pontos de liga; perder tira um pouco.
+// Todos lutam no mesmo nível: IV e shiny pesam bem. Ganhar dá pontos de liga; perder tira um pouco.
 // O time dos outros vem da rede: é conferido antes de usar e o nome entra na tela só como texto.
 const ELOS = [
   ['Bronze', '#d89060'], ['Prata', '#c8d0dc'], ['Ouro', '#f8c830'],
@@ -5151,6 +5169,10 @@ const premioDaVitoria = (meus, deles) => Math.max(10, Math.min(35, 25 + Math.rou
 
 // ---------- força na arena ----------
 
+// na arena o nível de verdade não conta: todos lutam neste. O ginásio usa a mesma conta, mas com o nível de cada um
+const NIVEL_NA_ARENA = 50;
+const noNivelDaArena = (p) => ({ ...p, nivel: NIVEL_NA_ARENA });
+
 // a raiz encurta a distância entre espécies; nível e IV multiplicam por cima
 const encurtar = (v) => Math.sqrt(v * 150);
 
@@ -5165,10 +5187,11 @@ function atributosPvP(p) {
   };
 }
 
-const forcaDoTime = (time) => Math.round(time.reduce((soma, p) => {
-  const a = atributosPvP(p);
-  return soma + Math.cbrt(a.atk * a.def * a.hp);
-}, 0));
+const poderNaArena = (p) => {
+  const a = atributosPvP(noNivelDaArena(p));
+  return Math.cbrt(a.atk * a.def * a.hp);
+};
+const forcaDoTime = (time) => Math.round(time.reduce((soma, p) => soma + poderNaArena(p), 0));
 
 // a vantagem de tipo também vale menos aqui (2x vira 1,4x)
 const danoPvP = (de, para) => Math.max(1, Math.round(0.5 * de.atk * (de.atk / (de.atk + para.def))
@@ -5349,7 +5372,7 @@ function entrarNaLuta(rival) {
   const perda = Math.min(PERDA_NA_DERROTA, meus);
   liga.pontos -= perda;
   liga.derrotas++;
-  const partida = { luta: criarLuta(timeDaArena(), rival.time), uids: idsDaArena(), rival, meus, perda, antes: performance.now(), encerrada: false };
+  const partida = { luta: criarLuta(timeDaArena().map(noNivelDaArena), rival.time.map(noNivelDaArena)), uids: idsDaArena(), rival, meus, perda, antes: performance.now(), encerrada: false };
   guardarNaConta();
   return partida;
 }
@@ -5587,10 +5610,10 @@ function retratoDoJogador(jogador, conta) {
     + (conta ? `<br>⭐ Conta nível ${conta.nivel} · Pokédex ${conta.dex}/${TOTAL_ESPECIES}` : ''));
   const grade = el('div', 'grade-time');
   for (const p of jogador.time) {
-    grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel}<br>IV ${ivPct(p)}%</span>`));
+    grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>IV ${ivPct(p)}%</span>`));
   }
   const medalhas = conta ? medalhasDoPerfil(Number.isInteger(conta.insignias) ? conta.insignias & 16777215 : 0) : [];
-  return [resumo, ...medalhas, el('h4', null, `Time da arena · força ${numero(forcaDoTime(jogador.time))}`), grade];
+  return [resumo, ...medalhas, el('h4', null, `Time da arena · Nv ${NIVEL_NA_ARENA} · força ${numero(forcaDoTime(jogador.time))}`), grade];
 }
 
 // desenhado aqui (e não um emoji) para ser igual em qualquer aparelho
@@ -5659,7 +5682,9 @@ function guardarTimeDaArena(uids) {
 
 function editarTimeDaArena() {
   const escolhidos = idsDaArena();
-  const { conta, busca, grade, limpar } = seletorDeTime(escolhidos, 'lutam na ordem em que você tocar. O time da caçada não muda.');
+  // aqui a lista mostra e ordena pelo que vale na arena, não pelo nível
+  const { conta, busca, grade, limpar } = seletorDeTime(escolhidos, 'lutam na ordem em que você tocar. O time da caçada não muda.',
+    { rotulo: (p, marcado) => `${marcado ? '' : 'IV '}${ivPct(p)}%`, forca: poderNaArena }); // marcado já leva a ordem: sem o "IV" cabe na linha
   const linha = el('div', 'linha');
   linha.append(botao('Salvar', () => {
     if (!escolhidos.length) return janela('<p>Escolha pelo menos um Pokémon.</p>', [['Ok']]);
@@ -5702,7 +5727,7 @@ function posicionarNaArena() {
       if (i >= 0) {
         const p = doUid(ids[i]);
         no.title = ESPECIES[p.id].nome;
-        no.append(figuraDoIcone(p), el('span', null, `Nv ${p.nivel}`));
+        no.append(figuraDoIcone(p), el('span', null, `IV ${ivPct(p)}%`));
       }
       tabuleiro.append(no);
     }
@@ -5757,7 +5782,7 @@ function abaArena(aba) {
   const time = idsDaArena().map(doUid).filter(Boolean);
   const grade = el('div', 'grade-time');
   for (const p of time) {
-    grade.append(carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>Nv ${p.nivel} · IV ${ivPct(p)}%`,
+    grade.append(carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>IV ${ivPct(p)}%`,
       { shiny: p.shiny, aoClicar: () => abrirFicha(p.uid) }));
   }
   const aviso = el('p', null, timeProprioDaArena().length
@@ -5767,7 +5792,7 @@ function abaArena(aba) {
 
   const posicionar = botao('🧭 Posicionar', posicionarNaArena, 'lutar');
 
-  aba.append(cartao, lutar, erro, el('h4', null, `Time da arena · força ${numero(forcaDoTime(time))}`), grade, aviso, montar, posicionar);
+  aba.append(cartao, lutar, erro, el('h4', null, `Time da arena · Nv ${NIVEL_NA_ARENA} · força ${numero(forcaDoTime(time))}`), grade, aviso, montar, posicionar);
   atualizarBotaoDaArena();
 }
 </script>
@@ -7419,8 +7444,9 @@ function figuraDoIcone(p) {
   return recorte;
 }
 
-// a lista da caixa para montar um time (raide e arena): mexe em `escolhidos` a cada toque
-function seletorDeTime(escolhidos, explicacao) {
+// a lista da caixa para montar um time (raide e arena): mexe em `escolhidos` a cada toque.
+// `rotulo` é o que vai embaixo de cada um e `forca` o que ordena a lista; sem eles, vale o nível
+function seletorDeTime(escolhidos, explicacao, { rotulo = (p) => `Nv ${p.nivel}`, forca = (p) => p.nivel * 1000 + ivPct(p) } = {}) {
   const conta = el('p');
   const busca = el('input');
   busca.type = 'search';
@@ -7431,15 +7457,15 @@ function seletorDeTime(escolhidos, explicacao) {
   // só troca as marcas: recriar a lista a cada toque faria a rolagem pular
   const marcar = () => {
     conta.textContent = `${escolhidos.length}/${TIME_MAX} · ${explicacao}`;
-    for (const [uid, { no, nivel }] of botoes) {
+    for (const [uid, { no, p }] of botoes) {
       const lugar = escolhidos.indexOf(uid);
       no.classList.toggle('on', lugar >= 0);
-      no.querySelector('span').textContent = `${lugar >= 0 ? `${lugar + 1}º · ` : ''}Nv ${nivel}`;
+      no.querySelector('span').textContent = `${lugar >= 0 ? `${lugar + 1}º · ` : ''}${rotulo(p, lugar >= 0)}`;
     }
   };
 
   // os já escolhidos primeiro, depois os mais fortes
-  const peso = (p) => (escolhidos.includes(p.uid) ? 1e6 : 0) + p.nivel * 1000 + ivPct(p);
+  const peso = (p) => (escolhidos.includes(p.uid) ? 1e6 : 0) + forca(p);
   for (const p of [...estado.caixa].sort((x, y) => peso(y) - peso(x))) {
     const no = botao('<span></span>', () => {
       const lugar = escolhidos.indexOf(p.uid);
@@ -7449,7 +7475,7 @@ function seletorDeTime(escolhidos, explicacao) {
     });
     no.title = ESPECIES[p.id].nome;
     no.prepend(figuraDoIcone(p));
-    botoes.set(p.uid, { no, nivel: p.nivel, nome: ESPECIES[p.id].nome.toLowerCase() });
+    botoes.set(p.uid, { no, p, nome: ESPECIES[p.id].nome.toLowerCase() });
     grade.append(no);
   }
   busca.oninput = () => {
@@ -8009,6 +8035,7 @@ const DICAS = {
     ['Força', [
       'Tipo conta muito. Contra o Pokémon em campo, <span class="forte"><i class="seta cima"></i></span> é você batendo forte, <span class="fraco"><i class="seta baixo"></i></span> batendo fraco e <span class="perigo">!</span> ele batendo forte em você.',
       'Diferença de nível também pesa. Quem está muito acima do selvagem ganha pouco XP.',
+      'No evento de XP compartilhado, o XP de cada selvagem derrubado é dividido em partes iguais entre o time, até quem está desmaiado. Quem já está no nível 100 fica fora da divisão.',
     ]],
     ['Com o jogo fechado', [
       `Ao voltar, o jogo calcula o que aconteceu, até ${LIMITE_OFFLINE_S / 3600} horas. Leve bolas e poções antes de sair.`,
@@ -8110,7 +8137,8 @@ const DICAS = {
       'Em Montar time da arena você escolhe um time só dela, que não muda quando você troca o da caçada. Sem ele, luta o time da caçada.',
       'Quem está no time da arena não pode ser vendido nem anunciado.',
       'Em Posicionar você escolhe a casa de cada um: 3 colunas (trás, meio e frente) e 4 fileiras. Cada um começa a luta ali.',
-      'Nível e IV pesam mais que a espécie. Vantagem de tipo vale menos que na caçada.',
+      `Todos lutam no nível ${NIVEL_NA_ARENA}, seja qual for o nível de verdade. O que decide é IV, shiny, espécie e evolução.`,
+      'Vantagem de tipo vale menos que na caçada.',
       `Uma batalha a cada ${ESPERA_DA_ARENA / 1000} segundos. Se o tempo da luta acabar, ganha quem sobrou com mais vida.`,
     ]],
     ['Pontos', [
@@ -8178,6 +8206,13 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '05.12.26.8',
+    itens: [
+      '🏟️ <b>Arena no nível 50:</b> todos lutam no nível 50, seja qual for o nível de verdade. O que decide é IV, shiny, espécie e evolução. Em "Montar time da arena", a lista agora mostra o IV e põe os mais fortes na frente. Vale a pena rever o seu time!',
+      '🤝 <b>Evento de XP compartilhado:</b> quando estiver ligado, o XP de cada selvagem derrubado é dividido em partes iguais entre o time todo. Quem já está no nível 100 fica fora da divisão.',
+    ],
+  },
+  {
     versao: '05.12.26.7',
     itens: [
       '🍭 <b>Exp Candy em dobro:</b> cada uma agora dá 10.000 XP, e um nível 1 vai ao 18 com uma. O preço continua 100 doces, e as que você já tinha guardadas valem o novo valor.',
@@ -8188,13 +8223,6 @@ const ATUALIZACOES = [
     itens: [
       '🍭 <b>Exp Candy:</b> doce sobrando agora vira XP. Na Loja, em "Trocar doces", 100 doces de qualquer família (podendo misturar) fazem 1 Exp Candy.',
       '⬆️ <b>Como usar:</b> abra a ficha do Pokémon. Cada uma dá 5.000 XP, sem limite de uso: um nível 1 vai ao 14 com uma. É um empurrão para quem está começando; para ficar forte, o caminho continua sendo lutar.',
-    ],
-  },
-  {
-    versao: '05.12.26.5',
-    itens: [
-      '⭐ <b>Raides lendárias:</b> acabou o limite de dano por pessoa. Quem está forte bate à vontade, e quem participa ganha as Premier Balls, não importa o dano. Os chefes 5★ continuam com 30% menos HP.',
-      '🔴 <b>Pokébola:</b> o arremesso ficou mais discreto, sem o rastro forte e as faíscas.',
     ],
   },
 ];
@@ -8529,7 +8557,7 @@ aoSoar = tocarEfeito;
 // Painel do dono do jogo: liga e desliga os eventos. O botão só aparece para a conta ADM, mas quem
 // garante de verdade são as regras do banco, que só deixam essa conta escrever em /evento.
 const DURACOES = [[30, '30 minutos'], [60, '1 hora'], [180, '3 horas'], [360, '6 horas'], [720, '12 horas'], [1380, '23 horas']];
-const escolhaDoEvento = { nome: 'Evento', bonus: 0, xp: 0, doces: 1, shiny: 1, iv: 0, minutos: 60 };
+const escolhaDoEvento = { nome: 'Evento', bonus: 0, xp: 0, doces: 1, shiny: 1, iv: 0, partilha: 0, minutos: 60 };
 
 // como o opcao() das abas, mas só guarda a escolha, sem redesenhar o jogo
 function escolhaDeEvento(rotulo, chave, opcoes) {
@@ -8557,20 +8585,21 @@ async function gravarEvento(metodo, corpo) {
 }
 
 function ligarEvento() {
-  const { nome, bonus, xp, doces, shiny, iv, minutos } = escolhaDoEvento;
-  if (!bonus && !xp && doces <= 1 && shiny <= 1 && !iv) return janela('<p>Escolha pelo menos um bônus.</p>', [['Ok']]);
+  const { nome, bonus, xp, doces, shiny, iv, partilha, minutos } = escolhaDoEvento;
+  if (!bonus && !xp && doces <= 1 && shiny <= 1 && !iv && !partilha) return janela('<p>Escolha pelo menos um bônus.</p>', [['Ok']]);
   const duracao = DURACOES.find(([m]) => m === minutos)[1];
   perguntar(`<p>Ligar o evento para <b>todo mundo</b> por ${duracao}?</p>`,
     () => {
-      // sem nome próprio, o evento de IV se apresenta sozinho
+      // sem nome próprio, os eventos de IV e de XP compartilhado se apresentam sozinhos
       const escrito = nome.trim().slice(0, 30);
-      const titulo = iv && (!escrito || escrito === 'Evento') ? 'Melhoria de IV' : escrito || 'Evento';
-      gravarEvento('PUT', { nome: titulo, bonus, xp, doces, shiny, ...(iv && { iv }), fim: Date.now() + minutos * 60000 });
+      const proprio = (iv && 'Melhoria de IV') || (partilha && 'XP compartilhado');
+      const titulo = proprio && (!escrito || escrito === 'Evento') ? proprio : escrito || 'Evento';
+      gravarEvento('PUT', { nome: titulo, bonus, xp, doces, shiny, ...(iv && { iv }), ...(partilha && { partilha: true }), fim: Date.now() + minutos * 60000 });
     });
 }
 
 // o dono dá um Pokémon para si (direto no save) ou para outra pessoa (pela caixa de presentes, que ela abre ao jogar)
-const presente = { id: 7, nivel: 5, shiny: true, para: '' };
+const presente = { id: null, shiny: true, para: '' };
 let jogadoresDoPresente = []; // { id, nome }, tirados do ranking da turma
 
 const textoSeguro = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8606,16 +8635,33 @@ async function enviarPresente(p) {
       ? 'O banco recusou. Confira se as regras novas foram publicadas no Firebase.'
       : 'Não consegui falar com o banco. Tente de novo.'}</p>`, [['Ok']]);
   }
-  presente.para = ''; // o próximo volta a "Selecione", para não mandar de novo sem querer
-  const campo = document.querySelector('#presente-para');
-  if (campo) campo.value = '';
+  limparPresente();
   janela(`<p>🎁 ${descricaoDoPresente(p)} enviado para <b>${textoSeguro(alvo.nome)}</b>. Chega quando a pessoa estiver com o jogo aberto, em até 1 minuto.</p>`, [['Ok']]);
+}
+
+// depois de entregue, os campos voltam vazios, para não mandar de novo sem querer
+function limparPresente() {
+  Object.assign(presente, { id: null, para: '' });
+  for (const campo of document.querySelectorAll('#presente-para, #presente-numero')) campo.value = '';
+  const nome = document.querySelector('#presente-nome');
+  if (nome) nome.textContent = '';
+}
+
+// o presente chega no nível em que seria capturado na área da espécie (a evolução vale pela área de quem vem antes);
+// quem não tem área (os lendários) chega no nível do prêmio da raide
+function nivelDoPresente(id) {
+  let daArea = id;
+  while (daArea && AREA[daArea] === undefined) daArea = ANTERIOR[daArea];
+  if (daArea) return nivelCapturado(sorteio(...ROTAS[AREA[daArea]].niveis));
+  const raide = Object.keys(RAIDES).find((n) => chefesDoNivel(Number(n), Date.now()).includes(id));
+  return raide ? RAIDES[raide].premio : 1;
 }
 
 function darPresente() {
   const { id, shiny } = presente;
+  if (id === null) return janela('<p>Preencha o número do Pokémon.</p>', [['Ok']]);
   if (!Number.isInteger(id) || !ESPECIES[id]) return janela('<p>Esse número não existe.</p>', [['Ok']]);
-  const p = criar(id, Math.max(1, Math.min(NIVEL_MAX, Math.round(presente.nivel) || 1)), shiny);
+  const p = criar(id, nivelDoPresente(id), shiny);
   if (presente.para) return enviarPresente(p);
   if (estado.caixa.length >= CAIXA_MAX) return janela('<p>Caixa cheia.</p>', [['Ok']]);
   guardar(p);
@@ -8628,6 +8674,7 @@ function darPresente() {
   salvar();
   enviarSave();
   mudou();
+  limparPresente();
   janela(`<p>${descricaoDoPresente(p)} ${noTime ? 'entrou no time' : 'foi para a caixa'}.</p>`, [['Ok']]);
 }
 
@@ -8648,21 +8695,16 @@ function secaoDePresente() {
   rotuloQuem.append(quem);
   const numero = el('input');
   numero.type = 'number';
+  numero.id = 'presente-numero';
   numero.min = 1;
   numero.max = ESPECIES.length - 1;
-  numero.value = presente.id;
-  const nome = el('span', null, ESPECIES[presente.id].nome);
-  numero.oninput = () => { presente.id = Number(numero.value); nome.textContent = ESPECIES[presente.id]?.nome ?? '?'; };
+  numero.value = presente.id ?? '';
+  const nomeDe = (id) => (id === null ? '' : ESPECIES[id]?.nome ?? '?');
+  const nome = el('span', null, nomeDe(presente.id));
+  nome.id = 'presente-nome';
+  numero.oninput = () => { presente.id = numero.value === '' ? null : Number(numero.value); nome.textContent = nomeDe(presente.id); };
   const rotuloNumero = el('label', null, 'Número do Pokémon ');
   rotuloNumero.append(numero, ' ', nome);
-  const nivel = el('input');
-  nivel.type = 'number';
-  nivel.min = 1;
-  nivel.max = NIVEL_MAX;
-  nivel.value = presente.nivel;
-  nivel.oninput = () => { presente.nivel = Number(nivel.value); };
-  const rotuloNivel = el('label', null, 'Nível ');
-  rotuloNivel.append(nivel);
   const caixa = (texto, chave) => {
     const c = el('input');
     c.type = 'checkbox';
@@ -8672,7 +8714,7 @@ function secaoDePresente() {
     l.prepend(c);
     return l;
   };
-  return [el('h4', null, '🎁 Presente'), rotuloQuem, rotuloNumero, rotuloNivel, caixa('Shiny', 'shiny'),
+  return [el('h4', null, '🎁 Presente'), rotuloQuem, rotuloNumero, caixa('Shiny', 'shiny'),
     botao('Dar presente', darPresente, 'comprar lutar')];
 }
 
@@ -8704,6 +8746,7 @@ function painelDeEventos() {
     escolhaDeEvento('Doces', 'doces', [[1, 'normal'], [2, '2x'], [3, '3x'], [5, '5x']]),
     escolhaDeEvento('Shiny', 'shiny', [[1, 'normal'], [2, '2x'], [3, '3x'], [5, '5x'], [10, '10x']]),
     escolhaDeEvento('Melhoria de IV', 'iv', [[0, 'normal'], [50, '50% ou mais'], [60, '60% ou mais'], [70, '70% ou mais'], [80, '80% ou mais'], [90, '90% ou mais']]),
+    escolhaDeEvento('XP compartilhado', 'partilha', [[0, 'desligado'], [1, 'ligado']]),
     escolhaDeEvento('Duração', 'minutos', DURACOES),
   );
 
@@ -9508,7 +9551,7 @@ async function lerEvento() {
     const valido = e && inteiro(e.bonus ?? 0, 0, 50) && inteiro(e.xp ?? 0, 0, 50) && inteiro(e.doces ?? 1, 1, 5) && inteiro(e.shiny ?? 1, 1, 10) && inteiro(e.iv ?? 0, 0, 90)
       && Number.isFinite(e.fim) && e.fim - Date.now() < 24 * 3600 * 1000;
     evento = valido
-      ? { nome: String(e.nome || 'Evento').slice(0, 30), bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, shiny: e.shiny ?? 1, iv: e.iv ?? 0, fim: e.fim }
+      ? { nome: String(e.nome || 'Evento').slice(0, 30), bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, shiny: e.shiny ?? 1, iv: e.iv ?? 0, partilha: e.partilha === true, fim: e.fim }
       : null;
   } catch {
     // sem internet: segue com o que já sabia
@@ -9522,6 +9565,7 @@ const bonusAtivos = () => [
   evento.doces > 1 && ['rare-candy', `${evento.doces}x doces`],
   evento.shiny > 1 && ['shiny-charm', `${evento.shiny}x shiny`],
   evento.iv && ['protein', `IV ${evento.iv}% ou mais`],
+  evento.partilha && ['exp-share', 'XP dividido no time'],
 ].filter(Boolean);
 
 // monta a faixa uma vez por evento; depois só o relógio muda (para os ícones não piscarem)
