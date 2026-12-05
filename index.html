@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261205110847">
+<meta name="versao" content="20261205112719">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -2876,35 +2876,31 @@ function placaDeBola(x, y, tipo, texto) {
   ctx.fillText(texto, x + 40, y + 25);
 }
 
-// arremesso e estouro no alvo na cor da bola usada, depois ela balança; t = segundos desde o arremesso
+// arremesso discreto (para não brilhar mais que os golpes): três pontinhos claros atrás da bola, um anel fino quando
+// ela abre no alvo e depois ela balança; t = segundos desde o arremesso
 function desenharCaptura(de, ate, tipo, t) {
-  const { cor } = visualDaBola(tipo);
   const noAr = (k) => [de.x + (ate.x - de.x) * k, de.y + (ate.y - de.y) * k - Math.sin(k * Math.PI) * 60];
   const k = Math.min(1, t / TEMPO_VOO);
   ctx.save();
-  ctx.fillStyle = ctx.strokeStyle = cor;
+  ctx.fillStyle = ctx.strokeStyle = '#ffffff';
   if (k < 1) { // rastro
-    for (let i = 7; i > 0; i--) {
-      if (k - i * 0.06 < 0) continue;
-      ctx.globalAlpha = 1 - i / 8;
-      circulo(...noAr(k - i * 0.06), 12 - i);
+    for (let i = 1; i <= 3; i++) {
+      if (k - i * 0.09 < 0) continue;
+      ctx.globalAlpha = 0.85 - i * 0.2;
+      circulo(...noAr(k - i * 0.09), 5.5 - i);
       ctx.fill();
     }
-  } else if (t < TEMPO_VOO + 0.3) { // estouro: anel e faíscas
-    const q = (t - TEMPO_VOO) / 0.3;
-    ctx.globalAlpha = 1 - q;
-    ctx.lineWidth = 7;
-    circulo(ate.x, ate.y, 10 + q * 44);
+  } else if (t < TEMPO_VOO + 0.22) {
+    const q = (t - TEMPO_VOO) / 0.22;
+    ctx.globalAlpha = 0.75 * (1 - q);
+    ctx.lineWidth = 2;
+    circulo(ate.x, ate.y, 12 + q * 14);
     ctx.stroke();
-    for (let i = 0; i < 8; i++) {
-      const angulo = (i * Math.PI) / 4;
-      bloco(cor, ate.x + Math.cos(angulo) * (14 + q * 54) - 4, ate.y + Math.sin(angulo) * (14 + q * 54) - 4, 8, 8);
-    }
   }
   ctx.restore();
-  const balanco = k === 1 ? Math.sin(t * 18) * 4 : 0;
+  const balanco = k === 1 ? Math.sin(t * 18) * 3 : 0;
   const [x, y] = noAr(k);
-  desenharBola(x + balanco, y, tipo, k < 1 ? k * Math.PI * 4 : Math.sin(t * 18) * 0.35);
+  desenharBola(x + balanco, y, tipo, k < 1 ? k * Math.PI * 4 : Math.sin(t * 18) * 0.3);
 }
 
 // no canto do mapa: qual bola está sendo usada e quantas restam
@@ -6405,7 +6401,7 @@ const RAIDES = {
   3: { chefes: [65, 94, 59, 68, 181, 214], nivel: 60, hp: 9000, def: 54, golpe: 26000, premio: 35, chance: 0.25, shiny: 1 / 50, reforco: { hp: 15750 } },
   4: { chefes: [149, 143, 131, 130, 248, 208], nivel: 80, hp: 18000, def: 118, golpe: 34000, premio: 50, chance: 0.15, shiny: 1 / 100 },
   // Lendários: hp é o das raides antigas. Nas novas, cada um tem a vida ajustada pelo que o tipo dá (`vida`), e desde
-  // LENDARIOS_MAIS_FACEIS_MS ela vale só VIDA_DOS_LENDARIOS: o alvo é 4 pessoas com 6 Pokémon nível 80, metade de tipo forte.
+  // LENDARIOS_MAIS_FACEIS_MS ela vale só VIDA_DOS_LENDARIOS, para um grupo comum conseguir: 4 pessoas nível 80, metade de tipo forte.
   5: { chefes: [150, 144, 145, 146, 151, 243, 244, 245, 249, 250, 251], nivel: 100, hp: 40000, def: 322, golpe: 43945, premio: 70, chance: 0.1, shiny: 1 / 100,
     vida: { 150: 50000, 151: 50000, 144: 35000, 145: 32000, 146: 47000, 243: 60000, 244: 60000, 245: 37500, 249: 35000, 250: 46000, 251: 34500,
       377: 49500, 378: 42000, 379: 38500, 380: 26500, 381: 26500, 382: 39000, 383: 53000, 384: 27500, 385: 26000, 386: 62000,
@@ -6438,18 +6434,15 @@ function vantagemNaRaide(idAtacante, idChefe) {
 const RAIDE_NOVA_DESDE = 1796153023000;
 // E as de depois desta ganharam o reforço dos níveis 1 a 3 (em time de nível mediano, a raide passou a ser um desafio)
 const RAIDE_REFORCO_DESDE = 1796162400000;
-// os lendários (5★) das raides que lutam a partir desta hora têm menos vida, e cada pessoa só consegue tirar
-// uma parte dela (em %): assim três nunca vencem, por mais fortes que sejam, nem levando um quarto só para constar
+// os lendários (5★) das raides que lutam a partir desta hora têm menos vida. Não há limite de dano por pessoa:
+// quem está forte pode carregar o grupo, e quem participa ganha as bolas, não importa quanto bateu
 const LENDARIOS_MAIS_FACEIS_MS = Date.UTC(2026, 11, 5, 15, 30, 0);
 const VIDA_DOS_LENDARIOS = 0.7;
-const PARTE_POR_PESSOA = 30;
 function regraDaRaide(raide) {
   const regra = RAIDES[raide.nivel];
   let atual = regra;
   if (raide.comeca >= RAIDE_NOVA_DESDE) atual = { ...atual, hp: regra.vida?.[raide.chefe] ?? regra.hp };
-  if (raide.nivel === 5 && raide.comeca >= LENDARIOS_MAIS_FACEIS_MS) {
-    atual = { ...atual, hp: Math.round(atual.hp * VIDA_DOS_LENDARIOS), parte: PARTE_POR_PESSOA };
-  }
+  if (raide.nivel === 5 && raide.comeca >= LENDARIOS_MAIS_FACEIS_MS) atual = { ...atual, hp: Math.round(atual.hp * VIDA_DOS_LENDARIOS) };
   if (raide.comeca >= RAIDE_REFORCO_DESDE && regra.reforco) atual = { ...atual, ...regra.reforco };
   return atual;
 }
@@ -6578,13 +6571,12 @@ function criarRaide(raide, turma = turmaDaRaide(raide)) {
     uid: j.uid,
     nome: j.nome,
     time: j.time.map((p) => { const a = atributos(p, especieNaRaide(raide, p.id)); return { p, ...a, vida: a.hp }; }),
-    ativo: 0, dano: 0, excesso: 0, golpe: rng() * RAIDE_REGRAS.ritmo, golpes: 0, troca: 0, fora: false,
+    ativo: 0, dano: 0, golpe: rng() * RAIDE_REGRAS.ritmo, golpes: 0, troca: 0, fora: false,
   }));
   return {
     id: raide.chefe, regra, rng, jogadores,
     vantagem: raide.comeca >= RAIDE_NOVA_DESDE ? vantagemNaRaide : efeito,
-    // o chefe shiny é só a cor: não fica mais forte. `teto` é o máximo de dano de cada pessoa
-    chefe: { def: regra.def, vida: regra.hp, max: regra.hp, teto: regra.parte ? Math.floor((regra.hp * regra.parte) / 100) : Infinity },
+    chefe: { def: regra.def, vida: regra.hp, max: regra.hp }, // o chefe shiny é só a cor: não fica mais forte
     t: 0, ataque: RAIDE_REGRAS.ritmoChefe, fim: jogadores.length ? null : { venceu: false }, avisos: [],
   };
 }
@@ -6603,11 +6595,8 @@ function passoDaRaide(r) {
     j.golpe += RAIDE_REGRAS.ritmo;
     const u = j.time[j.ativo];
     const carregado = ++j.golpes % 6 === 0;
-    const forca = Math.max(1, Math.round(
-      RAIDE_REGRAS.forca * (u.atk / chefe.def) * r.vantagem(u.p.id, r.id) * (carregado ? 2 : 1) * sorte()));
-    const resta = chefe.teto - j.dano;
-    const valor = Math.min(chefe.vida, forca, resta); // 0 quando a pessoa já tirou a parte dela
-    j.excesso += Math.max(0, forca - resta); // não tira vida: só desempata quem chegou ao máximo
+    const valor = Math.min(chefe.vida, Math.max(1, Math.round(
+      RAIDE_REGRAS.forca * (u.atk / chefe.def) * r.vantagem(u.p.id, r.id) * (carregado ? 2 : 1) * sorte())));
     chefe.vida -= valor;
     j.dano += valor;
     r.avisos.push({ tipo: 'golpe', j, valor, carregado });
@@ -6629,15 +6618,14 @@ function passoDaRaide(r) {
       else { j.ativo++; j.troca = RAIDE_REGRAS.troca; }
     }
   }
-  // acaba também quando ninguém de pé pode mais tirar vida
-  if (r.jogadores.every((j) => j.fora || j.dano >= chefe.teto) || r.t >= RAIDE_LIMITE_S) r.fim = { venceu: false };
+  if (r.jogadores.every((j) => j.fora) || r.t >= RAIDE_LIMITE_S) r.fim = { venceu: false };
 }
 
 // o resultado, calculado de uma vez
 function resultadoDaRaide(raide) {
   const r = criarRaide(raide);
   while (!r.fim) passoDaRaide(r);
-  const ordem = [...r.jogadores].sort((a, b) => b.dano - a.dano || b.excesso - a.excesso);
+  const ordem = [...r.jogadores].sort((a, b) => b.dano - a.dano);
   const bolas = new Map(r.fim.venceu ? ordem.map((j, i) => [j.uid, RAIDE_BOLAS + (i === 0 ? 1 : 0)]) : []);
   return {
     venceu: r.fim.venceu,
@@ -6868,7 +6856,7 @@ function colherEfeitos() {
     const u = a.j.time[a.j.ativo];
     soar('golpe', tipoDoGolpe(u.p.id));
     cena.efeitos.push({ forma: 'tiro', de: { x: poke.x, y: poke.y - 28 }, ate, tipo: tipoDoGolpe(u.p.id), em: agora, dura: 450 });
-    cena.efeitos.push({ forma: 'numero', x: ate.x, y: ate.y - 30, t: a.valor ? `${a.valor}` : 'máx', cor: a.carregado ? '#ffe030' : '#ffffff', tam: a.carregado && a.valor ? 34 : 24, em: agora + 250, dura: 700 });
+    cena.efeitos.push({ forma: 'numero', x: ate.x, y: ate.y - 30, t: `${a.valor}`, cor: a.carregado ? '#ffe030' : '#ffffff', tam: a.carregado ? 34 : 24, em: agora + 250, dura: 700 });
   }
 }
 
@@ -6961,7 +6949,7 @@ function cenaDaLuta() {
     if (!meu) return rodapeDaCena(`${lutando}/${r.jogadores.length} lutando`);
     if (meu.fora) return rodapeDaCena('Seu time caiu. Se o chefe cair, você ainda tenta capturar.');
     const lugar = 1 + r.jogadores.filter((j) => j.dano > meu.dano).length;
-    return rodapeDaCena(`Seu dano: ${numero(meu.dano)}${meu.dano >= r.chefe.teto ? ' (máximo)' : ''} · ${lugar}º · ${lutando}/${r.jogadores.length} lutando`);
+    return rodapeDaCena(`Seu dano: ${numero(meu.dano)} · ${lugar}º · ${lutando}/${r.jogadores.length} lutando`);
   }
 
   cena.terminou = true;
@@ -6971,10 +6959,7 @@ function cenaDaLuta() {
     const ganhou = res.bolas.get(aparelho.id);
     faixaNaArena([[`${nome} derrotado!`, '#ffe030', 40],
       ...(ganhou ? [[`Você ficou em ${posicaoNoDano()}º no dano`], [`Ganhou ${ganhou} Premier Balls`]] : [])], 190);
-  } else {
-    faixaNaArena([[`${nome} venceu`, '#ff9080', 40], [`Sobraram ${numero(r.chefe.vida)} de HP`, '#ffffff', 28],
-      ...(r.jogadores.some((j) => j.dano >= r.chefe.teto) ? [[`Cada um tira no máximo ${r.regra.parte}%`, '#d0d0d0', 26]] : [])], 190);
-  }
+  } else faixaNaArena([[`${nome} venceu`, '#ff9080', 40], [`Sobraram ${numero(r.chefe.vida)} de HP`, '#ffffff', 28]], 190);
   rodapeDaCena(meu ? `Seu dano: ${numero(meu.dano)}` : 'Você não participou desta raide');
 
   // as Premier Balls são jogadas sozinhas
@@ -7272,7 +7257,6 @@ function verChefe(raide, voltar) {
   const chance = Math.round((RAIDES[raide.nivel].chance + bonusDoAmuletoDeCaptura()) * 100);
 
   const info = el('div', null, `<p>Nv ${regra.nivel} · HP ${numero(regra.hp)} · ${e.tipos.map((t) => NOMES_TIPOS[t]).join(' / ')}</p>
-    ${regra.parte ? `<p>Cada pessoa tira no máximo ${regra.parte}% do HP: precisa de pelo menos ${Math.ceil(100 / regra.parte)}.</p>` : ''}
     <p><span class="forte">Valem 3x nele: ${nomes(Object.keys(TIPOS).filter((t) => contraEle(t) > 1))}</span></p>
     <p><span class="fraco">Quase não fazem efeito: ${nomes(Object.keys(TIPOS).filter((t) => contraEle(t) < 1))}</span></p>
     <p><span class="fraco">Ele bate forte em: ${nomes([...new Set(e.tipos.flatMap((t) => TIPOS[t]?.[0] ?? []))])}</span></p>
@@ -7940,7 +7924,7 @@ const DICAS = {
       'Quem ficar sem Pokémon ainda captura se o grupo derrubar o chefe.',
       'Tipo manda: vantagem dá 3x de dano, resistência quase anula o golpe.',
       'O nível 1 já é um desafio: com um time nível 30 a 50 dá para ir sozinho; quem está começando precisa de uns 4 ou 5 amigos. Do 3 em diante, vá em grupo.',
-      `O 5 (lendários, só saem aqui) precisa de pelo menos ${Math.ceil(100 / PARTE_POR_PESSOA)} pessoas: cada uma tira no máximo ${PARTE_POR_PESSOA}% do HP do chefe. Com 4, Pokémon nível 80 ou mais e pelo menos metade deles de tipo forte contra ele costuma dar.`,
+      'O 5 (lendários, só saem aqui) é o mais difícil: umas 4 pessoas com Pokémon nível 80 ou mais, metade de tipo forte contra o chefe, costumam dar conta. Quem é muito forte pode carregar o grupo.',
     ]],
     ['Premier Balls', [
       `Se o chefe cair, cada um ganha ${RAIDE_BOLAS}, e quem deu mais dano ganha 1 a mais.`,
@@ -7978,6 +7962,13 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '05.12.26.5',
+    itens: [
+      '⭐ <b>Raides lendárias:</b> acabou o limite de dano por pessoa. Quem está forte bate à vontade, e quem participa ganha as Premier Balls, não importa o dano. Os chefes 5★ continuam com 30% menos HP.',
+      '🔴 <b>Pokébola:</b> o arremesso ficou mais discreto, sem o rastro forte e as faíscas.',
+    ],
+  },
+  {
     versao: '05.12.26.4',
     itens: [
       '⭐ <b>Raides lendárias:</b> os chefes 5★ estão com 30% menos HP, e cada pessoa tira no máximo 30% dele: precisa de pelo menos 4 pessoas, com times bons.',
@@ -7988,16 +7979,6 @@ const ATUALIZACOES = [
     versao: '05.12.26.3',
     itens: [
       '🤖 <b>Bot solta por doce:</b> na aba Bot, escolha "Soltar": quem for capturado com IV abaixo do seu limite vira doce (1 a cada 3 da família) em vez de dinheiro.',
-    ],
-  },
-  {
-    versao: '05.12.26.2',
-    itens: [
-      '⚖ <b>Slaking:</b> perdeu 25% do ataque. Continua no topo, agora ao lado do Garchomp.',
-      '💪 <b>Reforço:</b> Smeargle, Luvdisc, Wobbuffet, Unown e Corsola ficaram bem mais fortes (os selvagens também).',
-      '🎯 <b>Beldum:</b> a captura ficou igual à do Bagon, bem mais fácil.',
-      '🟣 <b>Ditto:</b> agora se transforma no adversário na caçada, na arena e no ginásio. O HP continua o dele.',
-      '🍬 <b>Soltar:</b> na aba Pokémon, solte repetidos em vez de vender: a cada 3 da mesma família vem 1 doce.',
     ],
   },
 ];
