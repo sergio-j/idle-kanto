@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261205112719">
+<meta name="versao" content="20261205130827">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -146,6 +146,9 @@ textarea { width: 100%; height: 170px; }
 #ficha img { width: 128px; height: 128px; image-rendering: pixelated; }
 #ficha img.insignia { width: 30px; height: 30px; image-rendering: auto; } /* a regra de cima é a do retrato grande; a insígnia é pequena */
 #ficha h3, #ficha p { margin: 6px 0; }
+#ficha img.mini { width: 32px; height: 32px; vertical-align: middle; }
+#ficha .lista-rolavel .anuncio { margin-bottom: 4px; text-align: left; padding-right: 10px; }
+#ficha p.miudo { font-size: 13px; opacity: .7; }
 .iv { display: grid; grid-template-columns: 64px 1fr 24px; align-items: center; gap: 6px; text-align: left; }
 .iv div { height: 10px; background: #d0d0c8; border-radius: 5px; overflow: hidden; }
 .iv i { display: block; height: 100%; background: #f09030; }
@@ -1359,6 +1362,7 @@ function estadoNovo() {
     trocaAuto: true,
     doces: {}, // por família
     soltos: {}, // por família: soltos que ainda não completaram um doce
+    expCandy: 0, // feitas com doces, para dar XP a um Pokémon
     vendaAbaixo: 0, // vende na hora da captura quem tiver IV menor que isto (0 = desligado)
     soltarNaCaptura: false, // em vez de vender esses, solta para ganhar doce
     limiteBom: 80, // IV a partir do qual a venda pede confirmação
@@ -1751,6 +1755,81 @@ function soltar(uids) {
   const foram = new Set(vao);
   estado.caixa = estado.caixa.filter((p) => !foram.has(p));
   return { quantos: vao.length, doces: darDocesDaSoltura(vao) };
+}
+
+// ---------- Exp Candy ----------
+// o doce que sobra vira XP: 100 doces, de qualquer família e podendo misturar, fazem 1 Exp Candy. O XP de cada uma é fixo
+// e pequeno de propósito: ajuda quem está começando, mas subir lutando continua rendendo bem mais. Não há limite de uso.
+const DOCES_POR_EXP_CANDY = 100;
+const XP_DA_EXP_CANDY = 5000;
+
+// o doce que falta para levar quem está nesta espécie até a última evolução
+const custoAteOFim = (id) => (evolucoesDe(id).length ? custoEvolucao(id) + Math.max(...evolucoesDe(id).map(custoAteOFim)) : 0);
+
+// por família, o que passa do necessário para terminar de evoluir um Pokémon seu dela (sem quem evoluir, é tudo)
+function docesSobrando() {
+  const reserva = {};
+  for (const p of estado.caixa) {
+    const f = familia(p.id);
+    reserva[f] = Math.max(reserva[f] ?? 0, custoAteOFim(p.id));
+  }
+  return Object.fromEntries(Object.entries(estado.doces)
+    .map(([f, n]) => [f, n - (reserva[f] ?? 0)]).filter(([, n]) => n > 0));
+}
+
+// `escolha` diz quanto de cada família pode ir; faz no máximo `quantas`, tirando primeiro de quem tem mais marcado
+function contaDaExpCandy(escolha, quantas = Infinity) {
+  const lista = Object.entries(escolha).map(([f, n]) => [Number(f), Math.min(n, estado.doces[f] ?? 0)])
+    .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const marcado = lista.reduce((soma, [, n]) => soma + n, 0);
+  const feitas = Math.min(quantas, Math.floor(marcado / DOCES_POR_EXP_CANDY));
+  let resta = feitas * DOCES_POR_EXP_CANDY;
+  const gasto = [];
+  for (const [f, n] of lista) {
+    const sai = Math.min(n, resta);
+    if (sai) gasto.push([f, sai]);
+    resta -= sai;
+  }
+  return { marcado, feitas, gasto };
+}
+
+function fazerExpCandy(escolha, quantas) {
+  const { feitas, gasto } = contaDaExpCandy(escolha, quantas);
+  if (feitas <= 0) return 0;
+  for (const [f, n] of gasto) estado.doces[f] -= n;
+  estado.expCandy += feitas;
+  sujo = true;
+  return feitas;
+}
+
+// o nível em que ele fica com este XP a mais, sem mexer nele
+function nivelComXp(p, xp) {
+  let nivel = p.nivel;
+  let resta = p.xp + xp;
+  while (nivel < NIVEL_MAX && resta >= xpParaSubir(nivel)) resta -= xpParaSubir(nivel++);
+  return nivel;
+}
+
+const expCandyParaONivel = (p) => Math.ceil((xpParaSubir(p.nivel) - p.xp) / XP_DA_EXP_CANDY);
+
+function expCandyAteOMaximo(p) {
+  let falta = -p.xp;
+  for (let n = p.nivel; n < NIVEL_MAX; n++) falta += xpParaSubir(n);
+  return Math.ceil(Math.max(0, falta) / XP_DA_EXP_CANDY);
+}
+
+// sem bônus de evento e sem XP da conta; no nível 100 não gasta à toa
+function usarExpCandy(uid, quantas) {
+  const p = doUid(uid);
+  if (!p) return 0;
+  const usa = Math.min(quantas, estado.expCandy, expCandyAteOMaximo(p));
+  if (!(usa > 0)) return 0;
+  const antes = p.nivel;
+  estado.expCandy -= usa;
+  somarXp(p, usa * XP_DA_EXP_CANDY);
+  escrever(`🍭 ${ESPECIES[p.id].nome} usou ${usa} Exp Candy${p.nivel > antes ? `: Nv ${antes} → ${p.nivel}` : ''}`);
+  sujo = true;
+  return usa;
 }
 
 // ---------- mapa ----------
@@ -2332,17 +2411,21 @@ function xpPorHora() {
   return Math.round((soma / decorrido) * 3600000);
 }
 
-function ganharXp(p, xp) {
-  const ganho = xpComEvento(xp);
-  p.xp += ganho;
+function somarXp(p, xp) {
+  p.xp += xp;
   while (p.nivel < NIVEL_MAX && p.xp >= xpParaSubir(p.nivel)) {
     p.xp -= xpParaSubir(p.nivel);
     p.nivel++;
-    mundo.vidas[p.uid] = atributos(p).hp;
+    if (mundo) mundo.vidas[p.uid] = atributos(p).hp;
     if (p.nivel > estado.nivelRecorde) subirRecorde(p.nivel);
     sujo = true;
   }
   zerarXpNoMaximo(p);
+}
+
+function ganharXp(p, xp) {
+  const ganho = xpComEvento(xp);
+  somarXp(p, ganho);
   return ganho;
 }
 
@@ -3523,6 +3606,136 @@ function painelDoces() {
   return d;
 }
 
+// ---------- Exp Candy ----------
+
+const ICONE_DA_EXP_CANDY = `${SPRITES}/items/exp-candy-m.png`;
+const comPontos = (v) => v.toLocaleString('pt-BR');
+const escolhaDeDoces = new Map(); // na janela de troca: família -> quanto vai
+
+function cardDaExpCandy() {
+  return `<p>Dá <b>${comPontos(XP_DA_EXP_CANDY)} XP</b> a um Pokémon seu. Use pela ficha dele.</p>
+    <p>Um Pokémon no nível 1 vai ao ${nivelComXp({ nivel: 1, xp: 0 }, XP_DA_EXP_CANDY)} com uma. Do meio para o fim, lutar rende bem mais.</p>`;
+}
+
+// a linha na Loja: não custa dinheiro, só doce
+function linhaDaExpCandy() {
+  const linha = el('div', 'item', `<img alt="" src="${ICONE_DA_EXP_CANDY}"><span>Exp Candy <small>ⓘ</small> (${comPontos(estado.expCandy)})<br>🍬 ${DOCES_POR_EXP_CANDY} · +${comPontos(XP_DA_EXP_CANDY)} XP</span>`);
+  const abrir = () => janela(`<img class="grande" alt="" src="${ICONE_DA_EXP_CANDY}"><h3>Exp Candy</h3>${cardDaExpCandy()}`, [['Fechar']]);
+  for (const alvo of [linha.querySelector('img'), linha.querySelector('span')]) {
+    alvo.onclick = abrir;
+    alvo.classList.add('toque');
+  }
+  linha.append(botao('Trocar doces', () => { escolhaDeDoces.clear(); desenharTrocaDeDoces(); }, 'comprar'));
+  return linha;
+}
+
+function confirmarExpCandy(quantas) {
+  const escolha = Object.fromEntries(escolhaDeDoces);
+  const { feitas, gasto } = contaDaExpCandy(escolha, quantas);
+  if (!feitas) return;
+  const nomes = gasto.slice(0, 8).map(([f, n]) => `${ESPECIES[f].nome}: <b>${comPontos(n)}</b>`).join('<br>');
+  perguntar(`<p>Gastar <b>🍬 ${comPontos(feitas * DOCES_POR_EXP_CANDY)}</b> e fazer <b>${comPontos(feitas)} Exp Candy</b>?</p>
+    <p>${nomes}${gasto.length > 8 ? `<br>e mais ${gasto.length - 8} famílias` : ''}</p>`, () => {
+    const fez = fazerExpCandy(escolha, feitas);
+    escolhaDeDoces.clear();
+    comemorar(`🍭 +${comPontos(fez)} Exp Candy`);
+    mudou();
+    desenharTrocaDeDoces();
+  });
+}
+
+// a janela de troca: toque nas famílias que quer gastar
+function desenharTrocaDeDoces() {
+  const caixa = $('#ficha .caixa');
+  const rolagem = caixa.querySelector('.lista-rolavel')?.scrollTop ?? 0;
+  const com = Object.entries(estado.doces).filter(([, n]) => n > 0)
+    .map(([f, n]) => [Number(f), n]).sort((a, b) => b[1] - a[1]);
+  const total = com.reduce((soma, [, n]) => soma + n, 0);
+  const { marcado, feitas } = contaDaExpCandy(Object.fromEntries(escolhaDeDoces));
+
+  const atalhos = el('div', 'linha');
+  atalhos.append(
+    botao('Marcar sobras', () => {
+      escolhaDeDoces.clear();
+      for (const [f, n] of Object.entries(docesSobrando())) escolhaDeDoces.set(Number(f), n);
+      desenharTrocaDeDoces();
+    }),
+    botao('Limpar', () => { escolhaDeDoces.clear(); desenharTrocaDeDoces(); }),
+  );
+
+  const lista = el('div', 'lista-rolavel');
+  if (!com.length) lista.append(el('p', null, 'Você ainda não tem doces.'));
+  for (const [f, n] of com) {
+    const vai = Math.min(n, escolhaDeDoces.get(f) ?? 0);
+    const linha = el('div', `anuncio escolhivel ${vai ? 'escolhido' : ''}`,
+      `<img class="mini" alt="" loading="lazy" src="${retrato(f)}"><span>${ESPECIES[f].nome}${vai && vai < n ? `<br><small>vão ${comPontos(vai)}</small>` : ''}</span><b>🍬 ${comPontos(n)}</b>`);
+    linha.onclick = () => {
+      if (!escolhaDeDoces.delete(f)) escolhaDeDoces.set(f, n);
+      desenharTrocaDeDoces();
+    };
+    lista.append(linha);
+  }
+
+  const fazer = el('div', 'linha');
+  const uma = botao('Fazer 1', () => confirmarExpCandy(1));
+  uma.disabled = feitas < 1;
+  const todas = botao(`Fazer ${comPontos(feitas)}`, () => confirmarExpCandy(feitas), 'comprar');
+  todas.disabled = feitas < 1;
+  fazer.append(uma, todas);
+
+  caixa.innerHTML = '';
+  caixa.append(
+    topoDoModal('Trocar doces', fecharFicha),
+    el('p', null, `${DOCES_POR_EXP_CANDY} doces = 1 Exp Candy, podendo misturar.<br>Você tem <b>🍬 ${comPontos(total)}</b>.`),
+    atalhos,
+    lista,
+    el('p', null, `Marcados: <b>🍬 ${comPontos(marcado)}</b> → <b>${comPontos(feitas)} Exp Candy</b>`),
+    fazer,
+    el('p', 'miudo', '"Marcar sobras" guarda o que falta para evoluir os seus.'),
+  );
+  lista.scrollTop = rolagem;
+  $('#ficha').classList.remove('hidden');
+}
+
+// várias de uma vez, vendo em que nível ele vai parar
+function escolherExpCandy(uid) {
+  const p = doUid(uid);
+  if (!p) return;
+  const maximo = Math.min(estado.expCandy, expCandyAteOMaximo(p));
+  let campo;
+  const quantas = () => Math.max(0, Math.min(maximo, Math.floor(Number(campo.value) || 0)));
+  janela(`<h3>Exp Candy em ${ESPECIES[p.id].nome}</h3>
+    <label>Quantas (até ${comPontos(maximo)})<input type="number" id="quantas-exp" min="1" max="${maximo}" value="${maximo}"></label>
+    <p id="depois-exp"></p>`, [
+    ['Usar', () => { usarExpCandy(uid, quantas()); mudou(); abrirFicha(uid); }, 'comprar'],
+    ['Cancelar'],
+  ]);
+  campo = $('#quantas-exp');
+  const mostrar = () => { $('#depois-exp').innerHTML = `Nv ${p.nivel} → <b>Nv ${nivelComXp(p, quantas() * XP_DA_EXP_CANDY)}</b>`; };
+  campo.oninput = mostrar;
+  mostrar();
+}
+
+// o pedaço da ficha: aparece enquanto ele ainda pode subir
+function blocoDaExpCandy(p) {
+  const bloco = el('div', 'bloco-exp');
+  if (p.nivel >= NIVEL_MAX) return bloco;
+  const tem = estado.expCandy;
+  bloco.append(el('p', null, `<img class="mini" alt="" src="${ICONE_DA_EXP_CANDY}"> Exp Candy: <b>${comPontos(tem)}</b>${tem ? '' : ' · troque doces na Loja'}`));
+  if (!tem) return bloco;
+  const usarE = (quantas) => { usarExpCandy(p.uid, quantas); mudou(); abrirFicha(p.uid); };
+  const depoisDeUma = nivelComXp(p, XP_DA_EXP_CANDY);
+  const falta = expCandyParaONivel(p);
+  const nivel = botao(`+1 nível (${comPontos(falta)})`, () => usarE(expCandyParaONivel(p)));
+  nivel.disabled = falta > tem;
+  const linha = el('div', 'linha');
+  linha.append(botao(depoisDeUma > p.nivel ? `Usar 1 → Nv ${depoisDeUma}` : 'Usar 1', () => usarE(1), 'comprar'));
+  if (falta > 1) linha.append(nivel); // quando uma já sobe, o "+1 nível" seria o mesmo botão
+  linha.append(botao('Usar várias', () => escolherExpCandy(p.uid)));
+  bloco.append(linha);
+  return bloco;
+}
+
 // ---------- o time ----------
 
 function rolarAte(seletor) {
@@ -3707,7 +3920,8 @@ function acoesDoLugar(uid) {
 // o jogo continua com a ficha aberta: se algo do que ela mostra mudar, ela é refeita
 let fichaViva = null; // { uid, marca, no }
 const marcaDaFicha = (p) => [p.id, p.nivel, docesDe(p.id), estado.ativo === p.uid, !!desmaiado(p.uid), !!p.favorito,
-  estado.time.indexOf(p.uid), estado.time.length, noTimeDaArena(p.uid)].join();
+  estado.time.indexOf(p.uid), estado.time.length, noTimeDaArena(p.uid),
+  estado.expCandy, estado.expCandy && p.nivel < NIVEL_MAX ? expCandyParaONivel(p) : 0].join();
 
 function atualizarFicha() {
   // a mesma janela serve para perfil e troca: só mexe se ainda for esta ficha na tela
@@ -3777,6 +3991,7 @@ function abrirFicha(uid) {
   ficha.innerHTML = `${retratoDaFicha(p)}
     <p>🍬 Doces de ${ESPECIES[familia(p.id)].nome}: <b>${docesDe(p.id)}</b>${faltamDoces(p)}</p>
     ${barrasDeIV(p)}`;
+  ficha.querySelector('.iv').before(blocoDaExpCandy(p));
   const depois = () => { fecharFicha(); mudou(); };
 
   const acoes = el('div', 'linha');
@@ -7833,6 +8048,7 @@ const DICAS = {
       'O doce é da família: serve para Charmander, Charmeleon e Charizard, por exemplo.',
       `Repetido também vira doce: em "Vender ou soltar" ou em "Selecionar vários", solte. A cada ${SOLTOS_POR_DOCE} da mesma família vem 1 doce; o que sobra conta na próxima vez.`,
       'Para evoluir, toque no Pokémon. Nível e IV continuam os mesmos.',
+      `Doce sobrando vira Exp Candy na Loja: ${DOCES_POR_EXP_CANDY} de qualquer família fazem 1, que dá ${numero(XP_DA_EXP_CANDY)} XP. Use pela ficha do Pokémon, quantas quiser.`,
       'Quem está na última evolução (ou não evolui) ganha ataque em área.',
     ]],
     ['Time', [
@@ -7962,6 +8178,13 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '05.12.26.6',
+    itens: [
+      '🍭 <b>Exp Candy:</b> doce sobrando agora vira XP. Na Loja, em "Trocar doces", 100 doces de qualquer família (podendo misturar) fazem 1 Exp Candy.',
+      '⬆️ <b>Como usar:</b> abra a ficha do Pokémon. Cada uma dá 5.000 XP, sem limite de uso: um nível 1 vai ao 14 com uma. É um empurrão para quem está começando; para ficar forte, o caminho continua sendo lutar.',
+    ],
+  },
+  {
     versao: '05.12.26.5',
     itens: [
       '⭐ <b>Raides lendárias:</b> acabou o limite de dano por pessoa. Quem está forte bate à vontade, e quem participa ganha as Premier Balls, não importa o dano. Os chefes 5★ continuam com 30% menos HP.',
@@ -7973,12 +8196,6 @@ const ATUALIZACOES = [
     itens: [
       '⭐ <b>Raides lendárias:</b> os chefes 5★ estão com 30% menos HP, e cada pessoa tira no máximo 30% dele: precisa de pelo menos 4 pessoas, com times bons.',
       '🍬 <b>Soltar:</b> agora são 5 da mesma família para ganhar 1 doce (eram 3). O que você já soltou e ainda não virou doce continua contando.',
-    ],
-  },
-  {
-    versao: '05.12.26.3',
-    itens: [
-      '🤖 <b>Bot solta por doce:</b> na aba Bot, escolha "Soltar": quem for capturado com IV abaixo do seu limite vira doce (1 a cada 3 da família) em vez de dinheiro.',
     ],
   },
 ];
@@ -8946,6 +9163,7 @@ function abaLoja(aba) {
     const cura = p.cura === Infinity ? 'enche o HP' : `cura ${p.cura} HP`;
     aba.append(itemDaLoja(p.img, p.nome, `₽${p.preco} · ${cura}`, p.preco, estado.pocoes, k, () => cardDaPocao(p)));
   }
+  aba.append(el('h4', null, 'Troca por doces'), linhaDaExpCandy());
 }
 
 function abaSave(aba) {
