@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261205162527">
+<meta name="versao" content="20261205163323">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -1346,7 +1346,7 @@ function estadoNovo() {
     bolas: { poke: 30, great: 0, ultra: 0, shiny: 0 },
     usarShinyBall: true, // gasta a Shiny Ball sozinho quando cair um shiny
     shinyDex: {}, // espécies que você já teve em shiny
-    liga: { pontos: 0, vitorias: 0, derrotas: 0, ultima: 0, temporada: TEMPORADA_DA_ARENA }, // arena
+    liga: { pontos: 0, vitorias: 0, derrotas: 0, ultima: 0, temporada: TEMPORADA_DA_ARENA, placar: TEMPORADA_DA_ARENA }, // arena
     autoArena: false, // batalha sozinho quando a arena libera
     raides: {}, // por raide: quantas Premier Balls já usou e se capturou
     timesPontuais: {}, // time diferente só para uma raide: id -> { uids, comeca }. Sem ele, vai o seu time
@@ -2757,8 +2757,8 @@ function atualizarSave(salvo) {
   novo.bolas = { ...estadoNovo().bolas, ...novo.bolas }; // bolas que não existiam no save
   // save de antes da Pokédex shiny: vale quem ainda está guardado
   if (!salvo.shinyDex) novo.shinyDex = Object.fromEntries(novo.caixa.filter((p) => p.shiny).map((p) => [p.id, true]));
-  // liga sem o número é da temporada 1 da arena
-  novo.liga = virarTemporada({ ...estadoNovo().liga, ...novo.liga, temporada: salvo.liga?.temporada ?? 1 });
+  // liga sem o número é da temporada 1 da arena; sem o do placar, as vitórias e derrotas ainda são as antigas
+  novo.liga = virarTemporada({ ...estadoNovo().liga, ...novo.liga, temporada: salvo.liga?.temporada ?? 1, placar: salvo.liga?.placar });
   // save de antes das áreas por nível: vale o maior nível que você já tem
   if (!salvo.nivelRecorde) novo.nivelRecorde = Math.max(1, ...novo.caixa.map((p) => p.nivel));
   // save de antes dos doces: cada Pokémon guardado vale os 3 da captura
@@ -5175,13 +5175,15 @@ const premioDaVitoria = (meus, deles) => Math.max(10, Math.min(35, 25 + Math.rou
 
 const PRIMEIRO_ELO_COM_SELO = 1; // Prata
 
-// liga de uma temporada que passou: os pontos zeram e o melhor elo que ela teve vira selo (de Prata para cima)
+// liga de uma temporada que passou: pontos, vitórias e derrotas zeram, e o melhor elo que ela teve vira selo
+// (de Prata para cima). O placar tem o seu próprio número porque quem já tinha virado a temporada 2 ainda o zera
 function virarTemporada(liga) {
+  const placar = (liga.placar ?? 0) < TEMPORADA_DA_ARENA && { vitorias: 0, derrotas: 0, placar: TEMPORADA_DA_ARENA };
   const antiga = liga.temporada ?? 1;
-  if (antiga >= TEMPORADA_DA_ARENA) return liga;
+  if (antiga >= TEMPORADA_DA_ARENA) return { ...liga, ...placar };
   const elo = Math.max(liga.melhorElo ?? 0, indiceDoElo(liga.pontos));
   const { melhorElo, ...resto } = liga;
-  return { ...resto, pontos: 0, temporada: TEMPORADA_DA_ARENA, selos: { ...liga.selos, ...(elo >= PRIMEIRO_ELO_COM_SELO && { [`s${antiga}`]: elo }) } };
+  return { ...resto, ...placar, pontos: 0, temporada: TEMPORADA_DA_ARENA, selos: { ...liga.selos, ...(elo >= PRIMEIRO_ELO_COM_SELO && { [`s${antiga}`]: elo }) } };
 }
 
 // os selos vêm como { s1: elo }; o que chega da rede é conferido
@@ -8192,7 +8194,7 @@ const DICAS = {
       `Na arena automática, todo esse XP vale ${emPct(XP_NA_AUTOMATICA)}.`,
     ]],
     ['Ligas', [
-      `Esta é a temporada ${TEMPORADA_DA_ARENA}. Quando uma temporada acaba, os pontos zeram, e quem chegou a ${ELOS[PRIMEIRO_ELO_COM_SELO][0]} ou mais ganha no perfil um selo com o melhor elo.`,
+      `Esta é a temporada ${TEMPORADA_DA_ARENA}. Quando uma temporada acaba, pontos, vitórias e derrotas zeram, e quem chegou a ${ELOS[PRIMEIRO_ELO_COM_SELO][0]} ou mais ganha no perfil um selo com o melhor elo.`,
       `Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`,
       `No ${ELOS[ELOS.length - 1][0]} não tem divisão: é ponto corrido, sem teto.`,
       'Na primeira vez em um elo novo, a turma é avisada no chat.',
@@ -8249,9 +8251,15 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '05.12.26.10',
+    itens: [
+      '🧹 <b>Placar da Arena zerado:</b> vitórias e derrotas também começam do zero na temporada 2. Pontos de liga e selos continuam como estão.',
+    ],
+  },
+  {
     versao: '05.12.26.9',
     itens: [
-      '🏁 <b>Temporada 2 da Arena:</b> com a mudança para o nível 50, os pontos de liga de todo mundo voltaram a zero. Vitórias e derrotas continuam.',
+      '🏁 <b>Temporada 2 da Arena:</b> com a mudança para o nível 50, os pontos de liga de todo mundo voltaram a zero.',
       '⚔️ <b>Selo da temporada 1:</b> quem chegou a Prata ou mais ganhou no perfil um selo com o melhor elo que alcançou.',
     ],
   },
@@ -8260,12 +8268,6 @@ const ATUALIZACOES = [
     itens: [
       '🏟️ <b>Arena no nível 50:</b> todos lutam no nível 50, seja qual for o nível de verdade. O que decide é IV, shiny, espécie e evolução. Em "Montar time da arena", a lista agora mostra o IV e põe os mais fortes na frente. Vale a pena rever o seu time!',
       '🤝 <b>Evento de XP compartilhado:</b> quando estiver ligado, o XP de cada selvagem derrubado é dividido em partes iguais entre o time todo. Quem já está no nível 100 fica fora da divisão.',
-    ],
-  },
-  {
-    versao: '05.12.26.7',
-    itens: [
-      '🍭 <b>Exp Candy em dobro:</b> cada uma agora dá 10.000 XP, e um nível 1 vai ao 18 com uma. O preço continua 100 doces, e as que você já tinha guardadas valem o novo valor.',
     ],
   },
 ];
