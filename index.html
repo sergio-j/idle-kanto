@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261205161507">
+<meta name="versao" content="20261205162527">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -87,6 +87,7 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .menu-engrenagem small { font-weight: 400; color: #606870; }
 .medalhas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0; }
 .medalha { padding: 1px 10px; font-size: 13px; font-weight: 700; background: #f8e060; border: 2px solid #b08820; border-radius: 20px; }
+.medalha.selo { background: var(--elo); border-color: #00000055; color: #1c1c28; } /* selo de temporada da arena */
 .insignias { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin: 6px 0; }
 .insignia { width: 30px; height: 30px; object-fit: contain; vertical-align: middle; }
 .insignia.falta { filter: grayscale(1) brightness(.6); opacity: .35; }
@@ -1262,6 +1263,8 @@ const CHAVE = 'idle-kanto-v2';
 const TEMPORADA = 3;
 // Quando esta temporada começou. Raides e entradas de antes disso não contam, e o primeiro dia tem só raide de nível 1 a 3.
 const TEMPORADA_COMECA = 1796179300000;
+// A Arena tem temporada própria: quando este número sobe, os pontos de liga de todo mundo zeram e fica o selo no perfil
+const TEMPORADA_DA_ARENA = 2;
 const NIVEL_MAX = 100;
 const POTENCIA = 40; // força base dos golpes
 const FORCA_DO_SEU_GOLPE = 0.55; // só o seu lado: de igual para igual são uns 4 ou 5 golpes para derrubar
@@ -1343,7 +1346,7 @@ function estadoNovo() {
     bolas: { poke: 30, great: 0, ultra: 0, shiny: 0 },
     usarShinyBall: true, // gasta a Shiny Ball sozinho quando cair um shiny
     shinyDex: {}, // espécies que você já teve em shiny
-    liga: { pontos: 0, vitorias: 0, derrotas: 0, ultima: 0 }, // arena
+    liga: { pontos: 0, vitorias: 0, derrotas: 0, ultima: 0, temporada: TEMPORADA_DA_ARENA }, // arena
     autoArena: false, // batalha sozinho quando a arena libera
     raides: {}, // por raide: quantas Premier Balls já usou e se capturou
     timesPontuais: {}, // time diferente só para uma raide: id -> { uids, comeca }. Sem ele, vai o seu time
@@ -2754,7 +2757,8 @@ function atualizarSave(salvo) {
   novo.bolas = { ...estadoNovo().bolas, ...novo.bolas }; // bolas que não existiam no save
   // save de antes da Pokédex shiny: vale quem ainda está guardado
   if (!salvo.shinyDex) novo.shinyDex = Object.fromEntries(novo.caixa.filter((p) => p.shiny).map((p) => [p.id, true]));
-  novo.liga = { ...estadoNovo().liga, ...novo.liga };
+  // liga sem o número é da temporada 1 da arena
+  novo.liga = virarTemporada({ ...estadoNovo().liga, ...novo.liga, temporada: salvo.liga?.temporada ?? 1 });
   // save de antes das áreas por nível: vale o maior nível que você já tem
   if (!salvo.nivelRecorde) novo.nivelRecorde = Math.max(1, ...novo.caixa.map((p) => p.nivel));
   // save de antes dos doces: cada Pokémon guardado vale os 3 da captura
@@ -5167,6 +5171,37 @@ function darXpDaArena(uids, venceu, peso = 1) {
 // vencer quem está acima vale mais
 const premioDaVitoria = (meus, deles) => Math.max(10, Math.min(35, 25 + Math.round((deles - meus) / 40)));
 
+// ---------- temporadas ----------
+
+const PRIMEIRO_ELO_COM_SELO = 1; // Prata
+
+// liga de uma temporada que passou: os pontos zeram e o melhor elo que ela teve vira selo (de Prata para cima)
+function virarTemporada(liga) {
+  const antiga = liga.temporada ?? 1;
+  if (antiga >= TEMPORADA_DA_ARENA) return liga;
+  const elo = Math.max(liga.melhorElo ?? 0, indiceDoElo(liga.pontos));
+  const { melhorElo, ...resto } = liga;
+  return { ...resto, pontos: 0, temporada: TEMPORADA_DA_ARENA, selos: { ...liga.selos, ...(elo >= PRIMEIRO_ELO_COM_SELO && { [`s${antiga}`]: elo }) } };
+}
+
+// os selos vêm como { s1: elo }; o que chega da rede é conferido
+const lerSelos = (selos) => Object.fromEntries(Object.entries(selos ?? {})
+  .filter(([chave, elo]) => /^s\d{1,3}$/.test(chave) && inteiro(elo, PRIMEIRO_ELO_COM_SELO, ELOS.length - 1)));
+
+// quem ainda não entrou nesta temporada já aparece zerado e com o selo da anterior
+function ligaPublicada(r) {
+  const { pontos, selos } = virarTemporada({ pontos: inteiro(r.pontos, 0, 1000000) ? r.pontos : 0, temporada: r.temporada, selos: lerSelos(r.selos) });
+  return { pontos, selos };
+}
+
+// no perfil, um selo pequeno por temporada, na cor do elo
+const selosDoPerfil = (selos) => Object.entries(lerSelos(selos)).map(([chave, elo]) => {
+  const selo = el('span', 'medalha selo', `⚔ ${ELOS[elo][0]} · ${chave.toUpperCase()}`);
+  selo.style.setProperty('--elo', ELOS[elo][1]);
+  selo.title = `Chegou a ${ELOS[elo][0]} na temporada ${chave.slice(1)} da Arena`;
+  return selo;
+});
+
 // ---------- força na arena ----------
 
 // na arena o nível de verdade não conta: todos lutam neste. O ginásio usa a mesma conta, mas com o nível de cada um
@@ -5316,7 +5351,8 @@ let naArena = ''; // o que já está no banco, para só escrever quando mudar
 
 async function publicarNaArena() {
   if (!ativo() || jogoPausado || (COM_LOGIN && !usuario)) return;
-  const meu = { nome: meuNome(), pontos: estado.liga.pontos, time: timeDaArena() };
+  const selos = lerSelos(estado.liga.selos);
+  const meu = { nome: meuNome(), pontos: estado.liga.pontos, temporada: TEMPORADA_DA_ARENA, ...(Object.keys(selos).length && { selos }), time: timeDaArena() };
   const marca = JSON.stringify(meu);
   if (marca === naArena) return;
   const resposta = await fetch(await comToken(urlDaArena(aparelho.id)), { method: 'PUT', body: marca });
@@ -5329,7 +5365,7 @@ async function lerArena() {
   if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
   return Object.entries((await resposta.json()) ?? {})
     .filter(([, r]) => r && typeof r.nome === 'string')
-    .map(([id, r]) => ({ id, nome: r.nome.slice(0, 20), pontos: inteiro(r.pontos, 0, 1000000) ? r.pontos : 0, time: lerTime(r.time) }));
+    .map(([id, r]) => ({ id, nome: r.nome.slice(0, 20), ...ligaPublicada(r), time: lerTime(r.time) }));
 }
 
 setInterval(() => publicarNaArena().catch(() => {}), 15000);
@@ -5613,6 +5649,12 @@ function retratoDoJogador(jogador, conta) {
     grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>IV ${ivPct(p)}%</span>`));
   }
   const medalhas = conta ? medalhasDoPerfil(Number.isInteger(conta.insignias) ? conta.insignias & 16777215 : 0) : [];
+  // os selos de temporada vão na mesma linha das medalhas dos ginásios, antes delas
+  const selos = selosDoPerfil(jogador.selos);
+  if (selos.length) {
+    if (!medalhas.length) medalhas.push(el('div', 'medalhas'));
+    medalhas[0].prepend(...selos);
+  }
   return [resumo, ...medalhas, el('h4', null, `Time da arena · Nv ${NIVEL_NA_ARENA} · força ${numero(forcaDoTime(jogador.time))}`), grade];
 }
 
@@ -5633,7 +5675,7 @@ function meuPerfil() {
   lapis.setAttribute('aria-label', 'Trocar nickname');
   titulo.append(nome, seloAdm(aparelho.id), lapis);
   const corpo = el('div');
-  corpo.append(...retratoDoJogador({ pontos: estado.liga.pontos, time: timeDaArena() }, { nivel: estado.conta.nivel, dex: total(), insignias: mascaraDeInsignias() }));
+  corpo.append(...retratoDoJogador({ pontos: estado.liga.pontos, selos: estado.liga.selos, time: timeDaArena() }, { nivel: estado.conta.nivel, dex: total(), insignias: mascaraDeInsignias() }));
   const botoes = el('div', 'linha');
   botoes.append(botao('Fechar', fecharFicha));
   if (aparelho.id === CONTA_ADM) botoes.append(botao('🎉 Eventos', painelDeEventos, 'comprar'));
@@ -8150,6 +8192,7 @@ const DICAS = {
       `Na arena automática, todo esse XP vale ${emPct(XP_NA_AUTOMATICA)}.`,
     ]],
     ['Ligas', [
+      `Esta é a temporada ${TEMPORADA_DA_ARENA}. Quando uma temporada acaba, os pontos zeram, e quem chegou a ${ELOS[PRIMEIRO_ELO_COM_SELO][0]} ou mais ganha no perfil um selo com o melhor elo.`,
       `Cada ${PONTOS_POR_DIVISAO} pontos sobem uma divisão, da ${DIVISOES} até a 1.`,
       `No ${ELOS[ELOS.length - 1][0]} não tem divisão: é ponto corrido, sem teto.`,
       'Na primeira vez em um elo novo, a turma é avisada no chat.',
@@ -8206,6 +8249,13 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '05.12.26.9',
+    itens: [
+      '🏁 <b>Temporada 2 da Arena:</b> com a mudança para o nível 50, os pontos de liga de todo mundo voltaram a zero. Vitórias e derrotas continuam.',
+      '⚔️ <b>Selo da temporada 1:</b> quem chegou a Prata ou mais ganhou no perfil um selo com o melhor elo que alcançou.',
+    ],
+  },
+  {
     versao: '05.12.26.8',
     itens: [
       '🏟️ <b>Arena no nível 50:</b> todos lutam no nível 50, seja qual for o nível de verdade. O que decide é IV, shiny, espécie e evolução. Em "Montar time da arena", a lista agora mostra o IV e põe os mais fortes na frente. Vale a pena rever o seu time!',
@@ -8216,13 +8266,6 @@ const ATUALIZACOES = [
     versao: '05.12.26.7',
     itens: [
       '🍭 <b>Exp Candy em dobro:</b> cada uma agora dá 10.000 XP, e um nível 1 vai ao 18 com uma. O preço continua 100 doces, e as que você já tinha guardadas valem o novo valor.',
-    ],
-  },
-  {
-    versao: '05.12.26.6',
-    itens: [
-      '🍭 <b>Exp Candy:</b> doce sobrando agora vira XP. Na Loja, em "Trocar doces", 100 doces de qualquer família (podendo misturar) fazem 1 Exp Candy.',
-      '⬆️ <b>Como usar:</b> abra a ficha do Pokémon. Cada uma dá 5.000 XP, sem limite de uso: um nível 1 vai ao 14 com uma. É um empurrão para quem está começando; para ficar forte, o caminho continua sendo lutar.',
     ],
   },
 ];
