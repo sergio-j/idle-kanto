@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261205163323">
+<meta name="versao" content="20261206104130">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -205,6 +205,10 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 .fala.minha b { color: #2858a8; }
 .fala.enviando { opacity: .6; }
 .fala b.quem { cursor: pointer; text-decoration: underline; }
+button.fileira { display: flex; gap: 1px; width: 100%; max-width: 340px; margin-top: 3px; padding: 2px 4px; }
+button.fileira img { flex: 0 1 52px; min-width: 0; height: 52px; object-fit: contain; image-rendering: pixelated; border-radius: 4px; }
+button.fileira img.shiny { background: #e8d0ff; }
+:where(html.escuro) button.fileira img.shiny { background: #4b366e; }
 #ficha .carta { border: 3px solid #404850; border-radius: 6px; }
 #ficha .carta img { width: 64px; height: 64px; }
 .fala.venda { background: #f8e8a0; border-radius: 4px; padding: 2px 4px; }
@@ -328,8 +332,9 @@ em.adm {
 }
 
 /* ranking */
-.posto { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; border: 3px solid #404850; border-radius: 6px; }
+.posto { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; border: 3px solid #404850; border-radius: 6px; cursor: pointer; }
 .posto span { margin-right: auto; overflow-wrap: anywhere; }
+.posto span.quem { text-decoration: underline; }
 .posto b:first-child { min-width: 28px; }
 .posto.eu { background: #e8d0ff; }
 
@@ -3987,22 +3992,10 @@ function mostrarNoChat(uid) {
   const p = doUid(uid);
   if (!p) return;
   const nome = ESPECIES[p.id].nome;
-  janela(`<h3>Mostrar ${nome} no chat</h3><input type="text" id="legenda" maxlength="100" autocomplete="off">`, [
-    ['Enviar', async () => {
-      const frase = $('#legenda').value.trim() || 'Olha só esse';
-      const { id, nivel, a, d, s, shiny } = p;
-      try {
-        await publicarNoChat(turmaAtual(), 'pokemon', `${frase} ${nome}`, undefined, { pokemon: { id, nivel, a, d, s, shiny: !!shiny } });
-      } catch {
-        return janela('<p>Não consegui enviar. Tente de novo.</p>', [['Ok']]);
-      }
-      ultimaLeitura = 0;
-      canalDoChat = 'global';
-      document.querySelector('[data-aba=chat]').click();
-    }, 'comprar'],
-    ['Cancelar'],
-  ]);
-  $('#legenda').value = 'Olha só esse';
+  mandarAoChat(`Mostrar ${nome} no chat`, 'Olha só esse', (frase) => {
+    const { id, nivel, a, d, s, shiny } = p;
+    return publicarNoChat(turmaAtual(), 'pokemon', `${frase} ${nome}`, undefined, { pokemon: { id, nivel, a, d, s, shiny: !!shiny } });
+  });
 }
 
 function abrirFicha(uid) {
@@ -4785,6 +4778,36 @@ const pokemonDoChat = (p) => (p && inteiro(p.id, 1, TOTAL_ESPECIES) && inteiro(p
   && inteiro(p.a, 0, 15) && inteiro(p.d, 0, 15) && inteiro(p.s, 0, 15)
   ? { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: p.shiny === true } : null);
 
+// pede a frase, manda para o chat e leva você até lá
+function mandarAoChat(titulo, padrao, mandar) {
+  janela(`<h3>${titulo}</h3><input type="text" id="legenda" maxlength="100" autocomplete="off">`, [
+    ['Enviar', async () => {
+      const frase = $('#legenda').value.trim() || padrao;
+      try {
+        await mandar(frase);
+      } catch {
+        return janela('<p>Não consegui enviar. Tente de novo.</p>', [['Ok']]);
+      }
+      ultimaLeitura = 0;
+      canalDoChat = 'global';
+      document.querySelector('[data-aba=chat]').click();
+    }, 'comprar'],
+    ['Cancelar'],
+  ]);
+  $('#legenda').value = padrao;
+}
+
+// o time da arena que alguém mostrou: uma fileira com os retratos, e um toque abre o time com o IV de cada um
+function fileiraDoTime(m) {
+  const time = m.tipo === 'time' ? lerTime(m.time) : [];
+  if (!time.length) return [];
+  const fileira = el('button', 'fileira', time.map((p) => `<img${p.shiny ? ' class="shiny"' : ''} alt="${ESPECIES[p.id].nome}" src="${retrato(p.id, p.shiny)}">`).join(''));
+  fileira.type = 'button';
+  fileira.title = 'Ver o time';
+  fileira.onclick = () => verTimeMostrado(m.autor, m.nome.slice(0, 20), time);
+  return [fileira];
+}
+
 // o texto da mensagem; com um Pokémon junto (mostrado por alguém ou num aviso do Sistema), o nome dele
 // vira um toque que abre o card, com o IV
 function falaDe(m) {
@@ -4853,7 +4876,7 @@ function desenharMensagens() {
       return linha;
     }
     const linha = el('div', `fala ${m.autor === aparelho.id ? 'minha' : ''}${m.enviando ? ' enviando' : ''}`);
-    linha.append(quem, seloAdm(m.autor), ': ', ...falaDe(m), ' ', hora);
+    linha.append(quem, seloAdm(m.autor), ': ', ...falaDe(m), ' ', hora, ...fileiraDoTime(m));
     return linha;
   }));
   if (!exibidas.length) lista.textContent = 'Ninguém falou nada ainda.';
@@ -5088,10 +5111,12 @@ function desenharRanking() {
   const ordem = [...ranking].sort((a, b) => valor(b) - valor(a) || a.nome.localeCompare(b.nome));
   lista.replaceChildren(...ordem.map((r, i) => {
     const linha = el('div', `posto ${r.eu ? 'eu' : ''}`);
-    const nome = el('span');
+    const nome = el('span', 'quem');
     nome.textContent = r.nome;
     nome.append(seloAdm(r.id));
     linha.append(el('b', null, ['🥇', '🥈', '🥉'][i] ?? `${i + 1}º`), nome, el('b', null, texto(valor(r))));
+    linha.title = 'Ver o perfil';
+    linha.onclick = () => abrirPerfil(r.id, r.nome);
     return linha;
   }));
   if (!ranking.length) lista.textContent = erroDoRanking ? '' : 'Carregando…';
@@ -5646,10 +5671,6 @@ function retratoDoJogador(jogador, conta) {
   const elo = eloDe(jogador.pontos);
   const resumo = el('p', null, `<span class="tipo" style="background:${elo.cor}">${elo.texto}</span> ${numero(jogador.pontos)} pontos`
     + (conta ? `<br>⭐ Conta nível ${conta.nivel} · Pokédex ${conta.dex}/${TOTAL_ESPECIES}` : ''));
-  const grade = el('div', 'grade-time');
-  for (const p of jogador.time) {
-    grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>IV ${ivPct(p)}%</span>`));
-  }
   const medalhas = conta ? medalhasDoPerfil(Number.isInteger(conta.insignias) ? conta.insignias & 16777215 : 0) : [];
   // os selos de temporada vão na mesma linha das medalhas dos ginásios, antes delas
   const selos = selosDoPerfil(jogador.selos);
@@ -5657,7 +5678,16 @@ function retratoDoJogador(jogador, conta) {
     if (!medalhas.length) medalhas.push(el('div', 'medalhas'));
     medalhas[0].prepend(...selos);
   }
-  return [resumo, ...medalhas, el('h4', null, `Time da arena · Nv ${NIVEL_NA_ARENA} · força ${numero(forcaDoTime(jogador.time))}`), grade];
+  return [resumo, ...medalhas, ...(jogador.time.length ? secaoDoTime(jogador.time) : [el('p', null, 'Ainda não tem time na arena.')])];
+}
+
+// o título com a força e os cards de um time, como no perfil e no time mostrado no chat
+function secaoDoTime(time) {
+  const grade = el('div', 'grade-time');
+  for (const p of time) {
+    grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>IV ${ivPct(p)}%</span>`));
+  }
+  return [el('h4', null, `Time da arena · Nv ${NIVEL_NA_ARENA} · força ${numero(forcaDoTime(time))}`), grade];
 }
 
 // desenhado aqui (e não um emoji) para ser igual em qualquer aparelho
@@ -5704,14 +5734,33 @@ async function abrirPerfil(id, nome) {
     return;
   }
   if (!corpo.isConnected) return; // abriu outra coisa enquanto carregava
-  if (!jogador?.time.length) {
+  if (!jogador?.time.length && !conta) {
     corpo.innerHTML = '<p>Esse jogador ainda não tem time salvo. Ele aparece depois de entrar no jogo atualizado.</p>';
     return;
   }
+  // quem está no ranking mas nunca passou pela arena abre assim mesmo, sem o time
+  jogador ??= { nome, pontos: 0, time: [] };
   titulo.textContent = jogador.nome;
   titulo.append(seloAdm(id));
   corpo.replaceChildren(...retratoDoJogador(jogador, conta));
-  if (TROCAS_ATIVAS) corpo.append(botao('🔁 Propor troca', () => novaTrocaCom(jogador), 'comprar lutar'));
+  if (TROCAS_ATIVAS && jogador.time.length) corpo.append(botao('🔁 Propor troca', () => novaTrocaCom(jogador), 'comprar lutar'));
+}
+
+// o time como a pessoa mostrou no chat, mesmo que ela já tenha mudado
+function verTimeMostrado(id, nome, time) {
+  const titulo = el('h3');
+  titulo.textContent = `Time de ${nome}`;
+  titulo.append(seloAdm(id));
+  const botoes = el('div', 'linha');
+  botoes.append(botao('Ver o perfil', () => abrirPerfil(id, nome)), botao('Fechar', fecharFicha));
+  $('#ficha .caixa').replaceChildren(titulo, ...secaoDoTime(time), botoes);
+  $('#ficha').classList.remove('hidden');
+}
+
+// manda para o chat o time da arena como ele está agora (a formação fica de fora)
+function mostrarTimeNoChat() {
+  mandarAoChat('Mostrar o time da arena no chat', 'Olha o meu time da arena', (frase) =>
+    publicarNoChat(turmaAtual(), 'time', frase, undefined, { time: timeDaArena().map(({ c, ...p }) => p) }));
 }
 
 // ---------- o time da arena ----------
@@ -5836,7 +5885,10 @@ function abaArena(aba) {
 
   const posicionar = botao('🧭 Posicionar', posicionarNaArena, 'lutar');
 
-  aba.append(cartao, lutar, erro, el('h4', null, `Time da arena · Nv ${NIVEL_NA_ARENA} · força ${numero(forcaDoTime(time))}`), grade, aviso, montar, posicionar);
+  const mostrar = botao('📣 Mostrar o time no chat', mostrarTimeNoChat, 'lutar');
+  mostrar.disabled = !time.length;
+
+  aba.append(cartao, lutar, erro, el('h4', null, `Time da arena · Nv ${NIVEL_NA_ARENA} · força ${numero(forcaDoTime(time))}`), grade, aviso, montar, posicionar, mostrar);
   atualizarBotaoDaArena();
 }
 </script>
@@ -8171,6 +8223,7 @@ const DICAS = {
       '"Global" é a conversa da turma; "Batalha" é o diário do seu jogo. Toque no nome de um Pokémon capturado para ver o nível e o IV.',
       'Toque no nome de alguém para ver o perfil.',
       'Para mostrar um Pokémon seu, abra o card dele e toque em "Mostrar no chat". Toque no nome do Pokémon para ver.',
+      'Para mostrar o seu time da arena, use "Mostrar o time no chat" na aba Arena. Toque nos retratos para ver o IV de cada um.',
       'O ★ Sistema avisa ali shiny, lendários de raide, elos novos da Arena e vendas do Mercado. Toque no nome do Pokémon para ver o IV. Mensagens somem depois de 7 dias.',
       'O Global avisa as raides de 4★ e 5★. Vá até a aba Raides, monte o time e confirme.',
     ]],
@@ -8230,6 +8283,7 @@ const DICAS = {
       '"Nível" é o da conta, aquele da barra lá de cima, e não tem limite.',
       'Ele sobe ao derrubar, capturar e vencer na Arena. Espécie nova e shiny valem bem mais.',
       '"Pokédex" conta as espécies diferentes; "Liga" são os pontos da Arena.',
+      'Toque em alguém da lista para ver o perfil.',
     ]],
   ],
 };
@@ -8251,6 +8305,12 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '05.12.26.11',
+    itens: [
+      '👤 <b>Perfil pelo Ranking:</b> toque em alguém da lista para ver o perfil.',
+      '📣 <b>Time no chat:</b> na aba Arena, "Mostrar o time no chat" manda os retratos do seu time. Quem tocar vê o IV de cada um e a força.',    ],
+  },
+  {
     versao: '05.12.26.10',
     itens: [
       '🧹 <b>Placar da Arena zerado:</b> vitórias e derrotas também começam do zero na temporada 2. Pontos de liga e selos continuam como estão.',
@@ -8261,13 +8321,6 @@ const ATUALIZACOES = [
     itens: [
       '🏁 <b>Temporada 2 da Arena:</b> com a mudança para o nível 50, os pontos de liga de todo mundo voltaram a zero.',
       '⚔️ <b>Selo da temporada 1:</b> quem chegou a Prata ou mais ganhou no perfil um selo com o melhor elo que alcançou.',
-    ],
-  },
-  {
-    versao: '05.12.26.8',
-    itens: [
-      '🏟️ <b>Arena no nível 50:</b> todos lutam no nível 50, seja qual for o nível de verdade. O que decide é IV, shiny, espécie e evolução. Em "Montar time da arena", a lista agora mostra o IV e põe os mais fortes na frente. Vale a pena rever o seu time!',
-      '🤝 <b>Evento de XP compartilhado:</b> quando estiver ligado, o XP de cada selvagem derrubado é dividido em partes iguais entre o time todo. Quem já está no nível 100 fica fora da divisão.',
     ],
   },
 ];
