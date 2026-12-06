@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261206104130">
+<meta name="versao" content="20261206110349">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -205,10 +205,8 @@ button.comprar { background: #c8f0b0; font-weight: 700; }
 .fala.minha b { color: #2858a8; }
 .fala.enviando { opacity: .6; }
 .fala b.quem { cursor: pointer; text-decoration: underline; }
-button.fileira { display: flex; gap: 1px; width: 100%; max-width: 340px; margin-top: 3px; padding: 2px 4px; }
-button.fileira img { flex: 0 1 52px; min-width: 0; height: 52px; object-fit: contain; image-rendering: pixelated; border-radius: 4px; }
-button.fileira img.shiny { background: #e8d0ff; }
-:where(html.escuro) button.fileira img.shiny { background: #4b366e; }
+button.fileira { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; box-sizing: border-box; width: 100%; max-width: 340px; margin-top: 3px; padding: 3px; }
+button.fileira img { display: block; width: 100%; aspect-ratio: 1; height: auto; object-fit: contain; image-rendering: pixelated; }
 #ficha .carta { border: 3px solid #404850; border-radius: 6px; }
 #ficha .carta img { width: 64px; height: 64px; }
 .fala.venda { background: #f8e8a0; border-radius: 4px; padding: 2px 4px; }
@@ -4801,7 +4799,7 @@ function mandarAoChat(titulo, padrao, mandar) {
 function fileiraDoTime(m) {
   const time = m.tipo === 'time' ? lerTime(m.time) : [];
   if (!time.length) return [];
-  const fileira = el('button', 'fileira', time.map((p) => `<img${p.shiny ? ' class="shiny"' : ''} alt="${ESPECIES[p.id].nome}" src="${retrato(p.id, p.shiny)}">`).join(''));
+  const fileira = el('button', 'fileira', time.map((p) => `<img alt="${ESPECIES[p.id].nome}" src="${retrato(p.id, p.shiny)}">`).join(''));
   fileira.type = 'button';
   fileira.title = 'Ver o time';
   fileira.onclick = () => verTimeMostrado(m.autor, m.nome.slice(0, 20), time);
@@ -8305,6 +8303,12 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '06.12.26.12',
+    itens: [
+      '🎨 <b>Time no chat:</b> os retratos ficaram sem fundo colorido e centralizados na caixa.',
+    ],
+  },
+  {
     versao: '05.12.26.11',
     itens: [
       '👤 <b>Perfil pelo Ranking:</b> toque em alguém da lista para ver o perfil.',
@@ -8314,13 +8318,6 @@ const ATUALIZACOES = [
     versao: '05.12.26.10',
     itens: [
       '🧹 <b>Placar da Arena zerado:</b> vitórias e derrotas também começam do zero na temporada 2. Pontos de liga e selos continuam como estão.',
-    ],
-  },
-  {
-    versao: '05.12.26.9',
-    itens: [
-      '🏁 <b>Temporada 2 da Arena:</b> com a mudança para o nível 50, os pontos de liga de todo mundo voltaram a zero.',
-      '⚔️ <b>Selo da temporada 1:</b> quem chegou a Prata ou mais ganhou no perfil um selo com o melhor elo que alcançou.',
     ],
   },
 ];
