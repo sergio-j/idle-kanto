@@ -2,12 +2,13 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261206110349">
+<meta name="versao" content="20261206120327">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Idle Kanto">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
@@ -316,6 +317,7 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 details.dicas { padding: 0 8px; border: 2px solid #78a8c8; border-radius: 6px; background: #eef5fb; }
 .dicas h4 { margin: 8px 0 4px; }
 .dicas ul { margin: 0 0 8px; padding-left: 18px; }
+.dicas ol { margin: 0 0 8px; padding-left: 22px; text-align: left; }
 .dicas li { margin-bottom: 4px; line-height: 1.35; }
 .dicas p { margin: 0 0 8px; line-height: 1.8; }
 .dicas table { width: 100%; margin-bottom: 8px; border-collapse: collapse; font-size: 13px; }
@@ -8303,6 +8305,12 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '06.12.26.13',
+    itens: [
+      '📲 <b>Instalar o jogo:</b> no menu (engrenagem), escolha Windows, Android ou iPhone. No Chrome e no Edge o botão instala na hora; nos outros, tem o passo a passo.',
+    ],
+  },
+  {
     versao: '06.12.26.12',
     itens: [
       '🎨 <b>Time no chat:</b> os retratos ficaram sem fundo colorido e centralizados na caixa.',
@@ -8312,12 +8320,7 @@ const ATUALIZACOES = [
     versao: '05.12.26.11',
     itens: [
       '👤 <b>Perfil pelo Ranking:</b> toque em alguém da lista para ver o perfil.',
-      '📣 <b>Time no chat:</b> na aba Arena, "Mostrar o time no chat" manda os retratos do seu time. Quem tocar vê o IV de cada um e a força.',    ],
-  },
-  {
-    versao: '05.12.26.10',
-    itens: [
-      '🧹 <b>Placar da Arena zerado:</b> vitórias e derrotas também começam do zero na temporada 2. Pontos de liga e selos continuam como estão.',
+      '📣 <b>Time no chat:</b> na aba Arena, "Mostrar o time no chat" manda os retratos do seu time. Quem tocar vê o IV de cada um e a força.',
     ],
   },
 ];
@@ -8332,6 +8335,95 @@ function canalDeAtualizacoes(aba) {
     caixa.append(el('ul', null, a.itens.map((item) => `<li>${item}</li>`).join('')));
     aba.append(caixa);
   }
+}
+</script>
+<script>
+// Instalar o jogo no aparelho: ícone na tela inicial (celular) ou na área de trabalho (computador).
+// O Chrome e o Edge entregam um aviso de instalação, e aí vale um botão só; no resto, o passo a passo.
+let conviteDeInstalar = null; // o aviso do navegador, guardado para abrir quando a pessoa tocar no botão
+let avisoDaInstalacao = '';
+let plataformaEscolhida = null;
+
+addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault();
+  conviteDeInstalar = ev;
+  avisoDaInstalacao = ''; // um convite novo: o botão volta
+});
+addEventListener('appinstalled', () => {
+  conviteDeInstalar = null;
+  avisoDaInstalacao = '✅ Pronto! O jogo foi instalado.';
+  redesenharInstalar();
+});
+
+// a tela de instalar, se estiver aberta, mostra o resultado na hora
+function redesenharInstalar() {
+  if (painelDaEngrenagem?.chave === 'instalar') desenharPainelDaEngrenagem();
+}
+
+// já está jogando pelo ícone instalado: não precisa do convite
+const noAppInstalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+function plataformaDoAparelho() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iphone';
+  return /Android/.test(ua) ? 'android' : 'windows';
+}
+
+const PLATAFORMAS_DE_INSTALAR = [['windows', 'Windows'], ['android', 'Android'], ['iphone', 'iPhone']];
+
+// cada plataforma: um aviso curto e os caminhos de cada navegador
+const PASSOS_DE_INSTALAR = {
+  windows: {
+    aviso: 'O jogo vira um aplicativo, com janela própria e ícone no menu Iniciar. Dá para arrastar o ícone de lá para a área de trabalho.',
+    caminhos: [
+      ['No Chrome', ['Abra o jogo pelo link do site.', 'Clique nos três pontinhos (⋮), no canto de cima.', 'Escolha "Salvar e compartilhar" e depois "Instalar página como app".', 'Confirme em "Instalar".']],
+      ['No Edge', ['Clique nos três pontinhos (…), no canto de cima.', 'Escolha "Aplicativos" e depois "Instalar este site como um aplicativo".', 'Confirme em "Instalar".']],
+      ['Só um atalho do link', ['No Chrome: ⋮, "Salvar e compartilhar" e "Criar atalho".', 'No Firefox: arraste o ícone que fica antes do endereço, na barra de cima, até a área de trabalho.']],
+    ],
+  },
+  android: {
+    aviso: 'O jogo ganha um ícone na tela inicial e abre em tela cheia, sem a barra do navegador.',
+    caminhos: [
+      ['No Chrome', ['Abra o jogo pelo link do site.', 'Toque nos três pontinhos (⋮), no canto de cima.', 'Toque em "Instalar app" (em alguns celulares é "Adicionar à tela inicial").', 'Confirme em "Instalar".']],
+      ['No Samsung Internet', ['Toque no menu (☰), embaixo.', 'Toque em "Adicionar página a" e depois em "Tela inicial".']],
+      ['No Firefox', ['Toque nos três pontinhos (⋮).', 'Toque em "Instalar".']],
+    ],
+  },
+  iphone: {
+    aviso: 'A Apple não deixa o site instalar sozinho, então aqui é só o passo a passo. O jogo ganha um ícone na tela inicial e abre em tela cheia.',
+    caminhos: [
+      ['No Safari', ['Abra o jogo pelo link do site.', 'Toque no botão Compartilhar (o quadrado com uma seta para cima).', 'Role a lista e toque em "Adicionar à Tela de Início".', 'Toque em "Adicionar".']],
+    ],
+  },
+};
+
+async function instalarAgora() {
+  const convite = conviteDeInstalar;
+  if (!convite) return;
+  conviteDeInstalar = null; // cada aviso só abre uma vez
+  await convite.prompt();
+  const { outcome } = await convite.userChoice;
+  avisoDaInstalacao = outcome === 'accepted' ? '✅ Pronto! O jogo foi instalado.' : 'Sem problema. Se mudar de ideia, o passo a passo está logo abaixo.';
+  redesenharInstalar();
+}
+
+function abaInstalar(aba) {
+  const doAparelho = plataformaDoAparelho();
+  plataformaEscolhida ??= doAparelho;
+  const linha = el('div', 'linha');
+  for (const [chave, nome] of PLATAFORMAS_DE_INSTALAR) {
+    linha.append(botao(nome, () => { plataformaEscolhida = chave; desenharPainelDaEngrenagem(); }, chave === plataformaEscolhida ? 'on' : ''));
+  }
+  const { aviso, caminhos } = PASSOS_DE_INSTALAR[plataformaEscolhida];
+  const texto = el('div', 'dicas');
+  texto.append(el('p', null, aviso));
+  if (plataformaEscolhida === doAparelho && (conviteDeInstalar || avisoDaInstalacao)) {
+    texto.append(avisoDaInstalacao ? el('p', null, avisoDaInstalacao) : botao('📲 Instalar agora', instalarAgora, 'comprar'));
+  }
+  for (const [titulo, passos] of caminhos) {
+    texto.append(el('h4', null, titulo), el('ol', null, passos.map((p) => `<li>${p}</li>`).join('')));
+  }
+  aba.append(el('p', null, 'Instale o jogo para abrir com um toque, sem procurar o link.'), linha, texto);
 }
 </script>
 <script>
@@ -9331,7 +9423,7 @@ function abaSave(aba) {
   aba.append(linha);
 }
 
-const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaDasMissoes, loja: abaLoja, mercado: abaMercado, raides: canalDeRaides, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave };
+const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaDasMissoes, loja: abaLoja, mercado: abaMercado, raides: canalDeRaides, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave, instalar: abaInstalar };
 
 function desenharAba() {
   const aba = $('#aba');
@@ -9566,6 +9658,7 @@ function menuDaEngrenagem() {
   itens.push([somLigado() ? '🔊 Efeitos ligados' : '🔇 Efeitos desligados', somLigado() ? 'Golpes e bolas. Toque para desligar' : 'Toque para ligar',
     () => { alternar('som', somLigado()); menuDaEngrenagem(); }]);
   itens.push(['Meu perfil', 'Nickname, time e medalhas', () => { fecharFicha(); meuPerfil(); }]);
+  if (!noAppInstalado()) itens.push(['📲 Instalar o jogo', 'Ícone na tela inicial ou na área de trabalho', () => { plataformaEscolhida = null; abrirPainelDaEngrenagem('instalar', 'Instalar o jogo'); }]);
   const lista = el('div', 'menu-engrenagem');
   for (const [titulo, detalhe, acao] of itens) lista.append(botao(`<b>${titulo}</b><small>${detalhe}</small>`, acao));
   $('#ficha .caixa').replaceChildren(topoDoModal('Menu', fecharFicha), lista);
