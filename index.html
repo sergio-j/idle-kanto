@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261207062802">
+<meta name="versao" content="20261207080447">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -5099,6 +5099,7 @@ async function lerRanking() {
     const resposta = await fetch(await comToken(urlDoRanking(turmaAtual())), { cache: 'no-store' });
     if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
     const dados = (await resposta.json()) ?? {};
+    if (fantasmaJaEstaNoAr()) dados[FANTASMA_UID] = fantasmaNaConta(); // o impostor aparece como mais uma conta
     // os pontos de liga ficam junto do time, na arena
     await publicarNaArena().catch(() => {});
     const arena = await lerArena().catch(() => []);
@@ -5398,9 +5399,14 @@ async function publicarNaArena() {
 async function lerArena() {
   const resposta = await fetch(await comToken(urlDaArena()), { cache: 'no-store' });
   if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
-  return Object.entries((await resposta.json()) ?? {})
+  const lista = Object.entries((await resposta.json()) ?? {})
     .filter(([, r]) => r && typeof r.nome === 'string')
     .map(([id, r]) => ({ id, nome: r.nome.slice(0, 20), ...ligaPublicada(r), time: lerTime(r.time) }));
+  if (fantasmaJaEstaNoAr()) { // o impostor da raide também está na arena, como mais um
+    const f = fantasmaNaArena();
+    lista.push({ ...f, time: lerTime(f.time) });
+  }
+  return lista;
 }
 
 setInterval(() => publicarNaArena().catch(() => {}), 15000);
@@ -5669,6 +5675,7 @@ setInterval(arenaSozinha, 3000);
 
 // nível da conta e Pokédex, que ficam no ranking da sala; sem eles o perfil abre assim mesmo
 async function lerNoRanking(id) {
+  if (id === FANTASMA_UID && fantasmaJaEstaNoAr()) return fantasmaNaConta();
   const resposta = await fetch(await comToken(urlDoRanking(turmaAtual(), encodeURIComponent(id))), { cache: 'no-store' });
   const r = resposta.ok ? await resposta.json() : null;
   return r && inteiro(r.nivel, 1, 100000) && inteiro(r.dex, 0, TOTAL_ESPECIES) ? r : null;
@@ -6892,6 +6899,80 @@ function timeDaRaide(lista) {
     .map(({ id, nivel, a, d, s, shiny }) => ({ id, nivel, a, d, s, shiny: shiny === true }));
 }
 
+// ---------- o fantasma ----------
+// Um jogador de mentira, sem conta e sem save: entra na luta das raides de nível alto para ajudar quem joga a fechar os
+// lendários. Não vem do banco: todo aparelho coloca o mesmo fantasma na luta, e o resultado continua igual em todos.
+// Para quem joga ele é um jogador qualquer (aparece na lista, na cena e no placar), mas não ganha prêmio e não tira o 1 a
+// mais de quem deu mais dano entre os de verdade. Só entra se houver gente de verdade.
+const FANTASMA_UID = 'fantasma';
+const FANTASMA_NOME = 'impostor';
+const FANTASMA_NIVEL = 80; // nível dos seis (um Nv 80 com IV alto tira uns 55% da vida de um lendário sozinho)
+const FANTASMA_IV_MIN = 12; // cada IV vai de 12 a 15 (média 13,5), sempre o mesmo para o mesmo chefe e Pokémon
+const FANTASMA_RAIDE_MIN = 5; // só nas raides desta estrela para cima
+const FANTASMA_DESDE_MS = Date.UTC(2026, 11, 7, 11, 12, 0); // as raides que lutam depois disto têm o fantasma
+// o melhor time de cada chefe, achado simulando a luta (os times mudam com o tipo do chefe)
+const FANTASMA_TIMES = {
+  144: [141, 248, 369, 462, 306, 376], 145: [76, 248, 471, 473, 112, 464], 146: [248, 464, 141, 142, 112, 369],
+  150: [197, 229, 248, 430, 461, 359], 151: [197, 229, 248, 430, 461, 359], 243: [232, 464, 445, 112, 473, 450],
+  244: [139, 230, 369, 141, 445, 222], 245: [407, 286, 254, 103, 272, 465], 249: [473, 476, 462, 248, 464, 306],
+  250: [248, 464, 141, 142, 112, 369], 251: [212, 430, 435, 452, 205, 373], 377: [208, 445, 448, 112, 376, 464],
+  378: [376, 395, 306, 467, 136, 462], 379: [467, 445, 257, 136, 260, 59], 380: [212, 248, 469, 473, 471, 205],
+  381: [212, 248, 469, 473, 471, 205], 382: [407, 286, 254, 103, 272, 465], 383: [226, 130, 189, 357, 103, 254],
+  384: [248, 471, 476, 473, 306, 464], 385: [445, 467, 208, 319, 59, 229], 386: [197, 229, 248, 430, 461, 359],
+  480: [197, 229, 248, 430, 461, 359], 481: [197, 229, 248, 430, 461, 359], 482: [197, 229, 248, 430, 461, 359],
+  483: [475, 214, 208, 68, 448, 232], 484: [373, 149, 474, 330, 445, 289], 485: [121, 230, 134, 350, 130, 260],
+  486: [475, 448, 297, 214, 306, 68], 487: [248, 365, 91, 471, 435, 473], 488: [197, 229, 248, 430, 461, 359],
+  490: [407, 286, 254, 103, 272, 465], 491: [68, 257, 237, 297, 448, 214], 492: [149, 3, 6, 407, 373, 212],
+  493: [475, 448, 297, 214, 306, 68],
+};
+const FANTASMA_TIME_PADRAO = [149, 445, 248, 373, 130, 376]; // para um chefe que ainda não tem time na lista
+
+const ehFantasma = (j) => j.uid === FANTASMA_UID;
+
+function fantasmaDaRaide(raide) {
+  const ids = FANTASMA_TIMES[raide.chefe] ?? FANTASMA_TIME_PADRAO;
+  const iv = (id, k) => FANTASMA_IV_MIN + ((raide.chefe * 31 + id * 17 + k * 7) % 4);
+  const time = ids.map((id) => ({ id, nivel: FANTASMA_NIVEL, a: iv(id, 1), d: iv(id, 2), s: iv(id, 3), shiny: false }));
+  return { uid: FANTASMA_UID, nome: FANTASMA_NOME, quando: 0, time };
+}
+
+// a turma que luta: a de verdade e, nas raides de nível alto, o fantasma por último (com a raide cheia de gente de verdade, ele não entra)
+function comFantasma(raide, turma) {
+  if (!turma.length || turma.length >= RAIDE_VAGAS || raide.comeca < FANTASMA_DESDE_MS || raide.nivel < FANTASMA_RAIDE_MIN) return turma;
+  return [...turma, fantasmaDaRaide(raide)];
+}
+
+// ---------- o fantasma nos rankings e na arena ----------
+// Para quem olha, ele é uma conta como as outras: aparece no Ranking (nível, Pokédex e liga), abre o perfil com time e
+// medalhas e pode ser sorteado na arena. Nada disso vai para o banco: os números são calculados com a data, andam devagar
+// e mudam um pouco de um dia para o outro, como os de quem joga.
+const diasDoFantasma = (agora = Date.now()) => Math.max(0, (agora - FANTASMA_DESDE_MS) / 86400000);
+const fantasmaJaEstaNoAr = () => Date.now() >= FANTASMA_DESDE_MS;
+
+function fantasmaNaConta(agora = Date.now()) {
+  const dias = diasDoFantasma(agora);
+  return {
+    nome: FANTASMA_NOME,
+    nivel: Math.floor(286 + dias * 3.4),
+    dex: Math.min(TOTAL_ESPECIES, Math.floor(141 + dias * 1.2)),
+    insignias: dias < 20 ? 0xFF : 0xFFFF, // as 8 de Kanto e, depois de umas semanas, as de Johto
+    shiny: Math.floor(9 + dias * 0.3),
+  };
+}
+
+// o time que ele mostra na arena (Pokémon fortes, com IV e shiny como de quem caça bastante)
+const FANTASMA_TIME_ARENA = [
+  { id: 149, a: 14, d: 13, s: 15, shiny: false }, { id: 248, a: 15, d: 12, s: 13, shiny: true },
+  { id: 445, a: 13, d: 14, s: 12, shiny: false }, { id: 130, a: 14, d: 15, s: 11, shiny: false },
+  { id: 196, a: 12, d: 13, s: 15, shiny: true }, { id: 373, a: 15, d: 14, s: 13, shiny: false },
+];
+
+function fantasmaNaArena(agora = Date.now()) {
+  const dias = diasDoFantasma(agora);
+  const pontos = Math.round(Math.min(2400, 1250 + dias * 30 + 110 * Math.sin(dias * 1.7)));
+  return { id: FANTASMA_UID, nome: FANTASMA_NOME, pontos, selos: { s1: 2 }, time: FANTASMA_TIME_ARENA.map((p) => ({ ...p, nivel: 100 })) };
+}
+
 // os primeiros que confirmaram, na ordem em que chegaram ao banco
 function turmaDaRaide(raide) {
   return Object.entries(raide.jogadores ?? {})
@@ -6908,7 +6989,8 @@ const EQUILIBRIO_NAS_RAIDES_MS = Date.UTC(2026, 11, 5, 18, 0, 0);
 const especieNaRaide = (raide, id) => (raide.comeca < EQUILIBRIO_NAS_RAIDES_MS
   ? { ...ESPECIES[id], ...ESPECIES[id].deAntes } : ESPECIES[id]);
 
-function criarRaide(raide, turma = turmaDaRaide(raide)) {
+function criarRaide(raide, turmaDeVerdade = turmaDaRaide(raide)) {
+  const turma = comFantasma(raide, turmaDeVerdade);
   const regra = regraDaRaide(raide);
   const rng = sementeDaRaide(raide.semente);
   const jogadores = turma.map((j) => ({
@@ -6969,8 +7051,10 @@ function passoDaRaide(r) {
 function resultadoDaRaide(raide) {
   const r = criarRaide(raide);
   while (!r.fim) passoDaRaide(r);
-  const ordem = [...r.jogadores].sort((a, b) => b.dano - a.dano);
-  const bolas = new Map(r.fim.venceu ? ordem.map((j, i) => [j.uid, RAIDE_BOLAS + (i === 0 ? 1 : 0)]) : []);
+  const ordem = r.jogadores.slice().sort((a, b) => b.dano - a.dano);
+  // o fantasma aparece no placar, mas as bolas (e o 1 a mais de quem deu mais dano) são só de quem joga de verdade
+  const deVerdade = ordem.filter((j) => !ehFantasma(j));
+  const bolas = new Map(r.fim.venceu ? deVerdade.map((j, i) => [j.uid, RAIDE_BOLAS + (i === 0 ? 1 : 0)]) : []);
   return {
     venceu: r.fim.venceu,
     duracao: r.t,
@@ -7257,7 +7341,7 @@ function cenaDaLuta() {
   if (t < RAIDE_ENTRADA_S && r.jogadores.length) {
     gentesDaRaide({ comPokemon: false, centro: () => pintarChefe(t) });
     faixaNaArena([[`${nomeDoChefe(raide)} · raide nível ${raide.nivel}`], ['A luta vai começar…', '#d0d0d0', 26]], 60);
-    return rodapeDaCena(`${r.jogadores.length}/${RAIDE_VAGAS} participando`);
+    return rodapeDaCena(`${Math.min(r.jogadores.length, RAIDE_VAGAS)}/${RAIDE_VAGAS} participando`);
   }
 
   // anda a luta até o relógio; o que ficou muito para trás passa sem desenho
@@ -7993,8 +8077,9 @@ function cartaoDeEspera(raide) {
   const turma = turmaDaRaide(raide);
   const eu = turma.find((j) => j.uid === aparelho.id);
   const lotada = turma.length >= RAIDE_VAGAS;
-  const vagas = `${turma.length}/${RAIDE_VAGAS}`;
-  let gente = `${vagas}${turma.length ? ` · ${turma.map((j) => j.nome).join(', ')}` : ''}`;
+  const todos = comFantasma(raide, turma); // quem vai lutar, para quem olha
+  const vagas = `${Math.min(todos.length, RAIDE_VAGAS)}/${RAIDE_VAGAS}`;
+  let gente = `${vagas}${todos.length ? ` · ${todos.map((j) => j.nome).join(', ')}` : ''}`;
   if (eu) gente = `✔ Você vai · ${gente}`; // continua mostrando quem vai com você
   else if (confirmei(raide)) gente = 'A raide lotou antes de você';
   else if (lotada) gente = `Raide lotada · ${vagas}`;
@@ -8019,8 +8104,8 @@ function cartaoDeEspera(raide) {
 
 function cartaoDeLuta(raide) {
   return cardDaRaide(figuraDoChefe(raide), tituloDaRaide(raide),
-    [linhaDoCard('Acontecendo agora!', 'forte'), linhaDoCard(`${turmaDaRaide(raide).length} participando`),
-      linhaDoCard(turmaDaRaide(raide).map((j) => j.nome).join(', '))],
+    [linhaDoCard('Acontecendo agora!', 'forte'), linhaDoCard(`${comFantasma(raide, turmaDaRaide(raide)).length} participando`),
+      linhaDoCard(comFantasma(raide, turmaDaRaide(raide)).map((j) => j.nome).join(', '))],
     [botao('Assistir', () => abrirCenaDaRaide(raide), 'comprar')], 'pronto');
 }
 
@@ -8313,6 +8398,12 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '07.12.26.16',
+    itens: [
+      '🛠️ <b>Ajustes:</b> melhorias e correções internas.',
+    ],
+  },
+  {
     versao: '07.12.26.15',
     itens: [
       '🌙 <b>Tempo fora:</b> o resumo agora mostra os doces ganhos, e com a aba escondida a conta termina em segundos, não em minutos. Em Save (menu), o novo <b>Diário do tempo fora</b> mostra o que o jogo fez enquanto você não estava olhando.',
@@ -8322,12 +8413,6 @@ const ATUALIZACOES = [
     versao: '06.12.26.14',
     itens: [
       '🎉 <b>Eventos no tempo fora:</b> todos os bônus (captura, XP, doces, shiny, IV e XP compartilhado) agora valem também com o jogo fechado ou em segundo plano, mas só no tempo em que o evento esteve ligado. Antes, só o primeiro do time ganhava XP e nenhum bônus contava.',
-    ],
-  },
-  {
-    versao: '06.12.26.13',
-    itens: [
-      '📲 <b>Instalar o jogo:</b> no menu (engrenagem), escolha Windows, Android ou iPhone. No Chrome e no Edge o botão instala na hora; nos outros, tem o passo a passo.',
     ],
   },
 ];
