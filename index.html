@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261206120327">
+<meta name="versao" content="20261207062802">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -2523,19 +2523,26 @@ function arremessar(s) {
 // ---------- evento ----------
 let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), doces (vezes), shiny (vezes), iv (% mínima), partilha (XP dividido no time), fim }: vem do banco
 const eventoAtivo = () => !!evento && Date.now() < evento.fim;
-// não vale na conta do tempo que você passou fora
-const bonusDoEvento = () => (eventoAtivo() && !silencioso ? evento.bonus / 100 : 0);
+// o evento vale também no tempo fora, mas só no trecho entre o começo e o fim dele (no tempo fora, vale a hora da jogada
+// que está sendo calculada). Evento sem hora de início (de antes desta regra) não vale no tempo fora.
+function eventoValendo() {
+  if (!evento) return false;
+  if (!silencioso) return Date.now() < evento.fim;
+  const hora = horaDoJogo();
+  return evento.inicio !== null && evento.inicio !== undefined && hora >= evento.inicio && hora < evento.fim;
+}
+const bonusDoEvento = () => (eventoValendo() ? evento.bonus / 100 : 0);
 // a fração vira chance de ganhar 1 a mais: assim os 5% valem até para quem ganha pouco XP
-const xpComEvento = (xp) => (eventoAtivo() && !silencioso
+const xpComEvento = (xp) => (eventoValendo()
   ? Math.floor(xp * (1 + (evento.xp || 0) / 100) + Math.random()) : xp);
 // XP compartilhado: o XP de cada selvagem derrubado na caçada é dividido entre o time
-const xpCompartilhado = () => eventoAtivo() && !silencioso && !!evento.partilha;
+const xpCompartilhado = () => eventoValendo() && !!evento.partilha;
 // quantas vezes mais shiny aparece
-const vezesShiny = () => (eventoAtivo() && !silencioso ? evento.shiny || 1 : 1);
+const vezesShiny = () => (eventoValendo() ? evento.shiny || 1 : 1);
 // quantos doces vêm quando cai doce
-const docesPorVez = () => (eventoAtivo() && !silencioso ? evento.doces || 1 : 1);
+const docesPorVez = () => (eventoValendo() ? evento.doces || 1 : 1);
 // melhoria de IV: o selvagem que aparece na caçada vem com pelo menos essa porcentagem
-const ivMinimoDoEvento = () => (eventoAtivo() && !silencioso ? evento.iv || 0 : 0);
+const ivMinimoDoEvento = () => (eventoValendo() ? evento.iv || 0 : 0);
 
 // quem veio abaixo do mínimo é sorteado de novo até passar; quem já veio acima fica como está
 function melhorarIV(p, minimo) {
@@ -4184,6 +4191,7 @@ async function enviarAgora() {
     const dono = await naMinhaPasta('sessao');
     if (dono && dono !== sessaoAtual) {
       jogoPausado = true;
+      diario('Este aparelho parou: o jogo foi aberto em outro aparelho');
       telaDeConta('<p>O jogo foi aberto em outro aparelho. Para não misturar os progressos, este parou.</p>',
         [['Continuar neste aqui', () => location.reload()]]);
       return false;
@@ -8135,7 +8143,7 @@ const DICAS = {
     ]],
     ['Com o jogo fechado', [
       `Ao voltar, o jogo calcula o que aconteceu, até ${LIMITE_OFFLINE_S / 3600} horas. Leve bolas e poções antes de sair.`,
-      'Bônus de evento, inclusive o de shiny, não contam no tempo fora.',
+      'Os bônus de evento valem também no tempo fora, mas só no trecho em que o evento estava ligado.',
     ]],
   ],
   bot: () => [
@@ -8305,22 +8313,21 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '07.12.26.15',
+    itens: [
+      '🌙 <b>Tempo fora:</b> o resumo agora mostra os doces ganhos, e com a aba escondida a conta termina em segundos, não em minutos. Em Save (menu), o novo <b>Diário do tempo fora</b> mostra o que o jogo fez enquanto você não estava olhando.',
+    ],
+  },
+  {
+    versao: '06.12.26.14',
+    itens: [
+      '🎉 <b>Eventos no tempo fora:</b> todos os bônus (captura, XP, doces, shiny, IV e XP compartilhado) agora valem também com o jogo fechado ou em segundo plano, mas só no tempo em que o evento esteve ligado. Antes, só o primeiro do time ganhava XP e nenhum bônus contava.',
+    ],
+  },
+  {
     versao: '06.12.26.13',
     itens: [
       '📲 <b>Instalar o jogo:</b> no menu (engrenagem), escolha Windows, Android ou iPhone. No Chrome e no Edge o botão instala na hora; nos outros, tem o passo a passo.',
-    ],
-  },
-  {
-    versao: '06.12.26.12',
-    itens: [
-      '🎨 <b>Time no chat:</b> os retratos ficaram sem fundo colorido e centralizados na caixa.',
-    ],
-  },
-  {
-    versao: '05.12.26.11',
-    itens: [
-      '👤 <b>Perfil pelo Ranking:</b> toque em alguém da lista para ver o perfil.',
-      '📣 <b>Time no chat:</b> na aba Arena, "Mostrar o time no chat" manda os retratos do seu time. Quem tocar vê o IV de cada um e a força.',
     ],
   },
 ];
@@ -8781,7 +8788,7 @@ function ligarEvento() {
       const escrito = nome.trim().slice(0, 30);
       const proprio = (iv && 'Melhoria de IV') || (partilha && 'XP compartilhado');
       const titulo = proprio && (!escrito || escrito === 'Evento') ? proprio : escrito || 'Evento';
-      gravarEvento('PUT', { nome: titulo, bonus, xp, doces, shiny, ...(iv && { iv }), ...(partilha && { partilha: true }), fim: Date.now() + minutos * 60000 });
+      gravarEvento('PUT', { nome: titulo, bonus, xp, doces, shiny, ...(iv && { iv }), ...(partilha && { partilha: true }), inicio: Date.now(), fim: Date.now() + minutos * 60000 });
     });
 }
 
@@ -9421,6 +9428,13 @@ function abaSave(aba) {
     }),
   );
   aba.append(linha);
+  // o que o jogo fez nas ausências, neste aparelho
+  const registros = lerDiario().slice(-25).reverse();
+  aba.append(el('h4', null, 'Diário do tempo fora (este aparelho)'));
+  const quando = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  aba.append(el('ul', null, registros.length
+    ? registros.map(([t, texto]) => `<li><b>${quando(t)}</b> ${texto}</li>`).join('')
+    : '<li>Ainda sem registros: aparece aqui quando você ficar fora mais de 5 minutos.</li>'));
 }
 
 const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaDasMissoes, loja: abaLoja, mercado: abaMercado, raides: canalDeRaides, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave, instalar: abaInstalar };
@@ -9445,15 +9459,51 @@ function desenharAba() {
 
 // Tempo fora: calculado em fatias, para a tela não travar
 const FATIA_MS = 60;
+// aba escondida: o navegador só deixa rodar uma fatia por minuto, então cada uma precisa render bem mais
+const FATIA_ESCONDIDA_MS = 1000;
 const RESUMO_A_PARTIR_DE_S = 300; // ausência que vale uma janela de resumo
 let calculando = null; // { resta, segundos, inicio, antes }
+
+// diário do tempo fora, só neste aparelho: mostra o que o jogo fez enquanto você não estava olhando
+const CHAVE_DIARIO = 'idle-kanto-diario';
+const lerDiario = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_DIARIO)) || [];
+  } catch {
+    return [];
+  }
+};
+function diario(texto) {
+  try {
+    localStorage.setItem(CHAVE_DIARIO, JSON.stringify([...lerDiario(), [Date.now(), texto]].slice(-60)));
+  } catch { /* sem espaço: o diário é só para consulta */ }
+}
+function duracaoCurta(segundos) {
+  const min = Math.round(segundos / 60);
+  return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+}
+let escondidaDesde = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    escondidaDesde = Date.now();
+    return;
+  }
+  if (escondidaDesde && Date.now() - escondidaDesde >= 120000) diario(`Aba ficou escondida por ${duracaoCurta((Date.now() - escondidaDesde) / 1000)}`);
+  escondidaDesde = null;
+});
 
 // no tempo fora, a hora em que a jogada que está sendo calculada teria acontecido
 const horaDoJogo = () => (calculando
   ? Math.round(calculando.inicio + (calculando.segundos - calculando.resta) * 1000)
   : Date.now());
 
-const retratoDoProgresso = () => ({ dinheiro: estado.dinheiro, caixa: estado.caixa.length, especies: total(), shiny: estado.shinyPegos });
+const retratoDoProgresso = () => ({
+  dinheiro: estado.dinheiro,
+  caixa: estado.caixa.length,
+  especies: total(),
+  shiny: estado.shinyPegos,
+  doces: Object.values(estado.doces).reduce((soma, n) => soma + n, 0),
+});
 
 // Roda o tempo que passou, mesmo que o navegador tenha atrasado ou fechado.
 function avancar() {
@@ -9471,6 +9521,7 @@ function avancar() {
     return;
   }
   calculando = { resta, segundos: resta, inicio: estado.ultimo, antes: retratoDoProgresso() };
+  if (resta >= RESUMO_A_PARTIR_DE_S) diario(`Começou a contar ${duracaoCurta(resta)} fora${document.hidden ? ' (aba escondida)' : ''}`);
   // o relógio do save anda junto com a conta: fechar no meio não perde o que falta
   estado.ultimo = agora - resta * 1000;
   calcularFatia();
@@ -9482,9 +9533,10 @@ function calcularFatia() {
     calculando = null;
     zerarMedidaDoXp();
     $('#calculo').classList.add('hidden');
+    diario(`A conta parou no meio: faltavam ${duracaoCurta(conta.resta)}`);
     return;
   }
-  const ate = performance.now() + FATIA_MS;
+  const ate = performance.now() + (document.hidden ? FATIA_ESCONDIDA_MS : FATIA_MS);
   silencioso = true;
   while (conta.resta > 0 && performance.now() < ate) {
     const dt = Math.min(PASSO_S, conta.resta);
@@ -9517,6 +9569,7 @@ function resumirAusencia({ segundos, antes }) {
   const especies = agora.especies - antes.especies;
   const shiny = agora.shiny - antes.shiny;
   const saldo = `${agora.dinheiro < antes.dinheiro ? '−' : '+'}${dinheiro(Math.abs(agora.dinheiro - antes.dinheiro))}`;
+  if (segundos >= RESUMO_A_PARTIR_DE_S) diario(`Terminou de contar ${tempo}: ${capturas} capturas, +${agora.doces - antes.doces} doces, saldo ${saldo}`);
   avisar(`Enquanto você estava fora (${tempo}): ${capturas} capturas guardadas, ${especies} espécies novas, saldo ${saldo}.`);
   if (shiny > 0) comemorar(`Você capturou ${shiny} shiny enquanto estava fora!`);
   // não passa por cima de outra janela aberta
@@ -9525,6 +9578,7 @@ function resumirAusencia({ segundos, antes }) {
     <p>${tempo}${segundos >= LIMITE_OFFLINE_S ? ' (o máximo que conta)' : ''}</p>
     <div class="recibo">
       <span>Capturas guardadas</span><b>${capturas}</b>
+      <span>Doces</span><b>+${agora.doces - antes.doces}</b>
       <span>Espécies novas</span><b>${especies}</b>
       <span>Shiny capturados</span><b>${shiny}</b>
       <span>Dinheiro</span><b>${saldo}</b>
@@ -9711,6 +9765,8 @@ function iniciarJogo(salvo) {
   $('#inicio').classList.toggle('hidden', !!ativo());
   // quem já usava um nome no mercado fica com ele
   if (!COM_LOGIN && !estado.apelido && !['PC', 'Celular'].includes(aparelho.nome)) estado.apelido = aparelho.nome;
+  const faz = (Date.now() - estado.ultimo) / 1000;
+  if (faz >= RESUMO_A_PARTIR_DE_S) diario(`Abriu o jogo: o último registro do save era de ${duracaoCurta(faz)} atrás`);
   avancar();
   if (ativo() && !estado.apelido) pedirApelido();
   desenharTopo();
@@ -9739,7 +9795,7 @@ async function lerEvento() {
     const valido = e && inteiro(e.bonus ?? 0, 0, 50) && inteiro(e.xp ?? 0, 0, 50) && inteiro(e.doces ?? 1, 1, 5) && inteiro(e.shiny ?? 1, 1, 10) && inteiro(e.iv ?? 0, 0, 90)
       && Number.isFinite(e.fim) && e.fim - Date.now() < 24 * 3600 * 1000;
     evento = valido
-      ? { nome: String(e.nome || 'Evento').slice(0, 30), bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, shiny: e.shiny ?? 1, iv: e.iv ?? 0, partilha: e.partilha === true, fim: e.fim }
+      ? { nome: String(e.nome || 'Evento').slice(0, 30), bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, shiny: e.shiny ?? 1, iv: e.iv ?? 0, partilha: e.partilha === true, inicio: Number.isFinite(e.inicio) ? e.inicio : null, fim: e.fim }
       : null;
   } catch {
     // sem internet: segue com o que já sabia
