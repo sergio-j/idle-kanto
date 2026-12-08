@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261207080447">
+<meta name="versao" content="20261208182405">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -101,7 +101,8 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .progresso i { display: block; height: 100%; background: #58b048; }
 .partes-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 2px; margin: 6px 0; }
 .partes-grade img { width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
-.partes-grade img.falta { filter: brightness(0); opacity: .3; }
+.partes-grade img.falta, #ficha img.silhueta { filter: brightness(0); opacity: .3; }
+.partes-grade img { cursor: pointer; }
 .amuleto img { width: 24px; height: 24px; vertical-align: middle; image-rendering: pixelated; }
 .amuleto img.falta { filter: grayscale(1); opacity: .45; }
 .toque { cursor: pointer; }
@@ -361,7 +362,7 @@ html.escuro { color-scheme: dark; }
 :where(html.escuro) :is(input:not([type=checkbox]), select, textarea) { background: #12171a; color: #e4e6de; border-color: #6a7680; }
 :where(html.escuro) .carta.ativo { background: #2c5232; }
 :where(html.escuro) .carta.marcado { background: #6c302a; border-color: #e06050; }
-:where(html.escuro) .carta.oculto img, :where(html.escuro) .partes-grade img.falta { filter: brightness(0) invert(1); opacity: .2; }
+:where(html.escuro) .carta.oculto img, :where(html.escuro) .partes-grade img.falta, :where(html.escuro) #ficha img.silhueta { filter: brightness(0) invert(1); opacity: .2; }
 :where(html.escuro) .insignia.falta { filter: grayscale(1) brightness(.9); opacity: .3; }
 :where(html.escuro) .alerta, :where(html.escuro) .fraco { color: #ff8e7e; }
 :where(html.escuro) .forte { color: #7edc8c; }
@@ -456,7 +457,7 @@ try { localStorage.setItem('teste', '1'); localStorage.removeItem('teste'); } ca
     setItem: (k, v) => { guardado[k] = String(v); },
     removeItem: (k) => { delete guardado[k]; },
   } });
-  addEventListener('load', () => alert('Aberto assim, o jogo nÃ£o consegue salvar. Antes de fechar, copie o texto da aba Save.'));
+  addEventListener('load', () => alert('Aberto assim, o jogo não consegue salvar. Antes de fechar, copie o texto da aba Save.'));
 }
 </script>
 <script>
@@ -3593,7 +3594,7 @@ function painelFiltros() {
   const trocar = (campo, valor) => { filtro[campo] = valor; marcados.clear(); };
   const controles = el('div', 'controles');
   controles.append(
-    opcao('Pokémon', filtro.especie, [[0, 'todos'], ...meus.map((id) => [id, ESPECIES[id].nome])], (v) => trocar('especie', Number(v))),
+    opcao('Pokémon', filtro.especie, [[0, 'todos'], ...meus.map((id) => [id, `#${String(id).padStart(3, '0')} ${ESPECIES[id].nome}`])], (v) => trocar('especie', Number(v))),
     opcao('Tipo', filtro.tipo, [['', 'todos'], ...tipos.map((t) => [t, NOMES_TIPOS[t]])], (v) => trocar('tipo', v)),
     campoNumero('Mostrar só IV abaixo de (%)', filtro.ivAbaixo, (v) => trocar('ivAbaixo', v)),
     opcao('Avisar ao vender IV a partir de', estado.limiteBom,
@@ -3977,20 +3978,52 @@ function retratoDaFicha(p) {
   const e = ESPECIES[p.id];
   return `
     <img alt="" src="${retrato(p.id, p.shiny)}">
-    <h3>${p.shiny ? '✨ ' : ''}${e.nome}</h3>
+    <h3>${p.shiny ? '✨ ' : ''}${e.nome} <small>#${String(p.id).padStart(3, '0')}</small></h3>
     <p>Nv ${p.nivel} · HP ${atributos(p).hp} · ${e.tipos.map((t) => NOMES_TIPOS[t]).join(' / ')}</p>
     <p>${vantagens(e)}</p>
     <p>💥 Ataque em área: <b>${temArea(p.id) ? 'liberado' : 'só na última evolução'}</b></p>
     <p><b>IV ${ivPct(p)}% ${estrelinhas(p)}</b></p>`;
 }
 
-// só para olhar: sem botão nenhum, fecha tocando fora
-function verPokemon(p, dono) {
+function linhaComBotao(texto, aoClicar) {
+  const linha = el('div', 'linha');
+  linha.append(botao(texto, aoClicar));
+  return linha;
+}
+
+// só para olhar: fecha tocando fora. Com `voltar` (vindo do perfil ou do time de alguém), ganha o botão de voltar
+function verPokemon(p, dono, voltar) {
   const ficha = $('#ficha .caixa');
   ficha.innerHTML = `${retratoDaFicha(p)}${barrasDeIV(p)}`;
   const de = el('p');
   de.textContent = `Pokémon de ${dono}`; // o nome vem da rede
   ficha.append(de);
+  if (voltar) ficha.append(linhaComBotao('← Voltar', voltar));
+  $('#ficha').classList.remove('hidden');
+}
+
+// a ficha da espécie, aberta pela Pokédex e pela grade das Missões: tipos, onde aparece e o que você tem dela.
+// Quem nunca foi capturado aparece em silhueta, mas o nome e o lugar ajudam a achar
+function verEspecie(id, shiny = false) {
+  const e = ESPECIES[id];
+  const pego = !!estado.capturados[id];
+  const meus = estado.caixa.filter((p) => p.id === id);
+  const melhor = meus.reduce((m, p) => Math.max(m, ivPct(p)), 0);
+  const area = AREA[id];
+  const anterior = ESPECIES.slice(1).find((x) => evolucoesDe(x.id).includes(id));
+  const onde = area !== undefined
+    ? `${ROTAS[area].nome}${ROTAS[area].regiao ? ` (${ROTAS[area].regiao})` : ''} · Nv ${ROTAS[area].niveis.join('-')}`
+    : anterior ? `só evoluindo ${anterior.nome}` : 'não aparece na caçada';
+  const ficha = $('#ficha .caixa');
+  ficha.innerHTML = `
+    <img class="${pego ? '' : 'silhueta'}" alt="" src="${retrato(id, shiny && pego)}">
+    <h3>${e.nome} <small>#${String(id).padStart(3, '0')}</small></h3>
+    <p>${e.tipos.map((t) => NOMES_TIPOS[t]).join(' / ')}</p>
+    <p>${vantagens(e)}</p>
+    <p>📍 Aparece em: <b>${onde}</b></p>
+    <p>${pego ? `Na caixa: <b>${meus.length}</b>${meus.length ? ` · melhor IV <b>${melhor}%</b>` : ''}<br>🍬 Doces de ${ESPECIES[familia(id)].nome}: <b>${docesDe(id)}</b>`
+    : 'Ainda não capturado.'}</p>`;
+  ficha.append(linhaComBotao('Fechar', fecharFicha));
   $('#ficha').classList.remove('hidden');
 }
 
@@ -5682,7 +5715,7 @@ async function lerNoRanking(id) {
 }
 
 // o time, a liga e o nível de um jogador, como aparecem no perfil
-function retratoDoJogador(jogador, conta) {
+function retratoDoJogador(jogador, conta) { // jogador.nome vai para o card dos Pokémon do time
   const elo = eloDe(jogador.pontos);
   const resumo = el('p', null, `<span class="tipo" style="background:${elo.cor}">${elo.texto}</span> ${numero(jogador.pontos)} pontos`
     + (conta ? `<br>⭐ Conta nível ${conta.nivel} · Pokédex ${conta.dex}/${TOTAL_ESPECIES}` : ''));
@@ -5693,14 +5726,22 @@ function retratoDoJogador(jogador, conta) {
     if (!medalhas.length) medalhas.push(el('div', 'medalhas'));
     medalhas[0].prepend(...selos);
   }
-  return [resumo, ...medalhas, ...(jogador.time.length ? secaoDoTime(jogador.time) : [el('p', null, 'Ainda não tem time na arena.')])];
+  return [resumo, ...medalhas, ...(jogador.time.length ? secaoDoTime(jogador.time, jogador.nome) : [el('p', null, 'Ainda não tem time na arena.')])];
 }
 
 // o título com a força e os cards de um time, como no perfil e no time mostrado no chat
-function secaoDoTime(time) {
+function secaoDoTime(time, dono) {
   const grade = el('div', 'grade-time');
   for (const p of time) {
-    grade.append(el('div', 'carta', `<img alt="" src="${retrato(p.id, p.shiny)}"><span>${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>IV ${ivPct(p)}%</span>`));
+    // um toque abre o card (IV de cada atributo) com a seta de voltar para o que estava na janela
+    grade.append(carta(p.id, `${p.shiny ? '✨' : ''}${ESPECIES[p.id].nome}<br>IV ${ivPct(p)}%`, {
+      shiny: p.shiny,
+      aoClicar: () => {
+        const caixa = $('#ficha .caixa');
+        const antes = [...caixa.childNodes];
+        verPokemon({ ...p, nivel: NIVEL_NA_ARENA }, dono, () => caixa.replaceChildren(...antes));
+      },
+    }));
   }
   return [el('h4', null, `Time da arena · Nv ${NIVEL_NA_ARENA} · força ${numero(forcaDoTime(time))}`), grade];
 }
@@ -5722,7 +5763,7 @@ function meuPerfil() {
   lapis.setAttribute('aria-label', 'Trocar nickname');
   titulo.append(nome, seloAdm(aparelho.id), lapis);
   const corpo = el('div');
-  corpo.append(...retratoDoJogador({ pontos: estado.liga.pontos, selos: estado.liga.selos, time: timeDaArena() }, { nivel: estado.conta.nivel, dex: total(), insignias: mascaraDeInsignias() }));
+  corpo.append(...retratoDoJogador({ nome: meuNome(), pontos: estado.liga.pontos, selos: estado.liga.selos, time: timeDaArena() }, { nivel: estado.conta.nivel, dex: total(), insignias: mascaraDeInsignias() }));
   const botoes = el('div', 'linha');
   botoes.append(botao('Fechar', fecharFicha));
   if (aparelho.id === CONTA_ADM) botoes.append(botao('🎉 Eventos', painelDeEventos, 'comprar'));
@@ -5768,7 +5809,7 @@ function verTimeMostrado(id, nome, time) {
   titulo.append(seloAdm(id));
   const botoes = el('div', 'linha');
   botoes.append(botao('Ver o perfil', () => abrirPerfil(id, nome)), botao('Fechar', fecharFicha));
-  $('#ficha .caixa').replaceChildren(titulo, ...secaoDoTime(time), botoes);
+  $('#ficha .caixa').replaceChildren(titulo, ...secaoDoTime(time, nome), botoes);
   $('#ficha').classList.remove('hidden');
 }
 
@@ -6044,6 +6085,8 @@ function faixaDeInsignias(mascara, regiao) {
     b.alt = '';
     b.src = insigniaDe(i + 1);
     b.title = `${g.cidade} · ${g.lider}${tem ? '' : ' (falta)'}`;
+    b.classList.add('toque');
+    b.onclick = () => janela(`<p><b>${g.cidade}</b> · ${g.lider}<br>${tem ? 'Insígnia conquistada' : 'Ainda não conquistada'}</p>`, [['Ok']]); // no celular o title não aparece
     faixa.append(b);
   });
   if (regiaoCompleta(mascara, regiao)) faixa.append(el('small', null, ` 🏅 Mestre de ${REGIOES_COM_GINASIO[regiao]}`));
@@ -6097,6 +6140,7 @@ function cartaoDaMissao(i) {
     img.alt = '';
     img.src = retrato(id);
     img.title = estado.capturados[id] ? ESPECIES[id].nome : `Falta: ${ESPECIES[id].nome}`;
+    img.onclick = () => verEspecie(id); // no celular o title não aparece: o toque abre a ficha
     grade.append(img);
   }
   cartao.append(grade);
@@ -8097,7 +8141,12 @@ function cartaoDeEspera(raide) {
   const card = cardDaRaide(figuraDoChefe(raide), tituloDaRaide(raide), linhas, botoes, 'espera');
   // confirmado, mostra o time que vai lutar; antes, o que iria
   const equipe = el('div', 'equipe');
-  equipe.append(...(eu?.time ?? timeParaRaide(raide)).map(figuraDoIcone));
+  equipe.append(...(eu?.time ?? timeParaRaide(raide)).map((p) => {
+    const figura = figuraDoIcone(p);
+    figura.classList.add('toque');
+    figura.onclick = () => verPokemon(p, meuNome()); // o card com o IV de cada um
+    return figura;
+  }));
   card.insertBefore(equipe, card.lastChild);
   return card;
 }
@@ -8398,6 +8447,12 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '08.12.26.17',
+    itens: [
+      '👆 <b>Mais toques:</b> agora dá para tocar nos Pokémon do time de outro jogador (perfil e time mostrado no chat) e nos da equipe do card da raide para ver o card com o IV, e tem seta de voltar. Na Dex, tocar abre a ficha da espécie (tipos, onde aparece e o que você tem). Os cards mostram o número da Pokédex (#006), que também aparece no filtro de Pokémon da caixa. Nas Missões, tocar na figura do Pokémon ou na insígnia mostra o nome, que no celular antes não aparecia.',
+    ],
+  },
+  {
     versao: '07.12.26.16',
     itens: [
       '🛠️ <b>Ajustes:</b> melhorias e correções internas.',
@@ -8407,12 +8462,6 @@ const ATUALIZACOES = [
     versao: '07.12.26.15',
     itens: [
       '🌙 <b>Tempo fora:</b> o resumo agora mostra os doces ganhos, e com a aba escondida a conta termina em segundos, não em minutos. Em Save (menu), o novo <b>Diário do tempo fora</b> mostra o que o jogo fez enquanto você não estava olhando.',
-    ],
-  },
-  {
-    versao: '06.12.26.14',
-    itens: [
-      '🎉 <b>Eventos no tempo fora:</b> todos os bônus (captura, XP, doces, shiny, IV e XP compartilhado) agora valem também com o jogo fechado ou em segundo plano, mas só no tempo em que o evento esteve ligado. Antes, só o primeiro do time ganhava XP e nenhum bônus contava.',
     ],
   },
 ];
@@ -9403,6 +9452,7 @@ function abaDex(aba) {
     const c = carta(e.id, `${String(e.id).padStart(3, '0')}<br>${nome}`, {
       shiny: dexShiny && !!tenho[e.id],
       classe: tenho[e.id] ? '' : 'oculto',
+      aoClicar: () => { if (estado.vistos[e.id] || tenho[e.id] || dexShiny) verEspecie(e.id, dexShiny); },
     });
     c.querySelector('img').loading = 'lazy';
     grade.append(c);
