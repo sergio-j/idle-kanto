@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261210184445">
+<meta name="versao" content="20261210205512">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -396,6 +396,52 @@ html.escuro { color-scheme: dark; }
 /* o mapa e as arenas são desenhados claros: à noite, ganham uma sombra */
 :where(html.escuro) :is(#mapa, #arena canvas, #raide .caixa > canvas) { filter: brightness(.7) saturate(.9); }
 :where(html.escuro) #mapa { border-color: #56626c; }
+
+/* ---------- diário: login, missões do dia e da semana, ovos ---------- */
+h4 small { opacity: .6; font-weight: 400; font-size: 13px; }
+.centro { text-align: center; margin: 8px 0 4px; }
+.nota { font-size: 12px; opacity: .7; margin: 6px 0; }
+.ovo-raro { filter: hue-rotate(160deg) saturate(1.6); }
+.login-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.dia-login { border: 2px solid #404850; border-radius: 6px; padding: 3px 1px; text-align: center; font-size: 11px; line-height: 1.15; min-width: 0; overflow-wrap: anywhere; }
+.dia-login img { width: 28px; height: 28px; image-rendering: pixelated; display: block; margin: 2px auto; }
+.dia-login.feito { opacity: .45; }
+.dia-login.feito b { color: #208030; }
+.dia-login.hoje { background: #f8e8a0; border-color: #d0a020; }
+.dia-login.grande { border-color: #8e64c4; }
+.missao.rotina { text-align: left; margin: 6px 0; }
+.missao.rotina .topo { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+.missao.rotina .premio-missao { font-size: 13px; white-space: nowrap; }
+.missao.rotina .premio-missao img { width: 20px; height: 20px; vertical-align: middle; image-rendering: pixelated; }
+.missao.rotina .baixo { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.missao.rotina .baixo .progresso { flex: 1; }
+.missao.rotina .baixo small { min-width: 70px; text-align: right; font-size: 12px; }
+.missao.rotina button { padding: 2px 10px; }
+.missao.rotina.pronta { border-color: #58b048; }
+.missao.rotina.pega { opacity: .55; }
+.bonus-rotina { border: 2px dashed #8e64c4; border-radius: 6px; padding: 6px 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 6px 0; }
+.bonus-rotina span { margin-right: auto; }
+.bonus-rotina img { width: 30px; height: 30px; image-rendering: pixelated; }
+.incubadoras { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; }
+.incubadora { border: 2px solid #404850; border-radius: 8px; padding: 4px; text-align: center; font-size: 12px; display: flex; flex-direction: column; gap: 3px; align-items: center; }
+.incubadora .progresso { width: 100%; }
+.incubadora .vidro { width: 56px; height: 56px; border-radius: 50% 50% 10px 10px; background: radial-gradient(circle at 35% 30%, #d8eef8, #88a8c0 70%); border: 3px solid #607080; display: grid; place-items: center; }
+.incubadora .vidro img { width: 40px; height: 40px; image-rendering: pixelated; }
+.incubadora .vidro.vazio { opacity: .4; }
+.incubadora.sua .vidro { border-color: #d0a020; }
+.incubadora.pronta { border-color: #58b048; }
+.incubadora button { padding: 2px 8px; font-size: 12px; }
+.tabela-ovos table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.tabela-ovos td, .tabela-ovos th { border: 1px solid #a8b8c8; padding: 4px; vertical-align: top; text-align: left; }
+.tabela-ovos th img { width: 26px; height: 26px; vertical-align: middle; image-rendering: pixelated; }
+:where(html.escuro) .dia-login, :where(html.escuro) .incubadora { border-color: #56626c; }
+:where(html.escuro) .dia-login.hoje { background: #463d18; border-color: #f0c040; }
+:where(html.escuro) .dia-login.feito b { color: #7edc8c; }
+:where(html.escuro) .dia-login.grande, :where(html.escuro) .bonus-rotina { border-color: #a880dc; }
+:where(html.escuro) .missao.rotina.pronta, :where(html.escuro) .incubadora.pronta { border-color: #58b048; }
+:where(html.escuro) .incubadora .vidro { background: radial-gradient(circle at 35% 30%, #4e6a7a, #1c2a33 70%); border-color: #8a96a0; }
+:where(html.escuro) .incubadora.sua .vidro { border-color: #f0c040; }
+:where(html.escuro) .tabela-ovos td, :where(html.escuro) .tabela-ovos th { border-color: #35566c; }
 </style>
 </head>
 <body>
@@ -1378,6 +1424,10 @@ function estadoNovo() {
     doces: {}, // por família
     soltos: {}, // por família: soltos que ainda não completaram um doce
     expCandy: 0, // feitas com doces, para dar XP a um Pokémon
+    rotina: null, // login, missões do dia e da semana (diario.js)
+    ovos: { comum: 0, raro: 0 }, // guardados, esperando incubadora
+    chocando: [], // { tipo, fim, gratis }: a incubadora de todo mundo (gratis) e as compradas, de 1 uso
+    incubadoras: 0, // compradas na Loja e ainda não usadas
     vendaAbaixo: 0, // vende na hora da captura quem tiver IV menor que isto (0 = desligado)
     soltarNaCaptura: false, // em vez de vender esses, solta para ganhar doce
     limiteBom: 80, // IV a partir do qual a venda pede confirmação
@@ -1662,6 +1712,7 @@ const docesDe = (id) => estado.doces[familia(id)] ?? 0;
 function ganharDoces(id, qtd) {
   const f = familia(id);
   estado.doces[f] = (estado.doces[f] ?? 0) + qtd;
+  contarMissao('doces', qtd);
   sujo = true;
 }
 
@@ -1842,6 +1893,7 @@ function usarExpCandy(uid, quantas) {
   const antes = p.nivel;
   estado.expCandy -= usa;
   somarXp(p, usa * XP_DA_EXP_CANDY);
+  contarMissao('expcandy', usa);
   escrever(`🍭 ${ESPECIES[p.id].nome} usou ${usa} Exp Candy${p.nivel > antes ? `: Nv ${antes} → ${p.nivel}` : ''}`);
   sujo = true;
   return usa;
@@ -2485,6 +2537,7 @@ function darXpDaDerrota(p, s) {
 function derrotar(p, s) {
   const premio = 12 + s.nivel * 3;
   estado.dinheiro += premio;
+  contarMissao('derrotar');
   if (Math.random() < chanceDeDoce()) {
     ganharDoces(s.id, docesPorVez());
     textoNoMapa(s, '+doce', '#ff90d0');
@@ -2586,6 +2639,7 @@ function resolverCaptura({ s, bola: tipo }) {
   const bola = BOLAS[tipo];
   if (Math.random() >= chance) return textoNoMapa(s, 'Escapou!', '#ffffff', true); // já aparece no mapa
   textoNoMapa(s, 'Capturou!', bola.cor, true);
+  contarMissao('capturar');
   const novo = !estado.capturados[s.id];
   ganharXpDaConta(20 + (novo ? 100 : 0) + (s.shiny ? 500 : 0));
   const p = { id: s.id, nivel: nivelCapturado(s.nivel), xp: 0, a: s.a, d: s.d, s: s.s, shiny: s.shiny };
@@ -2778,6 +2832,7 @@ function atualizarSave(salvo) {
   novo.limiteBom = Math.min(novo.limiteBom, 100);
   if (salvo.shinyPegos === undefined) novo.shinyPegos = novo.caixa.filter((p) => p.shiny).length;
   novo.bolas = { ...estadoNovo().bolas, ...novo.bolas }; // bolas que não existiam no save
+  novo.ovos = { ...estadoNovo().ovos, ...novo.ovos };
   // save de antes da Pokédex shiny: vale quem ainda está guardado
   if (!salvo.shinyDex) novo.shinyDex = Object.fromEntries(novo.caixa.filter((p) => p.shiny).map((p) => [p.id, true]));
   // liga sem o número é da temporada 1 da arena; sem o do placar, as vitórias e derrotas ainda são as antigas
@@ -5542,6 +5597,7 @@ function contarResultado(partida) {
     partida.ganho = premioDaVitoria(partida.meus, rival.pontos);
     liga.pontos = partida.meus + partida.ganho;
     liga.vitorias++;
+    contarMissao('arena');
     frase = `⚔ Arena: você venceu ${rival.nome} e ganhou ${partida.ganho} pontos de liga.`;
     if (eloDe(liga.pontos).texto !== eloAntes) frase += ` Subiu para ${eloDe(liga.pontos).texto}!`;
     const elo = indiceDoElo(liga.pontos);
@@ -6183,7 +6239,7 @@ let regiaoDasMissoes = 'Kanto';
 const premioDaRegiao = (img, nome, efeito, tem) => el('p', 'amuleto',
   `<img alt="" class="${tem ? '' : 'falta'}" src="${SPRITES}/items/${img}.png"> <b>${nome}</b>: ${efeito} (${tem ? 'ativo' : 'com as 8 insígnias'})`);
 
-function abaDasMissoes(aba) {
+function missoesDaPokedex(aba) {
   const regiao = REGIOES_COM_GINASIO.indexOf(regiaoDasMissoes);
   const primeira = regiao * GINASIOS_POR_REGIAO;
   const ultima = primeira + GINASIOS_POR_REGIAO - 1;
@@ -6311,6 +6367,7 @@ function terminarGinasio(venceu) {
   const { g } = gi;
   if (venceu) {
     const primeira = !estado.insignias[gi.i + 1];
+    contarMissao('ginasio');
     estado.insignias[gi.i + 1] = true;
     avisar(primeira ? `🏅 Você venceu ${g.lider} e ganhou a insígnia de ${g.cidade}!` : `⚔ Você venceu ${g.lider} de novo.`);
     if (primeira && !regiaoDoGinasio(gi.i) && temAmuleto()) avisar(`🍬 Amuleto de Doces conquistado: +${Math.round(BONUS_DO_AMULETO * 100)}% de chance de doce!`);
@@ -7608,6 +7665,8 @@ function receberCaptura(raide) {
   const d = desfechoDe(raide);
   if (!d || d.recebido || !podeSincronizar() || semEspaco(d)) return null;
   estado.raides[raide.id] = { usadas: d.usadas, pegou: d.pegou, auto: true };
+  contarMissao('raide');
+  if (d.pegou && raide.nivel >= 4) contarMissao('chefe');
   const nome = nomeDoPremio(raide, d);
   if (d.pegou) {
     d.p = { id: raide.chefe, nivel: RAIDES[raide.nivel].premio, xp: 0, ...d.premio };
@@ -8379,7 +8438,18 @@ const DICAS = {
     ]],
   ],
   missoes: () => [
-    ['Missões', [
+    ['Diário', [
+      `Login: um prêmio por dia, num ciclo de 7. O dia 4 dá um Ovo comum e o dia 7 um Ovo raro. Perdeu um dia? A sequência não zera.`,
+      `Missões do dia: ${MISSOES_POR_DIA} por dia, renovam à meia-noite (Brasília). Fazendo todas, ganha um Ovo comum.`,
+      `Missões da semana: ${MISSOES_DA_SEMANA.length} mais difíceis, renovam na segunda. Fazendo todas, ganha um Ovo raro.`,
+      'O progresso conta também com o jogo fechado. Missão completa e esquecida é entregue sozinha na virada.',
+    ]],
+    ['Ovos', [
+      `Todo mundo tem 1 incubadora grátis, que nunca acaba. Para chocar mais de um ovo ao mesmo tempo, compre Incubadoras na Loja (${dinheiro(PRECO_DA_INCUBADORA)}, 1 uso cada, até ${INCUBADORAS_EXTRAS_MAX} juntas).`,
+      `Ovo comum choca em ${OVOS.comum.horas} h; ovo raro, em ${OVOS.raro.horas} h. O tempo corre com o jogo fechado.`,
+      'O Pokémon nasce no Nv 1, com IV bom e chance maior de shiny que na caçada.',
+    ]],
+    ['Missões da Pokédex', [
       'A Pokédex de Kanto, a de Johto e a de Hoenn, sem os lendários, viram 8 partes cada. Completar uma parte rende um pouco de XP da conta e de dinheiro.',
       'A próxima missão só aparece depois de resgatar a anterior.',
       'Com a parte resgatada você pode desafiar o líder: a luta é de um contra um e você escolhe quem entra. Trocar no meio dá um golpe de graça para o inimigo.',
@@ -8488,9 +8558,431 @@ function painelDeDicas(chave) {
 }
 </script>
 <script>
+// O que renova sozinho: o prêmio do login (7 dias), as missões do dia e da semana, e os ovos que elas dão.
+// O dia vira à meia-noite de Brasília; a semana, na segunda. Missão feita e não resgatada é entregue na virada.
+// O progresso conta também no tempo fora, pela hora em que cada jogada teria acontecido.
+
+const FUSO_MS = 3 * 3600000; // Brasília, UTC−3
+const UM_DIA_MS = 86400000;
+const numeroDoDia = (ms) => Math.floor((ms - FUSO_MS) / UM_DIA_MS);
+const semanaDoDia = (dia) => Math.floor((dia + 3) / 7); // o dia 0 (01/01/1970) foi quinta: assim a semana começa na segunda
+const inicioDoDia = (dia) => dia * UM_DIA_MS + FUSO_MS;
+
+// [texto, ícone]; o número entra no lugar de #
+const TIPOS_DE_MISSAO = {
+  derrotar: 'Derrotar # selvagens',
+  capturar: 'Capturar # Pokémon',
+  doces: 'Ganhar # doces',
+  raide: 'Entrar em # raides',
+  chefe: 'Capturar # chefes 4★ ou 5★',
+  arena: 'Vencer # lutas na arena',
+  ginasio: 'Vencer # lutas de ginásio',
+  expcandy: 'Usar # Exp Candy',
+  chocar: 'Chocar # ovos',
+};
+const UM_SO = { chefe: 'Capturar um chefe 4★ ou 5★', chocar: 'Chocar 1 ovo', raide: 'Entrar em 1 raide' };
+
+// as do dia: sorteadas 3 desta lista (as que dependem de algo só entram para quem já tem)
+const MISSOES_DO_DIA = {
+  derrotar: { meta: 5000, premio: { expCandy: 3 } },
+  capturar: { meta: 300, premio: { dinheiro: 100000 } },
+  doces: { meta: 500, premio: { dinheiro: 100000 } },
+  raide: { meta: 3, premio: { expCandy: 3 } },
+  arena: { meta: 3, premio: { dinheiro: 100000 } },
+  ginasio: { meta: 2, premio: { dinheiro: 100000 } },
+  expcandy: { meta: 5, premio: { expCandy: 2 } },
+  chocar: { meta: 1, premio: { expCandy: 3 } },
+};
+const MISSOES_POR_DIA = 3;
+// as da semana são sempre estas. Medido em 10.12.26: um time Nv 100 derrota ~2.000 selvagens por hora, então
+// quem deixa o jogo rodando o dia todo fecha a de derrotar em uns 3 dias; quem só joga à noite, em uma semana
+const MISSOES_DA_SEMANA = [
+  { tipo: 'derrotar', meta: 150000, premio: { expCandy: 15 } },
+  { tipo: 'raide', meta: 60, premio: { dinheiro: 1000000 } },
+  { tipo: 'chefe', meta: 3, premio: { expCandy: 10 } },
+  { tipo: 'chocar', meta: 5, premio: { dinheiro: 500000 } },
+];
+const BONUS_DO_DIA = { ovo: 'comum' };
+const BONUS_DA_SEMANA = { ovo: 'raro' };
+
+const PREMIOS_DO_LOGIN = [
+  { dinheiro: 50000 }, { expCandy: 2 }, { dinheiro: 100000 }, { ovo: 'comum' }, { expCandy: 5 }, { dinheiro: 250000 }, { ovo: 'raro' },
+];
+
+// ---------- ovos ----------
+// a soma mínima dos 3 IVs (de 45): 23 é 51%, 32 é 71%
+const OVOS = {
+  comum: { nome: 'Ovo comum', horas: 2, somaMin: 23, shiny: 1 / 500 },
+  raro: { nome: 'Ovo raro', horas: 8, somaMin: 32, shiny: 1 / 200 },
+};
+const INICIAIS_E_PSEUDOS = [1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 147, 246, 371, 374, 443];
+const PRECO_DA_INCUBADORA = 500000;
+const INCUBADORAS_EXTRAS_MAX = 3; // ao mesmo tempo, além da gratuita
+const ICONE_DO_OVO = `${SPRITES}/items/mystery-egg.png`;
+const ICONE_DA_INCUBADORA = `${SPRITES}/items/pokemon-box-link.png`; // as vagas da caixa usam a Storage Key
+
+let especiesDosOvos = null;
+function sortearDoOvo(tipo) {
+  if (!especiesDosOvos) {
+    // do comum saem os primeiros de cada família (com os bebês), sem lendários, míticos e o que já sai do raro
+    const pais = new Set(Object.values(BEBE_DE));
+    const comum = [];
+    for (let id = 1; id <= TOTAL_ESPECIES; id++) {
+      if (!ANTERIOR[id] && !pais.has(id) && !LENDARIOS.has(id) && id < 480 && id !== 292 && !INICIAIS_E_PSEUDOS.includes(id)) comum.push(id);
+    }
+    especiesDosOvos = { comum, raro: INICIAIS_E_PSEUDOS };
+  }
+  const lista = especiesDosOvos[tipo];
+  const ovo = OVOS[tipo];
+  const p = { id: lista[Math.floor(Math.random() * lista.length)], nivel: 1, xp: 0, a: 0, d: 0, s: 0, shiny: Math.random() < ovo.shiny };
+  do [p.a, p.d, p.s] = [sorteio(0, 15), sorteio(0, 15), sorteio(0, 15)];
+  while (p.a + p.d + p.s < ovo.somaMin);
+  return p;
+}
+
+// ---------- a virada ----------
+
+function missaoNova(tipo, meta, premio) {
+  return { tipo, meta, feito: 0, premio, pego: false };
+}
+
+function sortearMissoesDoDia() {
+  const pode = Object.keys(MISSOES_DO_DIA).filter((t) => (t !== 'arena' || estado.liga.vitorias + estado.liga.derrotas > 0)
+    && (t !== 'ginasio' || Object.keys(estado.insignias).length > 0)
+    && (t !== 'chocar' || (estado.ovos.comum + estado.ovos.raro + estado.chocando.length) > 0)
+    && (t !== 'expcandy' || estado.expCandy > 0));
+  // a primeira é sempre de caçada, que todo mundo consegue
+  const lista = [['derrotar', 'capturar', 'doces'][Math.floor(Math.random() * 3)]];
+  while (lista.length < MISSOES_POR_DIA) {
+    const t = pode[Math.floor(Math.random() * pode.length)];
+    if (!lista.includes(t)) lista.push(t);
+  }
+  return lista.map((t) => missaoNova(t, MISSOES_DO_DIA[t].meta, MISSOES_DO_DIA[t].premio));
+}
+
+const completa = (m) => m.feito >= m.meta;
+const bonusLiberado = (lista) => lista.length > 0 && lista.every(completa);
+
+// o que ficou feito e sem resgatar vai sozinho na virada
+function entregarEsquecidos(lista, bonus, jaPegou) {
+  const entregues = [];
+  for (const m of lista) {
+    if (completa(m) && !m.pego) {
+      m.pego = true;
+      entregues.push(darPremio(m.premio));
+    }
+  }
+  if (bonusLiberado(lista) && !jaPegou) entregues.push(darPremio(bonus));
+  return entregues;
+}
+
+function virarRotina(hora) {
+  const dia = numeroDoDia(hora);
+  const r = estado.rotina;
+  if (r && dia <= r.dia) return;
+  const semana = semanaDoDia(dia);
+  const novaSemana = !r || semana !== r.semana;
+  const entregues = r ? [...entregarEsquecidos(r.diarias, BONUS_DO_DIA, r.bonusDia),
+    ...(novaSemana ? entregarEsquecidos(r.semanais, BONUS_DA_SEMANA, r.bonusSemana) : [])] : [];
+  estado.rotina = {
+    dia, desde: inicioDoDia(dia), ate: inicioDoDia(dia + 1),
+    diarias: sortearMissoesDoDia(), bonusDia: false,
+    semana, semanaDesde: novaSemana ? inicioDoDia(semana * 7 - 3) : r.semanaDesde,
+    semanais: novaSemana ? MISSOES_DA_SEMANA.map((m) => missaoNova(m.tipo, m.meta, m.premio)) : r.semanais,
+    bonusSemana: novaSemana ? false : r.bonusSemana,
+    login: r?.login ?? { passo: 0, dia: -1 },
+  };
+  if (entregues.length) avisar(`📅 Missões que você completou e não resgatou: ${entregues.join(', ')}.`);
+  sujo = true;
+}
+
+// chamada em cada jogada que conta; precisa ser leve (no tempo fora roda milhares de vezes)
+function contarMissao(tipo, n = 1) {
+  const r = estado.rotina;
+  if (!r) return;
+  const hora = horaDoJogo();
+  if (hora >= r.ate) return contarDepoisDaVirada(tipo, n, hora);
+  if (hora >= r.desde) for (const m of r.diarias) if (m.tipo === tipo && m.feito < m.meta) m.feito = Math.min(m.meta, m.feito + n);
+  if (hora >= r.semanaDesde) for (const m of r.semanais) if (m.tipo === tipo && m.feito < m.meta) m.feito = Math.min(m.meta, m.feito + n);
+}
+function contarDepoisDaVirada(tipo, n, hora) {
+  virarRotina(hora);
+  if (estado.rotina.ate > hora) contarMissao(tipo, n); // relógio voltando para trás não entra em laço
+}
+
+// ---------- prêmios ----------
+
+function textoDoPremio(p) {
+  if (p.expCandy) return `${p.expCandy} Exp Candy`;
+  if (p.dinheiro) return p.dinheiro >= 1000000 ? `₽${comPontos(p.dinheiro / 1000000)} mi` : `₽${comPontos(p.dinheiro / 1000)} mil`;
+  return OVOS[p.ovo].nome;
+}
+const iconeDoPremio = (p) => (p.expCandy ? ICONE_DA_EXP_CANDY : p.ovo ? ICONE_DO_OVO
+  : `${SPRITES}/items/${p.dinheiro >= 250000 ? 'big-nugget' : 'nugget'}.png`);
+
+function darPremio(p) {
+  if (p.expCandy) estado.expCandy += p.expCandy;
+  if (p.dinheiro) estado.dinheiro += p.dinheiro;
+  if (p.ovo) estado.ovos[p.ovo]++;
+  sujo = true;
+  return textoDoPremio(p);
+}
+
+const hojeNoRelogio = () => numeroDoDia(Date.now());
+const loginDisponivel = () => !!estado.rotina && estado.rotina.login.dia < hojeNoRelogio();
+
+function pegarLogin() {
+  virarRotina(Date.now());
+  const { login } = estado.rotina;
+  if (!loginDisponivel()) return;
+  login.passo = (login.passo % PREMIOS_DO_LOGIN.length) + 1;
+  login.dia = hojeNoRelogio();
+  avisar(`📅 Login do dia ${login.passo}: ${darPremio(PREMIOS_DO_LOGIN[login.passo - 1])}.`);
+  mudou();
+}
+
+function pegarMissao(m) {
+  if (!completa(m) || m.pego) return;
+  m.pego = true;
+  avisar(`✔ Missão: ${darPremio(m.premio)}.`);
+  mudou();
+}
+
+function pegarBonus(chave, premio, lista) {
+  const r = estado.rotina;
+  if (r[chave] || !bonusLiberado(lista) || lista.some((m) => !m.pego)) return;
+  r[chave] = true;
+  avisar(`🎁 Bônus: ${darPremio(premio)}!`);
+  mudou();
+}
+
+// ---------- incubadoras ----------
+
+const prontoParaChocar = (c) => Date.now() >= c.fim;
+const gratuitaOcupada = () => estado.chocando.some((c) => c.gratis);
+const extrasEmUso = () => estado.chocando.filter((c) => !c.gratis).length;
+
+function incubar(tipo) {
+  if (!estado.ovos[tipo]) return;
+  const gratis = !gratuitaOcupada();
+  if (!gratis && !estado.incubadoras) {
+    return janela(`<p>A sua incubadora já está ocupada. Espere o ovo chocar ou compre uma Incubadora na Loja (${dinheiro(PRECO_DA_INCUBADORA)}, 1 uso).</p>`,
+      [['Ir para a Loja', () => document.querySelector('[data-aba=loja]').click(), 'comprar'], ['Ok']]);
+  }
+  if (!gratis && extrasEmUso() >= INCUBADORAS_EXTRAS_MAX) {
+    return janela(`<p>Dá para usar no máximo ${INCUBADORAS_EXTRAS_MAX} incubadoras compradas ao mesmo tempo, além da sua.</p>`, [['Ok']]);
+  }
+  if (!gratis) estado.incubadoras--;
+  estado.ovos[tipo]--;
+  estado.chocando.push({ tipo, fim: Date.now() + OVOS[tipo].horas * 3600000, gratis });
+  mudou();
+}
+
+function chocar(c) {
+  if (!estado.chocando.includes(c) || !prontoParaChocar(c)) return;
+  if (estado.caixa.length >= caixaMax()) return janela('<p>A caixa está cheia. Libere uma vaga para o ovo chocar.</p>', [['Ok']]);
+  const p = sortearDoOvo(c.tipo);
+  estado.chocando = estado.chocando.filter((x) => x !== c);
+  const novo = !estado.capturados[p.id];
+  guardar(p);
+  ganharXpDaConta(20 + (novo ? 100 : 0) + (p.shiny ? 500 : 0));
+  if (p.shiny) {
+    estado.shinyPegos++;
+    aoCapturarShiny(p, Date.now(), ' de um ovo');
+  }
+  contarMissao('chocar');
+  mudou();
+  janela(`<img class="grande" alt="" src="${retrato(p.id, p.shiny)}">
+    <h3>O ovo chocou!</h3>
+    <p>Nasceu um <b>${ESPECIES[p.id].nome}${p.shiny ? ' ✨ shiny' : ''}</b>${novo ? ' (novo!)' : ''}<br>Nv 1 · IV ${ivPct(p)}%</p>`, [['Oba!']]);
+}
+
+function quantoFalta(c) {
+  const min = Math.max(1, Math.ceil((c.fim - Date.now()) / 60000));
+  return min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}` : `${min} min`;
+}
+
+// ---------- telas ----------
+
+let parteDasMissoes = 'diario';
+
+function abaDasMissoes(aba) {
+  if (!calculando && eventoConferido) virarRotina(Date.now());
+  const linha = el('div', 'linha');
+  for (const [k, nome] of [['diario', '📅 Diário'], ['ovos', '🥚 Ovos'], ['pokedex', '🏅 Pokédex']]) {
+    const bt = botao(nome, () => { parteDasMissoes = k; mudou(); }, k === parteDasMissoes ? 'on' : '');
+    if (k !== parteDasMissoes && (k === 'diario' ? temMissaoParaPegar() : k === 'ovos' ? temOvoPronto() : false)) bt.classList.add('premio');
+    linha.append(bt);
+  }
+  aba.append(linha);
+  if (parteDasMissoes === 'pokedex') return missoesDaPokedex(aba);
+  if (parteDasMissoes === 'ovos') return telaDosOvos(aba);
+  telaDoDiario(aba);
+}
+
+function cartaoDeMissao(m) {
+  const texto = m.meta === 1 && UM_SO[m.tipo] ? UM_SO[m.tipo] : TIPOS_DE_MISSAO[m.tipo].replace('#', comPontos(m.meta));
+  const c = el('div', `missao rotina ${completa(m) && !m.pego ? 'pronta' : ''} ${m.pego ? 'pega' : ''}`,
+    `<div class="topo"><b>${texto}</b><span class="premio-missao"><img alt="" src="${iconeDoPremio(m.premio)}">${textoDoPremio(m.premio)}</span></div>`);
+  const baixo = el('div', 'baixo', `<div class="progresso"><i style="width:${Math.floor((100 * m.feito) / m.meta)}%"></i></div>`);
+  if (m.pego) baixo.append(el('small', null, '✔ resgatada'));
+  else if (completa(m)) baixo.append(botao('Pegar', () => pegarMissao(m), 'comprar'));
+  else baixo.append(el('small', null, `${comPontos(m.feito)}/${comPontos(m.meta)}`));
+  c.append(baixo);
+  return c;
+}
+
+function cartaoDoBonus(chave, premio, lista) {
+  const feitas = lista.filter(completa).length;
+  const pego = estado.rotina[chave];
+  const c = el('div', 'bonus-rotina', `<img alt="" src="${ICONE_DO_OVO}" class="ovo-${premio.ovo}"><span>Fez as ${lista.length}? Ganha um <b>${textoDoPremio(premio)}</b>. <small>(${feitas}/${lista.length})</small></span>`);
+  if (pego) c.append(el('small', null, '✔'));
+  else if (bonusLiberado(lista)) {
+    const bt = botao('Pegar', () => pegarBonus(chave, premio, lista), 'comprar');
+    bt.disabled = lista.some((m) => !m.pego);
+    if (bt.disabled) bt.title = 'Resgate as missões primeiro';
+    c.append(bt);
+  }
+  return c;
+}
+
+const relogioAte = (ms) => {
+  const min = Math.max(0, Math.ceil((ms - Date.now()) / 60000));
+  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+};
+
+function telaDoDiario(aba) {
+  const r = estado.rotina;
+  if (!r) return aba.append(el('p', 'nota', 'Carregando…'));
+  const { login } = r;
+  const hoje = loginDisponivel();
+  const proximo = hoje ? login.passo % 7 : login.passo - 1; // o que se pega hoje (ou o que já foi pego hoje)
+  aba.append(el('h4', null, `📅 Login diário <small>dia ${proximo + 1} de 7</small>`));
+  const grade = el('div', 'login-grade');
+  PREMIOS_DO_LOGIN.forEach((p, i) => {
+    const feito = hoje ? i < proximo : i <= proximo;
+    const classe = `dia-login ${feito ? 'feito' : ''} ${hoje && i === proximo ? 'hoje' : ''} ${i === 6 ? 'grande' : ''}`;
+    grade.append(el('div', classe, `${hoje && i === proximo ? 'Hoje' : `Dia ${i + 1}`}<img alt="" src="${iconeDoPremio(p)}" class="${p.ovo ? `ovo-${p.ovo}` : ''}">${textoDoPremio(p).replace('Exp Candy', 'Exp')}${feito ? '<br><b>✓</b>' : ''}`));
+  });
+  aba.append(grade);
+  if (hoje) {
+    const centro = el('p', 'centro');
+    centro.append(botao('Pegar o prêmio de hoje', pegarLogin, 'comprar'));
+    aba.append(centro);
+  }
+  else aba.append(el('p', 'nota', `Volte amanhã para o dia ${(login.passo % 7) + 1}. Perdeu um dia? A sequência não zera, só espera você voltar.`));
+
+  aba.append(el('h4', null, `☀️ Missões do dia <small>renovam em ${relogioAte(r.ate)}</small>`));
+  for (const m of r.diarias) aba.append(cartaoDeMissao(m));
+  aba.append(cartaoDoBonus('bonusDia', BONUS_DO_DIA, r.diarias));
+
+  const segunda = inicioDoDia((r.semana + 1) * 7 - 3);
+  const dias = Math.floor((segunda - Date.now()) / UM_DIA_MS);
+  aba.append(el('h4', null, `🗓️ Missões da semana <small>renovam ${dias >= 1 ? `em ${dias} dia${dias > 1 ? 's' : ''}` : `em ${relogioAte(segunda)}`}</small>`));
+  for (const m of r.semanais) aba.append(cartaoDeMissao(m));
+  aba.append(cartaoDoBonus('bonusSemana', BONUS_DA_SEMANA, r.semanais));
+  aba.append(el('p', 'nota', 'O progresso conta também com o jogo fechado. Missão completa e não resgatada é entregue sozinha na virada.'));
+}
+
+function telaDosOvos(aba) {
+  aba.append(el('h4', null, `🥚 Incubadoras <small>${estado.chocando.length} em uso</small>`));
+  const grade = el('div', 'incubadoras');
+  const vagas = [...estado.chocando].sort((a, b) => b.gratis - a.gratis);
+  if (!gratuitaOcupada()) vagas.unshift(null); // a sua, vazia
+  for (const c of vagas) {
+    const caixa = el('div', `incubadora ${c?.gratis || !c ? 'sua' : ''} ${c && prontoParaChocar(c) ? 'pronta' : ''}`);
+    caixa.append(el('b', null, !c || c.gratis ? 'A sua' : 'Comprada'));
+    caixa.append(el('div', `vidro ${c ? '' : 'vazio'}`, c ? `<img alt="" src="${ICONE_DO_OVO}" class="ovo-${c.tipo}">` : ''));
+    if (!c) caixa.append(el('small', null, 'Vazia'));
+    else if (prontoParaChocar(c)) caixa.append(el('div', null, OVOS[c.tipo].nome), botao('Chocar!', () => chocar(c), 'comprar'));
+    else {
+      const total = OVOS[c.tipo].horas * 3600000;
+      caixa.append(el('div', null, OVOS[c.tipo].nome),
+        el('div', 'progresso', `<i style="width:${Math.floor(100 * (1 - (c.fim - Date.now()) / total))}%"></i>`),
+        el('small', null, `faltam ${quantoFalta(c)}`));
+    }
+    grade.append(caixa);
+  }
+  aba.append(grade);
+  aba.append(el('p', 'nota', `Incubadoras compradas guardadas: <b>${estado.incubadoras}</b> · até ${INCUBADORAS_EXTRAS_MAX} em uso além da sua. Compre na Loja (${dinheiro(PRECO_DA_INCUBADORA)}, 1 uso).`));
+
+  aba.append(el('h4', null, 'Seus ovos'));
+  let algum = false;
+  for (const [tipo, ovo] of Object.entries(OVOS)) {
+    const tem = estado.ovos[tipo];
+    if (!tem) continue;
+    algum = true;
+    const linha = el('div', 'item', `<img alt="" src="${ICONE_DO_OVO}" class="ovo-${tipo}"><span>${ovo.nome} (${tem})<br><small>choca em ${ovo.horas} h</small></span>`);
+    const livre = !gratuitaOcupada() || (estado.incubadoras > 0 && extrasEmUso() < INCUBADORAS_EXTRAS_MAX);
+    linha.append(botao(livre ? 'Incubar' : 'Sem incubadora', () => incubar(tipo), livre ? 'comprar' : ''));
+    aba.append(linha);
+  }
+  if (!algum) aba.append(el('p', 'nota', 'Você não tem ovos. Eles vêm das missões e do login diário.'));
+
+  aba.append(el('h4', null, 'O que sai de cada ovo'));
+  aba.append(el('div', 'tabela-ovos', `<table>
+    <tr><th><img alt="" src="${ICONE_DO_OVO}" class="ovo-comum"> Comum</th><th><img alt="" src="${ICONE_DO_OVO}" class="ovo-raro"> Raro</th></tr>
+    <tr><td>Choca em <b>${OVOS.comum.horas} h</b></td><td>Choca em <b>${OVOS.raro.horas} h</b></td></tr>
+    <tr><td>Bebês e Pokémon básicos de todas as regiões</td><td>Iniciais e pseudo-lendários</td></tr>
+    <tr><td>IV mínimo <b>51%</b></td><td>IV mínimo <b>71%</b></td></tr>
+    <tr><td>Shiny <b>1 em ${Math.round(1 / OVOS.comum.shiny)}</b></td><td>Shiny <b>1 em ${Math.round(1 / OVOS.raro.shiny)}</b></td></tr>
+    <tr><td colspan="2">Nasce no <b>Nv 1</b>. Sem lendários: esses continuam só nas raides. Ovo não pode ser vendido nem trocado.</td></tr>
+  </table>`));
+}
+
+// na Loja
+function linhaDaIncubadora() {
+  const linha = el('div', 'item', `<img alt="" src="${ICONE_DA_INCUBADORA}"><span>Incubadora (${estado.incubadoras})<br><small>choca 1 ovo e acaba</small><br>${dinheiro(PRECO_DA_INCUBADORA)}</span>`);
+  for (const qtd of [1, 3]) {
+    const preco = PRECO_DA_INCUBADORA * qtd;
+    const bt = botao(`+${qtd}`, () => perguntar(`<p>Comprar <b>${qtd} Incubadora${qtd > 1 ? 's' : ''}</b> por <b>${dinheiro(preco)}</b>?</p>
+      <p>Cada uma choca 1 ovo. A sua incubadora de sempre continua grátis.</p>`, () => {
+      if (estado.dinheiro < preco) return janela('<p>Dinheiro insuficiente.</p>', [['Ok']]);
+      estado.dinheiro -= preco;
+      estado.incubadoras += qtd;
+      avisar(`🥚 Comprou ${qtd} Incubadora${qtd > 1 ? 's' : ''}.`);
+      mudou();
+    }));
+    bt.disabled = estado.dinheiro < preco;
+    linha.append(bt);
+  }
+  return linha;
+}
+
+// ---------- o botão Missões fica laranja com algo para pegar ----------
+
+const temMissaoParaPegar = () => {
+  const r = estado.rotina;
+  if (!r) return false;
+  return loginDisponivel() || [...r.diarias, ...r.semanais].some((m) => completa(m) && !m.pego)
+    || (!r.bonusDia && bonusLiberado(r.diarias)) || (!r.bonusSemana && bonusLiberado(r.semanais));
+};
+const temOvoPronto = () => estado.chocando.some(prontoParaChocar);
+
+function marcarBotaoDasMissoes() {
+  if (calculando || !eventoConferido) return;
+  if (!estado.rotina || numeroDoDia(Date.now()) > estado.rotina.dia) virarRotina(Date.now());
+  const vendo = abaAtual === 'missoes';
+  document.querySelector('[data-aba=missoes]')?.classList.toggle('premio', !vendo && (temMissaoParaPegar() || temOvoPronto()));
+}
+setInterval(() => {
+  marcarBotaoDasMissoes();
+  // a contagem das incubadoras e das missões anda na tela
+  if (abaAtual === 'missoes' && parteDasMissoes !== 'pokedex' && !calculando && !document.hidden) desenharAba();
+}, 30000);
+setTimeout(marcarBotaoDasMissoes, 10000);
+</script>
+<script>
 // O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '10.12.26.20',
+    itens: [
+      '📅 <b>Diário novo na aba Missões:</b> prêmio de login todo dia (ciclo de 7), 3 missões do dia e 4 da semana. Completando todas, ganha ovo. O progresso conta também com o jogo fechado.',
+      '🥚 <b>Ovos:</b> choque na sua incubadora grátis ou compre Incubadoras na Loja para chocar vários ao mesmo tempo. Saem bebês, básicos, iniciais e pseudo-lendários, com IV bom e mais chance de shiny.',
+    ],
+  },
   {
     versao: '10.12.26.19',
     itens: [
@@ -8506,12 +8998,6 @@ const ATUALIZACOES = [
       '🌿 <b>Caçada:</b> cada selvagem agora age conforme a área dele. Colocar um Pokémon de rota mansa na frente da hunt não deixa mais os das áreas altas mansos.',
       '⚔ <b>Raides:</b> trocar o time depois de confirmar não te manda mais para o fim da fila.',
       '📶 <b>Internet instável:</b> mercado, chat, presentes, arena e raides não travam mais quando a rede do celular cai no meio de uma busca. Em até 20 s o jogo desiste e tenta de novo.',
-    ],
-  },
-  {
-    versao: '08.12.26.17',
-    itens: [
-      '👆 <b>Mais toques:</b> agora dá para tocar nos Pokémon do time de outro jogador (perfil e time mostrado no chat) e nos da equipe do card da raide para ver o card com o IV, e tem seta de voltar. Na Dex, tocar abre a ficha da espécie (tipos, onde aparece e o que você tem). Os cards mostram o número da Pokédex (#006), que também aparece no filtro de Pokémon da caixa. Nas Missões, tocar na figura do Pokémon ou na insígnia mostra o nome, que no celular antes não aparecia.',
     ],
   },
 ];
@@ -9596,6 +10082,7 @@ function abaLoja(aba) {
   }
   aba.append(el('h4', null, 'Troca por doces'), linhaDaExpCandy());
   aba.append(el('h4', null, 'Caixa'), linhaDasVagas());
+  aba.append(el('h4', null, 'Ovos'), linhaDaIncubadora());
 }
 
 // vagas a mais na caixa: cada compra custa mais que a anterior
@@ -9603,7 +10090,7 @@ function linhaDasVagas() {
   const compradas = estado.vagasCompradas || 0;
   const preco = PRECO_DAS_VAGAS * (compradas + 1);
   const acabou = compradas >= COMPRAS_DE_VAGAS_MAX;
-  const img = `${SPRITES}/items/pokemon-box-link.png`;
+  const img = `${SPRITES}/items/storage-key.png`; // a pokemon-box-link é o desenho da incubadora
   const linha = el('div', 'item', `<img alt="" src="${img}"><span>+${VAGAS_POR_COMPRA} vagas na caixa (${estado.caixa.length}/${caixaMax()})<br>${acabou ? 'A caixa já está no máximo' : dinheiro(preco)}</span>`);
   if (acabou) return linha;
   const bt = botao('Comprar', () => janela(`
