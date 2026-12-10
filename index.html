@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261209213341">
+<meta name="versao" content="20261210184445">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -1274,7 +1274,12 @@ const TEMPORADA_DA_ARENA = 2;
 const NIVEL_MAX = 100;
 const POTENCIA = 40; // força base dos golpes
 const FORCA_DO_SEU_GOLPE = 0.55; // só o seu lado: de igual para igual são uns 4 ou 5 golpes para derrubar
-const CAIXA_MAX = 600;
+const CAIXA_MAX = 600; // a caixa de quem não comprou vagas
+// vagas a mais, compradas na Loja: +50 por compra; a 1ª custa ₽1 mi, a 2ª ₽2 mi e assim por diante, até 1000 vagas
+const VAGAS_POR_COMPRA = 50;
+const COMPRAS_DE_VAGAS_MAX = 8;
+const PRECO_DAS_VAGAS = 1000000;
+const caixaMax = () => CAIXA_MAX + VAGAS_POR_COMPRA * (estado.vagasCompradas || 0);
 const CHANCE_SHINY = 1 / 12500; // raro de encontrar...
 const SHINY_CAPTURA = 2; // ...mas com o dobro da chance de ser capturado
 const MAPA_L = 30;
@@ -1349,6 +1354,7 @@ function estadoNovo() {
   return {
     temporada: TEMPORADA,
     dinheiro: 500,
+    vagasCompradas: 0, // compras de vagas a mais na caixa (Loja)
     bolas: { poke: 30, great: 0, ultra: 0, shiny: 0 },
     usarShinyBall: true, // gasta a Shiny Ball sozinho quando cair um shiny
     shinyDex: {}, // espécies que você já teve em shiny
@@ -2340,7 +2346,8 @@ function golpear(atacante, defensor, onde, reducao = 1) {
 
 // o seu golpe na caçada, inclusive no tempo fora. Raide, arena e ginásio têm contas próprias e não usam isto
 const BONUS_DA_FAIXA = 0.1;
-const forcaNaCacada = () => FORCA_DO_SEU_GOLPE * (temFaixa() ? 1 + BONUS_DA_FAIXA : 1);
+// o evento de Fúria (dano) vale só aqui, na caçada: arena, ginásio e raide ficam como estão
+const forcaNaCacada = () => FORCA_DO_SEU_GOLPE * (temFaixa() ? 1 + BONUS_DA_FAIXA : 1) * (1 + (eventoDaHora()?.dano ?? 0) / 100);
 
 // ---------- o Ditto ----------
 const DITTO = 132;
@@ -2508,7 +2515,7 @@ const ENTRE_ARREMESSOS = 0.12;
 
 function arremessar(s) {
   // o shiny entra mesmo com a caixa cheia: perder um por falta de espaço não tem volta
-  const cheia = !s.shiny && estado.caixa.length + mundo.capturas.length >= CAIXA_MAX;
+  const cheia = !s.shiny && estado.caixa.length + mundo.capturas.length >= caixaMax();
   const bola = cheia ? null : escolherBola(!estado.capturados[s.id] || s.shiny, s.shiny);
   if (!bola) {
     escrever(cheia ? 'Caixa cheia. Venda alguns Pokémon.' : 'Sem bolas para capturar.');
@@ -2522,7 +2529,7 @@ function arremessar(s) {
 }
 
 // ---------- evento ----------
-let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), doces (vezes), shiny (vezes), iv (% mínima), partilha (XP dividido no time), inicio, fim, anterior }: vem do banco
+let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), dano (% a mais na caçada), doces (vezes), shiny (vezes), iv (% mínima), partilha (XP dividido no time), inicio, fim, anterior }: vem do banco
 const eventoAtivo = () => !!evento && Date.now() < evento.fim;
 // o evento vale também no tempo fora, mas só no trecho entre o começo e o fim dele (no tempo fora, vale a hora da jogada
 // que está sendo calculada). Evento sem hora de início (de antes desta regra) não vale no tempo fora.
@@ -4695,7 +4702,7 @@ function abaMercado(aba) {
     const comprar = botao('Comprar', () => {
       perguntar(`<p>Comprar <b></b> por ${dinheiro(a.preco)}?</p><p>Vendedor: <i></i></p>`, () => {
         if (estado.dinheiro < a.preco || esperando(a)) return;
-        if (a.tipo === 'pokemon' && estado.caixa.length >= CAIXA_MAX) return janela('<p>Sua caixa está cheia.</p>', [['Ok']]);
+        if (a.tipo === 'pokemon' && estado.caixa.length >= caixaMax()) return janela('<p>Sua caixa está cheia.</p>', [['Ok']]);
         estado.dinheiro -= a.preco;
         pedir('comprar', a);
         mudou();
@@ -6785,6 +6792,10 @@ function abaTrocas(aba) {
 // Por isso nada aqui usa Math.random, nem contas que mudem de um navegador para outro (como potências).
 const RAIDE_VAGAS = 10;
 const RAIDE_BOLAS = 5; // Premier Balls para cada um se o chefe cair; quem deu mais dano ganha 1 a mais
+// nas raides que lutam a partir de BOLAS_POR_NIVEL_MS, as bolas dependem do nível: o nerf cai nos lendários
+const BOLAS_POR_NIVEL = { 1: 5, 2: 5, 3: 5, 4: 4, 5: 3 };
+const BOLAS_POR_NIVEL_MS = Date.UTC(2026, 11, 11, 3, 0, 0);
+const bolasDaRaide = (raide) => (raide.comeca >= BOLAS_POR_NIVEL_MS ? BOLAS_POR_NIVEL[raide.nivel] ?? RAIDE_BOLAS : RAIDE_BOLAS);
 const RAIDE_ENTRADA_S = 3; // o chefe fica um instante parado depois da hora marcada, antes do primeiro golpe
 const RAIDE_LIMITE_S = 300; // se o chefe não cair até aqui, ele vence
 const RAIDE_PASSO = 0.1;
@@ -7120,7 +7131,7 @@ function resultadoDaRaide(raide) {
   // nas raides antigas ia para o melhor de verdade, mesmo com o fantasma na frente
   const deVerdade = ordem.filter((j) => !ehFantasma(j));
   const primeiro = raide.comeca >= FANTASMA_DISCRETO_MS ? ordem[0] : deVerdade[0];
-  const bolas = new Map(r.fim.venceu ? deVerdade.map((j) => [j.uid, RAIDE_BOLAS + (j === primeiro ? 1 : 0)]) : []);
+  const bolas = new Map(r.fim.venceu ? deVerdade.map((j) => [j.uid, bolasDaRaide(raide) + (j === primeiro ? 1 : 0)]) : []);
   return {
     venceu: r.fim.venceu,
     duracao: r.t,
@@ -7590,7 +7601,7 @@ function desfechoDe(raide) {
 
 const nomeDoPremio = (raide, d) => `${ESPECIES[raide.chefe].nome}${d.premio.shiny ? ' shiny' : ''}`;
 
-const semEspaco = (d) => !!d && d.pegou && !d.recebido && estado.caixa.length >= CAIXA_MAX;
+const semEspaco = (d) => !!d && d.pegou && !d.recebido && estado.caixa.length >= caixaMax();
 
 // entrega o resultado uma vez só; devolve o desfecho quando entregou
 function receberCaptura(raide) {
@@ -7755,7 +7766,7 @@ function verChefe(raide, voltar) {
     <p><span class="forte">Valem 3x nele: ${nomes(Object.keys(TIPOS).filter((t) => contraEle(t) > 1))}</span></p>
     <p><span class="fraco">Quase não fazem efeito: ${nomes(Object.keys(TIPOS).filter((t) => contraEle(t) < 1))}</span></p>
     <p><span class="fraco">Ele bate forte em: ${nomes([...new Set(e.tipos.flatMap((t) => TIPOS[t]?.[0] ?? []))])}</span></p>
-    <p>Quem capturar recebe no Nv ${RAIDES[raide.nivel].premio} · ${chance}% por Premier Ball</p>`);
+    <p>${bolasDaRaide(raide)} Premier Balls para cada um, ${chance}% cada · quem capturar recebe no Nv ${RAIDES[raide.nivel].premio}</p>`);
 
   $('#ficha .caixa').replaceChildren(
     topoDoModal(`${nomeDoChefe(raide)} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`, fecharFicha, voltar),
@@ -8001,7 +8012,7 @@ function atualizarRaides(forcar = false) {
   marcarBotaoDoChat();
   if (!vendoRaides()) return;
   const marca = JSON.stringify([erroDasRaides, estado.timesPontuais, estado.time, rodadaAtual(),
-    ...raides.map((r) => [r.id, faseDaRaide(r), turmaDaRaide(r).map((j) => [j.nome, j.time]), confirmei(r), desfechoDe(r), estado.caixa.length >= CAIXA_MAX])]);
+    ...raides.map((r) => [r.id, faseDaRaide(r), turmaDaRaide(r).map((j) => [j.nome, j.time]), confirmei(r), desfechoDe(r), estado.caixa.length >= caixaMax()])]);
   if (forcar || marca !== marcaDasRaides) {
     marcaDasRaides = marca;
     desenharCartoesDaRaide();
@@ -8307,6 +8318,7 @@ const DICAS = {
       'Tipo conta muito. Contra o Pokémon em campo, <span class="forte"><i class="seta cima"></i></span> é você batendo forte, <span class="fraco"><i class="seta baixo"></i></span> batendo fraco e <span class="perigo">!</span> ele batendo forte em você.',
       'Diferença de nível também pesa. Quem está muito acima do selvagem ganha pouco XP.',
       'No evento de XP compartilhado, o XP de cada selvagem derrubado é dividido em partes iguais entre o time, até quem está desmaiado. Quem já está no nível 100 fica fora da divisão.',
+      'No evento de Fúria, o seu golpe e o ataque em área batem mais forte na caçada. Arena, ginásio e raide não mudam.',
     ]],
     ['Com o jogo fechado', [
       `Ao voltar, o jogo calcula o que aconteceu, até ${LIMITE_OFFLINE_S / 3600} horas. Leve bolas e poções antes de sair.`,
@@ -8356,7 +8368,7 @@ const DICAS = {
       'Quem está no banco recupera HP aos poucos. Quem desmaia volta em 30 segundos.',
       'Se não sobrar ninguém de pé, o time descansa 10 segundos e volta cheio.',
       'Quem está no time não pode ser vendido nem anunciado.',
-      `A caixa guarda até ${CAIXA_MAX} (shiny entra mesmo com ela cheia). O preço de venda sobe principalmente com o IV.`,
+      `A caixa guarda até ${caixaMax()} (shiny entra mesmo com ela cheia; dá para comprar mais vagas na Loja). O preço de venda sobe principalmente com o IV.`,
     ]],
   ],
   dex: () => [
@@ -8444,7 +8456,7 @@ const DICAS = {
       'O 5 (lendários, só saem aqui) é o mais difícil: umas 4 pessoas com Pokémon nível 80 ou mais, metade de tipo forte contra o chefe, costumam dar conta. Quem é muito forte pode carregar o grupo.',
     ]],
     ['Premier Balls', [
-      `Se o chefe cair, cada um ganha ${RAIDE_BOLAS}, e quem deu mais dano ganha 1 a mais.`,
+      `Se o chefe cair, cada um ganha ${BOLAS_POR_NIVEL[1]} nos níveis 1 a 3, ${BOLAS_POR_NIVEL[4]} no 4 e ${BOLAS_POR_NIVEL[5]} no 5. Quem deu mais dano ganha 1 a mais.`,
       'São jogadas sozinhas, uma de cada vez, até capturar ou acabar. Bônus de evento não vale aqui.',
       `Não precisa estar jogando: o resultado chega quando você abrir o jogo, em até ${RAIDE_PRAZO / 86400000} dias.`,
       'O seu pode vir shiny, sorteado para cada pessoa (veja a coluna Shiny). Shiny tem o dobro da chance por bola.',
@@ -8480,6 +8492,14 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '10.12.26.19',
+    itens: [
+      '⚔ <b>Premier Balls por nível:</b> nas raides que lutam a partir de 11.12 às 00:00, cada um ganha 5 Premier Balls nos níveis 1 a 3, 4 no nível 4 e 3 no nível 5. Quem dá mais dano continua ganhando 1 a mais. O card do chefe mostra quantas bolas são.',
+      '💥 <b>Evento novo, Fúria:</b> aumenta o dano do seu golpe e do ataque em área na caçada, inclusive no tempo fora. Arena, ginásio e raide não mudam.',
+      '📦 <b>Vagas na caixa:</b> na Loja dá para comprar +50 vagas. A primeira compra custa ₽1 mi, a segunda ₽2 mi e assim por diante, até 1000 vagas.',
+    ],
+  },
+  {
     versao: '09.12.26.18',
     itens: [
       '🎉 <b>Eventos no tempo fora:</b> quem abre o jogo durante ou depois de um evento agora recebe o bônus certinho pelo tempo que ficou fora. Antes, às vezes vinha sem bônus ou só com parte dele. Evento desligado ou trocado continua valendo no trecho em que estava ligado.',
@@ -8492,12 +8512,6 @@ const ATUALIZACOES = [
     versao: '08.12.26.17',
     itens: [
       '👆 <b>Mais toques:</b> agora dá para tocar nos Pokémon do time de outro jogador (perfil e time mostrado no chat) e nos da equipe do card da raide para ver o card com o IV, e tem seta de voltar. Na Dex, tocar abre a ficha da espécie (tipos, onde aparece e o que você tem). Os cards mostram o número da Pokédex (#006), que também aparece no filtro de Pokémon da caixa. Nas Missões, tocar na figura do Pokémon ou na insígnia mostra o nome, que no celular antes não aparecia.',
-    ],
-  },
-  {
-    versao: '07.12.26.16',
-    itens: [
-      '🛠️ <b>Ajustes:</b> melhorias e correções internas.',
     ],
   },
 ];
@@ -8921,7 +8935,7 @@ aoSoar = tocarEfeito;
 // Painel do dono do jogo: liga e desliga os eventos. O botão só aparece para a conta ADM, mas quem
 // garante de verdade são as regras do banco, que só deixam essa conta escrever em /evento.
 const DURACOES = [[30, '30 minutos'], [60, '1 hora'], [180, '3 horas'], [360, '6 horas'], [720, '12 horas'], [1380, '23 horas']];
-const escolhaDoEvento = { nome: 'Evento', bonus: 0, xp: 0, doces: 1, shiny: 1, iv: 0, partilha: 0, minutos: 60 };
+const escolhaDoEvento = { nome: 'Evento', bonus: 0, xp: 0, dano: 0, doces: 1, shiny: 1, iv: 0, partilha: 0, minutos: 60 };
 
 // como o opcao() das abas, mas só guarda a escolha, sem redesenhar o jogo
 function escolhaDeEvento(rotulo, chave, opcoes) {
@@ -8952,22 +8966,22 @@ async function gravarEvento(metodo, corpo) {
 // ainda ganha o bônus dele no tempo fora (que conta até 8 h para trás)
 function eventoParaGuardar() {
   if (!evento || evento.inicio === null || evento.fim < Date.now() - 8 * 3600 * 1000) return null;
-  const { bonus, xp, doces, shiny, iv, partilha, inicio } = evento;
-  return { bonus, xp, doces, shiny, ...(iv && { iv }), ...(partilha && { partilha: true }), inicio, fim: Math.min(evento.fim, Date.now()) };
+  const { bonus, xp, dano, doces, shiny, iv, partilha, inicio } = evento;
+  return { bonus, xp, ...(dano && { dano }), doces, shiny, ...(iv && { iv }), ...(partilha && { partilha: true }), inicio, fim: Math.min(evento.fim, Date.now()) };
 }
 
 function ligarEvento() {
-  const { nome, bonus, xp, doces, shiny, iv, partilha, minutos } = escolhaDoEvento;
-  if (!bonus && !xp && doces <= 1 && shiny <= 1 && !iv && !partilha) return janela('<p>Escolha pelo menos um bônus.</p>', [['Ok']]);
+  const { nome, bonus, xp, dano, doces, shiny, iv, partilha, minutos } = escolhaDoEvento;
+  if (!bonus && !xp && !dano && doces <= 1 && shiny <= 1 && !iv && !partilha) return janela('<p>Escolha pelo menos um bônus.</p>', [['Ok']]);
   const duracao = DURACOES.find(([m]) => m === minutos)[1];
   perguntar(`<p>Ligar o evento para <b>todo mundo</b> por ${duracao}?</p>`,
     () => {
       // sem nome próprio, os eventos de IV e de XP compartilhado se apresentam sozinhos
       const escrito = nome.trim().slice(0, 30);
-      const proprio = (iv && 'Melhoria de IV') || (partilha && 'XP compartilhado');
+      const proprio = (iv && 'Melhoria de IV') || (partilha && 'XP compartilhado') || (dano && 'Fúria');
       const titulo = proprio && (!escrito || escrito === 'Evento') ? proprio : escrito || 'Evento';
       const anterior = eventoParaGuardar();
-      gravarEvento('PUT', { nome: titulo, bonus, xp, doces, shiny, ...(iv && { iv }), ...(partilha && { partilha: true }), inicio: Date.now(), fim: Date.now() + minutos * 60000, ...(anterior && { anterior }) });
+      gravarEvento('PUT', { nome: titulo, bonus, xp, ...(dano && { dano }), doces, shiny, ...(iv && { iv }), ...(partilha && { partilha: true }), inicio: Date.now(), fim: Date.now() + minutos * 60000, ...(anterior && { anterior }) });
     });
 }
 
@@ -9036,7 +9050,7 @@ function darPresente() {
   if (!Number.isInteger(id) || !ESPECIES[id]) return janela('<p>Esse número não existe.</p>', [['Ok']]);
   const p = criar(id, nivelDoPresente(id), shiny);
   if (presente.para) return enviarPresente(p);
-  if (estado.caixa.length >= CAIXA_MAX) return janela('<p>Caixa cheia.</p>', [['Ok']]);
+  if (estado.caixa.length >= caixaMax()) return janela('<p>Caixa cheia.</p>', [['Ok']]);
   guardar(p);
   const noTime = porNoTime(p.uid);
   if (shiny) {
@@ -9116,6 +9130,7 @@ function painelDeEventos() {
   controles.append(
     escolhaDeEvento('Captura', 'bonus', [[0, 'sem bônus'], [5, '+5%'], [10, '+10%'], [20, '+20%'], [30, '+30%']]),
     escolhaDeEvento('XP', 'xp', [[0, 'sem bônus'], [5, '+5%'], [10, '+10%'], [25, '+25%'], [50, '+50%']]),
+    escolhaDeEvento('Fúria (dano na caçada)', 'dano', [[0, 'sem bônus'], [25, '+25%'], [50, '+50%'], [75, '+75%'], [100, '+100%']]),
     escolhaDeEvento('Doces', 'doces', [[1, 'normal'], [2, '2x'], [3, '3x'], [5, '5x']]),
     escolhaDeEvento('Shiny', 'shiny', [[1, 'normal'], [2, '2x'], [3, '3x'], [5, '5x'], [10, '10x']]),
     escolhaDeEvento('Melhoria de IV', 'iv', [[0, 'normal'], [50, '50% ou mais'], [60, '60% ou mais'], [70, '70% ou mais'], [80, '80% ou mais'], [90, '90% ou mais']]),
@@ -9580,6 +9595,40 @@ function abaLoja(aba) {
     aba.append(itemDaLoja(p.img, p.nome, `₽${p.preco} · ${cura}`, p.preco, estado.pocoes, k, () => cardDaPocao(p)));
   }
   aba.append(el('h4', null, 'Troca por doces'), linhaDaExpCandy());
+  aba.append(el('h4', null, 'Caixa'), linhaDasVagas());
+}
+
+// vagas a mais na caixa: cada compra custa mais que a anterior
+function linhaDasVagas() {
+  const compradas = estado.vagasCompradas || 0;
+  const preco = PRECO_DAS_VAGAS * (compradas + 1);
+  const acabou = compradas >= COMPRAS_DE_VAGAS_MAX;
+  const img = `${SPRITES}/items/pokemon-box-link.png`;
+  const linha = el('div', 'item', `<img alt="" src="${img}"><span>+${VAGAS_POR_COMPRA} vagas na caixa (${estado.caixa.length}/${caixaMax()})<br>${acabou ? 'A caixa já está no máximo' : dinheiro(preco)}</span>`);
+  if (acabou) return linha;
+  const bt = botao('Comprar', () => janela(`
+    <img class="grande" alt="" src="${img}">
+    <h3>Comprar +${VAGAS_POR_COMPRA} vagas?</h3>
+    <div class="recibo">
+      <span>Preço</span><b>${dinheiro(preco)}</b>
+      <span>Seu dinheiro</span><b>${dinheiro(estado.dinheiro)} → ${dinheiro(estado.dinheiro - preco)}</b>
+      <span>Vagas na caixa</span><b>${caixaMax()} → ${caixaMax() + VAGAS_POR_COMPRA}</b>
+    </div>
+    <p>A próxima compra vai custar ${dinheiro(preco + PRECO_DAS_VAGAS)}.</p>`, [
+    ['Comprar', () => {
+      // a janela pode ter ficado aberta enquanto o saldo ou as compras mudavam
+      if ((estado.vagasCompradas || 0) !== compradas) return;
+      if (estado.dinheiro < preco) return janela('<p>Dinheiro insuficiente.</p>', [['Ok']]);
+      estado.dinheiro -= preco;
+      estado.vagasCompradas = compradas + 1;
+      avisar(`A caixa agora guarda ${caixaMax()} Pokémon.`);
+      mudou();
+    }, 'comprar'],
+    ['Cancelar'],
+  ]));
+  bt.disabled = estado.dinheiro < preco;
+  linha.append(bt);
+  return linha;
 }
 
 function abaSave(aba) {
@@ -9970,9 +10019,9 @@ let ultimaLeituraDoEvento = 0;
 let eventoAnunciado = 0; // fim do evento já avisado
 let eventoNaTela = false;
 
-const bonusDoBancoValidos = (e) => !!e && typeof e === 'object' && inteiro(e.bonus ?? 0, 0, 50) && inteiro(e.xp ?? 0, 0, 50) && inteiro(e.doces ?? 1, 1, 5)
+const bonusDoBancoValidos = (e) => !!e && typeof e === 'object' && inteiro(e.bonus ?? 0, 0, 50) && inteiro(e.xp ?? 0, 0, 50) && inteiro(e.dano ?? 0, 0, 100) && inteiro(e.doces ?? 1, 1, 5)
   && inteiro(e.shiny ?? 1, 1, 10) && inteiro(e.iv ?? 0, 0, 90) && Number.isFinite(e.fim);
-const bonusDoBanco = (e) => ({ bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, shiny: e.shiny ?? 1, iv: e.iv ?? 0,
+const bonusDoBanco = (e) => ({ bonus: e.bonus ?? 0, xp: e.xp ?? 0, dano: e.dano ?? 0, doces: e.doces ?? 1, shiny: e.shiny ?? 1, iv: e.iv ?? 0,
   partilha: e.partilha === true, inicio: Number.isFinite(e.inicio) ? e.inicio : null, fim: e.fim });
 
 async function lerEvento() {
@@ -9995,6 +10044,7 @@ async function lerEvento() {
 const bonusAtivos = () => [
   evento.bonus && [BOLAS.poke.img, `+${evento.bonus}% captura`],
   evento.xp && ['lucky-egg', `+${evento.xp}% XP`],
+  evento.dano && ['x-attack', `+${evento.dano}% dano na caçada`],
   evento.doces > 1 && ['rare-candy', `${evento.doces}x doces`],
   evento.shiny > 1 && ['shiny-charm', `${evento.shiny}x shiny`],
   evento.iv && ['protein', `IV ${evento.iv}% ou mais`],
@@ -10049,7 +10099,7 @@ async function lerPresentes() {
     const caixa = (await resposta.json()) ?? {};
     let chegou = 0;
     for (const [chave, g] of Object.entries(caixa).slice(0, 10)) {
-      if (estado.caixa.length >= CAIXA_MAX) {
+      if (estado.caixa.length >= caixaMax()) {
         if (!avisouCaixaDosPresentes) avisar('🎁 Tem presente esperando, mas a caixa está cheia. Venda alguns Pokémon.');
         avisouCaixaDosPresentes = true;
         break;
