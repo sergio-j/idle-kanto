@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261208182405">
+<meta name="versao" content="20261209213341">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -1989,8 +1989,8 @@ const temaDaHunt = () => TIPO_MAPA[ESPECIES[estado.hunt[0]].tipos[0]];
 
 // os selvagens vêm em ondas: só chega mais quando a onda acaba
 const TAMANHO_DA_ONDA = 5;
-// na Rota 1 eles são mansos; nas outras vêm para cima
-const agressivos = () => !ROTAS[estado.rota]?.mansa;
+// nas primeiras rotas eles são mansos; nas outras vêm para cima. Vale a área de cada selvagem, não a do primeiro da hunt
+const agressivo = (s) => !ROTAS[AREA[s.id]]?.mansa;
 
 // tira os que estão de pé (os caídos continuam esperando a bola)
 function dispensarOnda() {
@@ -2302,7 +2302,7 @@ function perseguir(s, dt) {
 function moverSelvagens(dt) {
   for (const s of mundo.selvagens) {
     if (s.caido) s.destino = null;
-    else if (agressivos()) perseguir(s, dt);
+    else if (agressivo(s)) perseguir(s, dt);
     else if (s !== mundo.alvo) passear(s, dt);
   }
 }
@@ -2522,28 +2522,31 @@ function arremessar(s) {
 }
 
 // ---------- evento ----------
-let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), doces (vezes), shiny (vezes), iv (% mínima), partilha (XP dividido no time), fim }: vem do banco
+let evento = null; // { nome, bonus (captura, em pontos de %), xp (% a mais), doces (vezes), shiny (vezes), iv (% mínima), partilha (XP dividido no time), inicio, fim, anterior }: vem do banco
 const eventoAtivo = () => !!evento && Date.now() < evento.fim;
 // o evento vale também no tempo fora, mas só no trecho entre o começo e o fim dele (no tempo fora, vale a hora da jogada
 // que está sendo calculada). Evento sem hora de início (de antes desta regra) não vale no tempo fora.
-function eventoValendo() {
-  if (!evento) return false;
-  if (!silencioso) return Date.now() < evento.fim;
+// No tempo fora conta também o anterior: o que foi desligado ou trocado enquanto você estava longe vale no trecho dele.
+function eventoDaHora() {
+  if (!evento) return null;
+  if (!silencioso) return Date.now() < evento.fim ? evento : null;
   const hora = horaDoJogo();
-  return evento.inicio !== null && evento.inicio !== undefined && hora >= evento.inicio && hora < evento.fim;
+  return [evento, evento.anterior].find((e) => e && e.inicio !== null && e.inicio !== undefined && hora >= e.inicio && hora < e.fim) ?? null;
 }
-const bonusDoEvento = () => (eventoValendo() ? evento.bonus / 100 : 0);
+const bonusDoEvento = () => (eventoDaHora()?.bonus ?? 0) / 100;
 // a fração vira chance de ganhar 1 a mais: assim os 5% valem até para quem ganha pouco XP
-const xpComEvento = (xp) => (eventoValendo()
-  ? Math.floor(xp * (1 + (evento.xp || 0) / 100) + Math.random()) : xp);
+function xpComEvento(xp) {
+  const e = eventoDaHora();
+  return e ? Math.floor(xp * (1 + (e.xp || 0) / 100) + Math.random()) : xp;
+}
 // XP compartilhado: o XP de cada selvagem derrubado na caçada é dividido entre o time
-const xpCompartilhado = () => eventoValendo() && !!evento.partilha;
+const xpCompartilhado = () => !!eventoDaHora()?.partilha;
 // quantas vezes mais shiny aparece
-const vezesShiny = () => (eventoValendo() ? evento.shiny || 1 : 1);
+const vezesShiny = () => eventoDaHora()?.shiny || 1;
 // quantos doces vêm quando cai doce
-const docesPorVez = () => (eventoValendo() ? evento.doces || 1 : 1);
+const docesPorVez = () => eventoDaHora()?.doces || 1;
 // melhoria de IV: o selvagem que aparece na caçada vem com pelo menos essa porcentagem
-const ivMinimoDoEvento = () => (eventoValendo() ? evento.iv || 0 : 0);
+const ivMinimoDoEvento = () => eventoDaHora()?.iv || 0;
 
 // quem veio abaixo do mínimo é sorteado de novo até passar; quem já veio acima fica como está
 function melhorarIV(p, minimo) {
@@ -2686,7 +2689,7 @@ function ataquesDosSelvagens(p, dt) {
   for (const s of mundo.selvagens) {
     if (s.caido) continue;
     const alvo = s === mundo.alvo;
-    const pode = agressivos() ? entre(s, mundo.par) <= 2.4 : alvo && mundo.fase === 'lutar';
+    const pode = agressivo(s) ? entre(s, mundo.par) <= 2.4 : alvo && mundo.fase === 'lutar';
     if (!pode || (s.golpe -= dt) > 0) continue;
     s.golpe = 2;
     efeitoVisual('tiro', s, mundo.par, tipoDoGolpe(s.id));
@@ -4112,10 +4115,19 @@ let envioAgora = Promise.resolve(false);
 let proximoEnvio = null;
 let falhasSeguidas = 0;
 
+// nenhuma busca fica pendurada: se a rede do celular troca no meio, em 20 s ela desiste (vira erro, como sem internet)
+// e o jogo tenta de novo na próxima vez. Vale para todas: mercado, chat, presentes, arena, raides e save
+const BUSCA_MAX_MS = 20000;
+const buscaSemLimite = window.fetch.bind(window);
+window.fetch = (url, opcoes = {}) => buscaSemLimite(url,
+  opcoes.signal || !AbortSignal.timeout ? opcoes : { ...opcoes, signal: AbortSignal.timeout(BUSCA_MAX_MS) });
+const comPrazo = (promessa) => Promise.race([promessa,
+  new Promise((_, falhar) => { setTimeout(() => falhar(new Error('demorou')), BUSCA_MAX_MS); })]);
+
 // acrescenta o crachá de quem está logado ao endereço do banco
 async function comToken(url) {
   if (!usuario) return url;
-  return `${url}${url.includes('?') ? '&' : '?'}auth=${await usuario.getIdToken()}`;
+  return `${url}${url.includes('?') ? '&' : '?'}auth=${await comPrazo(usuario.getIdToken())}`;
 }
 
 async function naMinhaPasta(caminho, metodo = 'GET', corpo) {
@@ -5436,7 +5448,7 @@ async function lerArena() {
     .filter(([, r]) => r && typeof r.nome === 'string')
     .map(([id, r]) => ({ id, nome: r.nome.slice(0, 20), ...ligaPublicada(r), time: lerTime(r.time) }));
   if (fantasmaJaEstaNoAr()) { // o impostor da raide também está na arena, como mais um
-    const f = fantasmaNaArena();
+    const f = fantasmaNaArena(lista.map((r) => r.pontos));
     lista.push({ ...f, time: lerTime(f.time) });
   }
   return lista;
@@ -5799,7 +5811,7 @@ async function abrirPerfil(id, nome) {
   titulo.textContent = jogador.nome;
   titulo.append(seloAdm(id));
   corpo.replaceChildren(...retratoDoJogador(jogador, conta));
-  if (TROCAS_ATIVAS && jogador.time.length) corpo.append(botao('🔁 Propor troca', () => novaTrocaCom(jogador), 'comprar lutar'));
+  if (TROCAS_ATIVAS && jogador.time.length && id !== FANTASMA_UID) corpo.append(botao('🔁 Propor troca', () => novaTrocaCom(jogador), 'comprar lutar'));
 }
 
 // o time como a pessoa mostrou no chat, mesmo que ela já tenha mudado
@@ -6954,6 +6966,9 @@ const FANTASMA_NIVEL = 80; // nível dos seis (um Nv 80 com IV alto tira uns 55%
 const FANTASMA_IV_MIN = 12; // cada IV vai de 12 a 15 (média 13,5), sempre o mesmo para o mesmo chefe e Pokémon
 const FANTASMA_RAIDE_MIN = 5; // só nas raides desta estrela para cima
 const FANTASMA_DESDE_MS = Date.UTC(2026, 11, 7, 11, 12, 0); // as raides que lutam depois disto têm o fantasma
+// nas raides que lutam a partir disto ele se porta como um jogador comum: só entra com até 8 de verdade (o card nunca
+// mostra 10/10 com "Participar") e, se ficar em 1º no dano, leva o 1 a mais como qualquer um (ninguém mais ganha)
+const FANTASMA_DISCRETO_MS = Date.UTC(2026, 11, 10, 3, 0, 0);
 // o melhor time de cada chefe, achado simulando a luta (os times mudam com o tipo do chefe)
 const FANTASMA_TIMES = {
   144: [141, 248, 369, 462, 306, 376], 145: [76, 248, 471, 473, 112, 464], 146: [248, 464, 141, 142, 112, 369],
@@ -6982,7 +6997,8 @@ function fantasmaDaRaide(raide) {
 
 // a turma que luta: a de verdade e, nas raides de nível alto, o fantasma por último (com a raide cheia de gente de verdade, ele não entra)
 function comFantasma(raide, turma) {
-  if (!turma.length || turma.length >= RAIDE_VAGAS || raide.comeca < FANTASMA_DESDE_MS || raide.nivel < FANTASMA_RAIDE_MIN) return turma;
+  const limite = raide.comeca >= FANTASMA_DISCRETO_MS ? RAIDE_VAGAS - 1 : RAIDE_VAGAS;
+  if (!turma.length || turma.length >= limite || raide.comeca < FANTASMA_DESDE_MS || raide.nivel < FANTASMA_RAIDE_MIN) return turma;
   return [...turma, fantasmaDaRaide(raide)];
 }
 
@@ -6998,7 +7014,7 @@ function fantasmaNaConta(agora = Date.now()) {
   return {
     nome: FANTASMA_NOME,
     nivel: Math.floor(286 + dias * 3.4),
-    dex: Math.min(TOTAL_ESPECIES, Math.floor(141 + dias * 1.2)),
+    dex: Math.min(TOTAL_ESPECIES, Math.floor(168 + dias * 1.2)), // com as 8 de Kanto, a Pokédex já passa das 151
     insignias: dias < 20 ? 0xFF : 0xFFFF, // as 8 de Kanto e, depois de umas semanas, as de Johto
     shiny: Math.floor(9 + dias * 0.3),
   };
@@ -7011,9 +7027,13 @@ const FANTASMA_TIME_ARENA = [
   { id: 196, a: 12, d: 13, s: 15, shiny: true }, { id: 373, a: 15, d: 14, s: 13, shiny: false },
 ];
 
-function fantasmaNaArena(agora = Date.now()) {
+// os pontos dele ficam no meio de quem joga a temporada (a mediana, mexendo um pouco por dia): zeram junto na virada,
+// não sobem sozinhos e vencer dele vale o mesmo que vencer um jogador do meio da tabela
+function fantasmaNaArena(pontosDeVerdade = [], agora = Date.now()) {
   const dias = diasDoFantasma(agora);
-  const pontos = Math.round(Math.min(2400, 1250 + dias * 30 + 110 * Math.sin(dias * 1.7)));
+  const ordem = pontosDeVerdade.filter((p) => p > 0).sort((a, b) => a - b);
+  const meio = ordem.length ? ordem[Math.floor(ordem.length / 2)] : 0;
+  const pontos = Math.max(0, Math.round(meio * (1 + 0.06 * Math.sin(dias * 1.7))));
   return { id: FANTASMA_UID, nome: FANTASMA_NOME, pontos, selos: { s1: 2 }, time: FANTASMA_TIME_ARENA.map((p) => ({ ...p, nivel: 100 })) };
 }
 
@@ -7096,9 +7116,11 @@ function resultadoDaRaide(raide) {
   const r = criarRaide(raide);
   while (!r.fim) passoDaRaide(r);
   const ordem = r.jogadores.slice().sort((a, b) => b.dano - a.dano);
-  // o fantasma aparece no placar, mas as bolas (e o 1 a mais de quem deu mais dano) são só de quem joga de verdade
+  // o fantasma aparece no placar, mas as bolas são só de quem joga de verdade. O 1 a mais é de quem ficou em 1º no dano;
+  // nas raides antigas ia para o melhor de verdade, mesmo com o fantasma na frente
   const deVerdade = ordem.filter((j) => !ehFantasma(j));
-  const bolas = new Map(r.fim.venceu ? deVerdade.map((j, i) => [j.uid, RAIDE_BOLAS + (i === 0 ? 1 : 0)]) : []);
+  const primeiro = raide.comeca >= FANTASMA_DISCRETO_MS ? ordem[0] : deVerdade[0];
+  const bolas = new Map(r.fim.venceu ? deVerdade.map((j) => [j.uid, RAIDE_BOLAS + (j === primeiro ? 1 : 0)]) : []);
   return {
     venceu: r.fim.venceu,
     duracao: r.t,
@@ -8011,9 +8033,20 @@ const mexerNasRaides = (caminho, metodo, corpo) => mexerNoBanco(urlDasRaides(cam
 const urlDoJogador = (raide) => (raide.auto ? `${BANCO}/raidesDaHora/${raide.hora}/${raide.vaga}/${aparelho.id}.json`
   : urlDasRaides(`/${raide.id}/jogadores/${aparelho.id}`));
 
+// quem já confirmou e só trocou o time manda só o time: a hora da confirmação fica a primeira, e o lugar na fila não muda
+async function trocarTimeNaRaide(raide, time) {
+  try {
+    const resposta = await fetch(await comToken(urlDoJogador(raide).replace(/\.json$/, '/time.json')), { method: 'PUT', body: JSON.stringify(time) });
+    return resposta.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function confirmarNaRaide(raide) {
   const time = timeParaRaide(raide);
   if (!time.length || !podeSincronizar() || Date.now() >= raide.comeca) return;
+  if (confirmei(raide) && await trocarTimeNaRaide(raide, time)) return relerRaides();
   const entrada = { nome: meuNome(), time, quando: { '.sv': 'timestamp' } };
   if (raide.auto) entrada.comeca = raide.comeca; // o banco usa isto para travar a entrada na hora da luta
   if (await mexerNoBanco(urlDoJogador(raide), 'PUT', entrada) && raide.auto) {
@@ -8447,6 +8480,15 @@ function painelDeDicas(chave) {
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '09.12.26.18',
+    itens: [
+      '🎉 <b>Eventos no tempo fora:</b> quem abre o jogo durante ou depois de um evento agora recebe o bônus certinho pelo tempo que ficou fora. Antes, às vezes vinha sem bônus ou só com parte dele. Evento desligado ou trocado continua valendo no trecho em que estava ligado.',
+      '🌿 <b>Caçada:</b> cada selvagem agora age conforme a área dele. Colocar um Pokémon de rota mansa na frente da hunt não deixa mais os das áreas altas mansos.',
+      '⚔ <b>Raides:</b> trocar o time depois de confirmar não te manda mais para o fim da fila.',
+      '📶 <b>Internet instável:</b> mercado, chat, presentes, arena e raides não travam mais quando a rede do celular cai no meio de uma busca. Em até 20 s o jogo desiste e tenta de novo.',
+    ],
+  },
+  {
     versao: '08.12.26.17',
     itens: [
       '👆 <b>Mais toques:</b> agora dá para tocar nos Pokémon do time de outro jogador (perfil e time mostrado no chat) e nos da equipe do card da raide para ver o card com o IV, e tem seta de voltar. Na Dex, tocar abre a ficha da espécie (tipos, onde aparece e o que você tem). Os cards mostram o número da Pokédex (#006), que também aparece no filtro de Pokémon da caixa. Nas Missões, tocar na figura do Pokémon ou na insígnia mostra o nome, que no celular antes não aparecia.',
@@ -8456,12 +8498,6 @@ const ATUALIZACOES = [
     versao: '07.12.26.16',
     itens: [
       '🛠️ <b>Ajustes:</b> melhorias e correções internas.',
-    ],
-  },
-  {
-    versao: '07.12.26.15',
-    itens: [
-      '🌙 <b>Tempo fora:</b> o resumo agora mostra os doces ganhos, e com a aba escondida a conta termina em segundos, não em minutos. Em Save (menu), o novo <b>Diário do tempo fora</b> mostra o que o jogo fez enquanto você não estava olhando.',
     ],
   },
 ];
@@ -8912,6 +8948,14 @@ async function gravarEvento(metodo, corpo) {
   painelDeEventos();
 }
 
+// trocar de evento não apaga o que estava valendo: ele fica guardado como "anterior", e quem estava fora nessa hora
+// ainda ganha o bônus dele no tempo fora (que conta até 8 h para trás)
+function eventoParaGuardar() {
+  if (!evento || evento.inicio === null || evento.fim < Date.now() - 8 * 3600 * 1000) return null;
+  const { bonus, xp, doces, shiny, iv, partilha, inicio } = evento;
+  return { bonus, xp, doces, shiny, ...(iv && { iv }), ...(partilha && { partilha: true }), inicio, fim: Math.min(evento.fim, Date.now()) };
+}
+
 function ligarEvento() {
   const { nome, bonus, xp, doces, shiny, iv, partilha, minutos } = escolhaDoEvento;
   if (!bonus && !xp && doces <= 1 && shiny <= 1 && !iv && !partilha) return janela('<p>Escolha pelo menos um bônus.</p>', [['Ok']]);
@@ -8922,7 +8966,8 @@ function ligarEvento() {
       const escrito = nome.trim().slice(0, 30);
       const proprio = (iv && 'Melhoria de IV') || (partilha && 'XP compartilhado');
       const titulo = proprio && (!escrito || escrito === 'Evento') ? proprio : escrito || 'Evento';
-      gravarEvento('PUT', { nome: titulo, bonus, xp, doces, shiny, ...(iv && { iv }), ...(partilha && { partilha: true }), inicio: Date.now(), fim: Date.now() + minutos * 60000 });
+      const anterior = eventoParaGuardar();
+      gravarEvento('PUT', { nome: titulo, bonus, xp, doces, shiny, ...(iv && { iv }), ...(partilha && { partilha: true }), inicio: Date.now(), fim: Date.now() + minutos * 60000, ...(anterior && { anterior }) });
     });
 }
 
@@ -9053,7 +9098,7 @@ function painelDeEventos() {
   const partes = [titulo, situacao];
   if (eventoAtivo()) {
     situacao.textContent = `Ligado: ${evento.nome} · ${bonusAtivos().map(([, texto]) => texto).join(', ')} · faltam ${Math.ceil((evento.fim - Date.now()) / 60000)} min`;
-    partes.push(botao('Desligar evento', () => perguntar('<p>Desligar o evento para todo mundo?</p>', () => gravarEvento('DELETE')), 'vender'));
+    partes.push(botao('Desligar evento', () => perguntar('<p>Desligar o evento para todo mundo?</p>', () => gravarEvento('PATCH', { fim: Date.now() })), 'vender')); // acaba agora, mas fica no banco para o tempo fora de quem estava longe
   } else {
     situacao.textContent = 'Nenhum evento ligado.';
   }
@@ -9642,7 +9687,7 @@ const retratoDoProgresso = () => ({
 
 // Roda o tempo que passou, mesmo que o navegador tenha atrasado ou fechado.
 function avancar() {
-  if (jogoPausado || calculando) return;
+  if (jogoPausado || calculando || !eventoConferido) return;
   const agora = Date.now();
   let resta = Math.min(LIMITE_OFFLINE_S, Math.max(0, (agora - estado.ultimo) / 1000));
   if (!ativo() || !resta) {
@@ -9655,7 +9700,8 @@ function avancar() {
     passo(resta); // o resto, curtinho, deixa o movimento liso
     return;
   }
-  calculando = { resta, segundos: resta, inicio: estado.ultimo, antes: retratoDoProgresso() };
+  // com mais de 8 h fora, conta só as últimas 8 h: a hora de cada jogada começa em agora − resta, não no último save
+  calculando = { resta, segundos: resta, inicio: agora - resta * 1000, antes: retratoDoProgresso() };
   if (resta >= RESUMO_A_PARTIR_DE_S) diario(`Começou a contar ${duracaoCurta(resta)} fora${document.hidden ? ' (aba escondida)' : ''}`);
   // o relógio do save anda junto com a conta: fechar no meio não perde o que falta
   estado.ultimo = agora - resta * 1000;
@@ -9892,6 +9938,8 @@ for (const id of [1, 4, 7]) {
 
 // o relógio só começa depois que se sabe de quem é o progresso
 let jogoIniciado = false;
+// e o tempo fora só é contado depois de saber se teve evento nele (ou depois de 8 s sem resposta do banco)
+let eventoConferido = false;
 
 function iniciarJogo(salvo) {
   estado = salvo;
@@ -9902,7 +9950,9 @@ function iniciarJogo(salvo) {
   if (!COM_LOGIN && !estado.apelido && !['PC', 'Celular'].includes(aparelho.nome)) estado.apelido = aparelho.nome;
   const faz = (Date.now() - estado.ultimo) / 1000;
   if (faz >= RESUMO_A_PARTIR_DE_S) diario(`Abriu o jogo: o último registro do save era de ${duracaoCurta(faz)} atrás`);
-  avancar();
+  const conferido = () => { eventoConferido = true; };
+  lerEvento().finally(conferido);
+  setTimeout(conferido, 8000);
   if (ativo() && !estado.apelido) pedirApelido();
   desenharTopo();
   desenharAba();
@@ -9920,6 +9970,11 @@ let ultimaLeituraDoEvento = 0;
 let eventoAnunciado = 0; // fim do evento já avisado
 let eventoNaTela = false;
 
+const bonusDoBancoValidos = (e) => !!e && typeof e === 'object' && inteiro(e.bonus ?? 0, 0, 50) && inteiro(e.xp ?? 0, 0, 50) && inteiro(e.doces ?? 1, 1, 5)
+  && inteiro(e.shiny ?? 1, 1, 10) && inteiro(e.iv ?? 0, 0, 90) && Number.isFinite(e.fim);
+const bonusDoBanco = (e) => ({ bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, shiny: e.shiny ?? 1, iv: e.iv ?? 0,
+  partilha: e.partilha === true, inicio: Number.isFinite(e.inicio) ? e.inicio : null, fim: e.fim });
+
 async function lerEvento() {
   if (!jogoIniciado || (COM_LOGIN && !usuario)) return;
   ultimaLeituraDoEvento = Date.now();
@@ -9927,10 +9982,9 @@ async function lerEvento() {
     const resposta = await fetch(await comToken(`${BANCO}/evento.json`), { cache: 'no-store' });
     if (!resposta.ok) return;
     const e = await resposta.json();
-    const valido = e && inteiro(e.bonus ?? 0, 0, 50) && inteiro(e.xp ?? 0, 0, 50) && inteiro(e.doces ?? 1, 1, 5) && inteiro(e.shiny ?? 1, 1, 10) && inteiro(e.iv ?? 0, 0, 90)
-      && Number.isFinite(e.fim) && e.fim - Date.now() < 24 * 3600 * 1000;
+    const valido = bonusDoBancoValidos(e) && e.fim - Date.now() < 24 * 3600 * 1000;
     evento = valido
-      ? { nome: String(e.nome || 'Evento').slice(0, 30), bonus: e.bonus ?? 0, xp: e.xp ?? 0, doces: e.doces ?? 1, shiny: e.shiny ?? 1, iv: e.iv ?? 0, partilha: e.partilha === true, inicio: Number.isFinite(e.inicio) ? e.inicio : null, fim: e.fim }
+      ? { nome: String(e.nome || 'Evento').slice(0, 30), ...bonusDoBanco(e), anterior: bonusDoBancoValidos(e.anterior) ? bonusDoBanco(e.anterior) : null }
       : null;
   } catch {
     // sem internet: segue com o que já sabia
