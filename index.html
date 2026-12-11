@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261210223510">
+<meta name="versao" content="20261210223847">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -445,12 +445,12 @@ h4 small { opacity: .6; font-weight: 400; font-size: 13px; }
 
 /* ---------- treinador no chat e no perfil: tudo estático ---------- */
 .rosto { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; flex: none; background: #eef1f4; display: inline-flex; justify-content: center; vertical-align: middle; }
-.rosto i, .escolha.boneco i { display: block; width: 16px; height: 32px; background-repeat: no-repeat; background-position: 0 0; image-rendering: pixelated; }
+.rosto i, .escolha.boneco i { flex: none; display: block; width: 16px; height: 32px; background-repeat: no-repeat; background-position: 0 0; image-rendering: pixelated; }
 .rosto i { zoom: 1.6; margin-top: -10px; } /* o desenho ocupa da linha 11 para baixo: mostra cabeça e ombros */
 .rosto.medio { width: 40px; height: 40px; margin-right: 8px; border: 2px solid #80b0f8; }
-.rosto.medio i { zoom: 2.5; margin-top: -10px; }
+.rosto.medio i { zoom: 2.2; margin-top: -10px; } /* cabe dentro da borda: 36px por dentro */
 .rosto.grande { width: 64px; height: 64px; border: 3px solid #80b0f8; }
-.rosto.grande i { zoom: 4; margin-top: -10px; }
+.rosto.grande i { zoom: 3.5; margin-top: -10px; } /* 58px por dentro */
 h3 .rosto { margin-right: 8px; }
 .fala.jogador { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 7px; }
 .fala.jogador.minha { flex-direction: row-reverse; }
@@ -9357,6 +9357,12 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '10.12.26.24',
+    itens: [
+      '🔧 <b>Correção:</b> o rosto do treinador no perfil e na tela de escolha não fica mais torto.',
+    ],
+  },
+  {
     versao: '10.12.26.23',
     itens: [
       '🎨 <b>Seu treinador:</b> no seu perfil, toque em "🎨 Treinador" para escolher o boneco, a cor e a borda do balão no chat. Ele aparece no mapa, nas raides, na arena, no perfil e no chat, com o rostinho ao lado das suas mensagens.',
@@ -9375,12 +9381,6 @@ const ATUALIZACOES = [
       '⚔ <b>Arena:</b> a derrota tira 5 pontos no Bronze e na Prata, 10 no Ouro e na Platina e 15 no Diamante e no Desafiante.',
       '📦 <b>Caixa cheia:</b> a caçada não para mais. Quem você captura é solto na hora e conta para o doce da família.',
       '🔧 <b>Correções:</b> o save de um aparelho antigo não apaga mais o que você jogou em outro; a raide fecha a turma pela hora do banco; compra no mercado não some se o app fechar no meio; inscrição em raide e anúncio cancelado não se perdem mais; o aviso de tempo fora não repete com a aba escondida; arena e ginásio não abrem juntos; só o jogo fala como Sistema no chat. As trocas ficam fechadas até a troca por votos.',
-    ],
-  },
-  {
-    versao: '10.12.26.21',
-    itens: [
-      '🥚 <b>Incubadoras:</b> agora dá para chocar até 3 ovos ao mesmo tempo, contando a incubadora grátis.',
     ],
   },
 ];
