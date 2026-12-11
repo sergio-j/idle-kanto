@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261210235857">
+<meta name="versao" content="20261211012130">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -493,8 +493,8 @@ h3 .rosto { margin-right: 8px; }
 
 /* ---------- a bolsa (toque na mochila do mapa) ---------- */
 .titulo-bolsa { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 4px; }
-.titulo-bolsa svg, nav svg { flex: none; }
-.titulo-bolsa svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+nav svg, .titulo-bolsa i { flex: none; }
+.titulo-bolsa i.mochila { width: 40px; height: 40px; image-rendering: pixelated; background: 0 -40px / 40px 160px no-repeat; }
 #aviso h4 { margin: 10px 0 5px; text-align: left; font-size: 13px; opacity: .8; }
 .grade-bolsa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 button.na-bolsa { position: relative; display: flex; flex-direction: column; align-items: center; padding: 5px 2px 4px; min-width: 0; font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
@@ -3163,37 +3163,17 @@ function desenharCaptura(de, ate, tipo, t) {
   desenharBola(x + balanco, y, tipo, k < 1 ? k * Math.PI * 4 : Math.sin(t * 18) * 0.3);
 }
 
-// no canto do mapa: a bolsa, com as bolas em uso e quantas restam. Tocar nela abre a bolsa (jogo.js)
-const MIOLO_DA_MOCHILA = '<path d="M5 18v-6a6 6 0 0 1 6 -6h2a6 6 0 0 1 6 6v6a3 3 0 0 1 -3 3h-8a3 3 0 0 1 -3 -3" /><path d="M10 6v-1a2 2 0 1 1 4 0v1" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /><path d="M11 10h2" />'; // ícone de traço (Tabler, licença MIT)
-const URL_DA_MOCHILA = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MIOLO_DA_MOCHILA}</svg>`)}`;
+// no canto do mapa só a mochila do Red (FireRed): tocar nela abre a bolsa (jogo.js), com as bolas e o resto
+const FOLHA_DA_MOCHILA = 'https://raw.githubusercontent.com/pret/pokefirered/master/graphics/interface/bag_male.png'; // 4 quadros de 64x64; o 2º é a mochila de frente
 let bolsaNaTela = null; // onde a bolsa foi desenhada, em pixels da tela: { x, y, l, a }
 
-function bolasNaBolsa() {
-  const tipos = [estado.capturar === 'nada' ? estado.bolaRara : estado.bolaComum];
-  if (estado.capturar !== 'nada' && estado.bolaRara !== estado.bolaComum) tipos.push(estado.bolaRara);
-  if (estado.usarShinyBall && estado.bolas.shiny > 0) tipos.push('shiny');
-  return tipos;
-}
-
 function desenharBolaEmUso() {
-  ctx.font = "22px 'DotGothic16', monospace";
-  const partes = bolasNaBolsa().map((tipo) => [tipo, `×${estado.bolas[tipo]}`]);
-  const largura = 44 + partes.reduce((soma, [, texto]) => soma + 36 + ctx.measureText(texto).width + 8, 0);
-  const [x, y, a] = [8, 8, 40];
-  bloco('#404850', x, y, largura, a);
-  bloco('#f8f4e8', x + 3, y + 3, largura - 6, a - 6);
-  const mochila = imagem(URL_DA_MOCHILA);
-  if (mochila.complete && mochila.naturalWidth) ctx.drawImage(mochila, x + 9, y + 7, 26, 26);
-  let cx = x + 44;
-  ctx.fillStyle = '#303030';
-  ctx.textAlign = 'left';
-  for (const [tipo, texto] of partes) {
-    desenharBola(cx + 15, y + a / 2, tipo, 0);
-    ctx.fillStyle = '#303030';
-    ctx.fillText(texto, cx + 33, y + 28);
-    cx += 36 + ctx.measureText(texto).width + 8;
-  }
-  bolsaNaTela = { x, y, l: largura, a };
+  const [x, y, lado] = [8, 8, 72];
+  bloco('#404850', x, y, lado, lado);
+  bloco('#f8f4e8', x + 3, y + 3, lado - 6, lado - 6);
+  const folha = imagem(FOLHA_DA_MOCHILA);
+  if (folha.complete && folha.naturalWidth) ctx.drawImage(folha, 0, 64, 64, 64, x + 4, y + 4, 64, 64);
+  bolsaNaTela = { x, y, l: lado, a: lado };
 }
 
 function desenhar() {
@@ -3316,7 +3296,8 @@ tela.addEventListener('pointerdown', (ev) => {
   const sx = ((ev.clientX - r.left) * tela.width) / r.width;
   const sy = ((ev.clientY - r.top) * tela.height) / r.height;
   const b = bolsaNaTela;
-  if (b && sx >= b.x && sx <= b.x + b.l && sy >= b.y && sy <= b.y + b.a) return abrirBolsa();
+  const folga = 14; // o dedo erra um pouco: a área do toque é maior que a mochila
+  if (b && sx >= b.x - folga && sx <= b.x + b.l + folga && sy >= b.y - folga && sy <= b.y + b.a + folga) return abrirBolsa();
   const x = ((ev.clientX - r.left) * tela.width) / r.width + camera.x;
   const y = ((ev.clientY - r.top) * tela.height) / r.height + camera.y;
   andarAte(Math.floor(x / CASA), Math.floor(y / CASA));
@@ -9498,6 +9479,12 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '11.12.26.1',
+    itens: [
+      '🎒 <b>Bolsa:</b> no canto do mapa agora fica só a mochila. Toque nela para ver as bolas, poções e itens.',
+    ],
+  },
+  {
     versao: '10.12.26.26',
     itens: [
       '🧭 <b>Menu com ícones</b> e 🎒 <b>Bolsa no mapa:</b> toque na bolsa do canto da Hunt para ver bolas, poções e itens e escolher qual bola usar.',
@@ -9511,12 +9498,6 @@ const ATUALIZACOES = [
     itens: [
       '🙂 <b>Fotinho no topo:</b> o rosto do seu treinador aparece ao lado do nickname. Tocar nele abre o seu perfil.',
       '✏️ O <b>nickname</b> agora se troca no lápis da tela "🎨 Treinador", e <b>Sair da conta</b> foi para o menu ⚙.',
-    ],
-  },
-  {
-    versao: '10.12.26.24',
-    itens: [
-      '🔧 <b>Correção:</b> o rosto do treinador no perfil e na tela de escolha não fica mais torto.',
     ],
   },
 ];
@@ -10626,7 +10607,7 @@ function abrirBolsa() {
       () => itemNaBolsa(iconeDoItem(img), nome, `<p>Prêmio dos ginásios: ${faz}.</p>`))),
   ];
   const grade = (titulo, lista) => `<h4>${titulo}</h4><div class="grade-bolsa">${lista.join('')}</div>`;
-  janela(`<h3 class="titulo-bolsa"><svg viewBox="0 0 24 24" aria-hidden="true">${MIOLO_DA_MOCHILA}</svg> Bolsa</h3>
+  janela(`<h3 class="titulo-bolsa"><i class="mochila" style="background-image:url(${FOLHA_DA_MOCHILA})"></i> Bolsa</h3>
     ${grade('Pokébolas · toque para escolher', bolas)}${grade('Poções', pocoes)}${grade('Itens', itens)}`, [['Fechar']]);
   for (const bt of document.querySelectorAll('#aviso .na-bolsa')) bt.onclick = () => acoes[bt.dataset.i]();
 }
