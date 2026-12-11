@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261210205512">
+<meta name="versao" content="20261210205745">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -8445,7 +8445,7 @@ const DICAS = {
       'O progresso conta também com o jogo fechado. Missão completa e esquecida é entregue sozinha na virada.',
     ]],
     ['Ovos', [
-      `Todo mundo tem 1 incubadora grátis, que nunca acaba. Para chocar mais de um ovo ao mesmo tempo, compre Incubadoras na Loja (${dinheiro(PRECO_DA_INCUBADORA)}, 1 uso cada, até ${INCUBADORAS_EXTRAS_MAX} juntas).`,
+      `Todo mundo tem 1 incubadora grátis, que nunca acaba. Para chocar mais de um ovo ao mesmo tempo, compre Incubadoras na Loja (${dinheiro(PRECO_DA_INCUBADORA)}, 1 uso cada). Dá para chocar até ${INCUBADORAS_MAX} ovos ao mesmo tempo, contando a grátis.`,
       `Ovo comum choca em ${OVOS.comum.horas} h; ovo raro, em ${OVOS.raro.horas} h. O tempo corre com o jogo fechado.`,
       'O Pokémon nasce no Nv 1, com IV bom e chance maior de shiny que na caçada.',
     ]],
@@ -8617,7 +8617,7 @@ const OVOS = {
 };
 const INICIAIS_E_PSEUDOS = [1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 147, 246, 371, 374, 443];
 const PRECO_DA_INCUBADORA = 500000;
-const INCUBADORAS_EXTRAS_MAX = 3; // ao mesmo tempo, além da gratuita
+const INCUBADORAS_MAX = 3; // chocando ao mesmo tempo, contando a gratuita
 const ICONE_DO_OVO = `${SPRITES}/items/mystery-egg.png`;
 const ICONE_DA_INCUBADORA = `${SPRITES}/items/pokemon-box-link.png`; // as vagas da caixa usam a Storage Key
 
@@ -8760,7 +8760,6 @@ function pegarBonus(chave, premio, lista) {
 
 const prontoParaChocar = (c) => Date.now() >= c.fim;
 const gratuitaOcupada = () => estado.chocando.some((c) => c.gratis);
-const extrasEmUso = () => estado.chocando.filter((c) => !c.gratis).length;
 
 function incubar(tipo) {
   if (!estado.ovos[tipo]) return;
@@ -8769,8 +8768,8 @@ function incubar(tipo) {
     return janela(`<p>A sua incubadora já está ocupada. Espere o ovo chocar ou compre uma Incubadora na Loja (${dinheiro(PRECO_DA_INCUBADORA)}, 1 uso).</p>`,
       [['Ir para a Loja', () => document.querySelector('[data-aba=loja]').click(), 'comprar'], ['Ok']]);
   }
-  if (!gratis && extrasEmUso() >= INCUBADORAS_EXTRAS_MAX) {
-    return janela(`<p>Dá para usar no máximo ${INCUBADORAS_EXTRAS_MAX} incubadoras compradas ao mesmo tempo, além da sua.</p>`, [['Ok']]);
+  if (!gratis && estado.chocando.length >= INCUBADORAS_MAX) {
+    return janela(`<p>Dá para chocar no máximo ${INCUBADORAS_MAX} ovos ao mesmo tempo, contando a sua incubadora.</p>`, [['Ok']]);
   }
   if (!gratis) estado.incubadoras--;
   estado.ovos[tipo]--;
@@ -8904,7 +8903,7 @@ function telaDosOvos(aba) {
     grade.append(caixa);
   }
   aba.append(grade);
-  aba.append(el('p', 'nota', `Incubadoras compradas guardadas: <b>${estado.incubadoras}</b> · até ${INCUBADORAS_EXTRAS_MAX} em uso além da sua. Compre na Loja (${dinheiro(PRECO_DA_INCUBADORA)}, 1 uso).`));
+  aba.append(el('p', 'nota', `Incubadoras compradas guardadas: <b>${estado.incubadoras}</b> · até ${INCUBADORAS_MAX} ovos chocando juntos, contando a sua. Compre na Loja (${dinheiro(PRECO_DA_INCUBADORA)}, 1 uso).`));
 
   aba.append(el('h4', null, 'Seus ovos'));
   let algum = false;
@@ -8913,8 +8912,9 @@ function telaDosOvos(aba) {
     if (!tem) continue;
     algum = true;
     const linha = el('div', 'item', `<img alt="" src="${ICONE_DO_OVO}" class="ovo-${tipo}"><span>${ovo.nome} (${tem})<br><small>choca em ${ovo.horas} h</small></span>`);
-    const livre = !gratuitaOcupada() || (estado.incubadoras > 0 && extrasEmUso() < INCUBADORAS_EXTRAS_MAX);
-    linha.append(botao(livre ? 'Incubar' : 'Sem incubadora', () => incubar(tipo), livre ? 'comprar' : ''));
+    const livre = !gratuitaOcupada() || (estado.incubadoras > 0 && estado.chocando.length < INCUBADORAS_MAX);
+    const cheias = estado.chocando.length >= INCUBADORAS_MAX;
+    linha.append(botao(livre ? 'Incubar' : cheias ? 'Tudo chocando' : 'Sem incubadora', () => incubar(tipo), livre ? 'comprar' : ''));
     aba.append(linha);
   }
   if (!algum) aba.append(el('p', 'nota', 'Você não tem ovos. Eles vêm das missões e do login diário.'));
@@ -8977,6 +8977,12 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '10.12.26.21',
+    itens: [
+      '🥚 <b>Incubadoras:</b> agora dá para chocar até 3 ovos ao mesmo tempo, contando a incubadora grátis.',
+    ],
+  },
+  {
     versao: '10.12.26.20',
     itens: [
       '📅 <b>Diário novo na aba Missões:</b> prêmio de login todo dia (ciclo de 7), 3 missões do dia e 4 da semana. Completando todas, ganha ovo. O progresso conta também com o jogo fechado.',
@@ -8989,15 +8995,6 @@ const ATUALIZACOES = [
       '⚔ <b>Premier Balls por nível:</b> nas raides que lutam a partir de 11.12 às 00:00, cada um ganha 5 Premier Balls nos níveis 1 a 3, 4 no nível 4 e 3 no nível 5. Quem dá mais dano continua ganhando 1 a mais. O card do chefe mostra quantas bolas são.',
       '💥 <b>Evento novo, Fúria:</b> aumenta o dano do seu golpe e do ataque em área na caçada, inclusive no tempo fora. Arena, ginásio e raide não mudam.',
       '📦 <b>Vagas na caixa:</b> na Loja dá para comprar +50 vagas. A primeira compra custa ₽1 mi, a segunda ₽2 mi e assim por diante, até 1000 vagas.',
-    ],
-  },
-  {
-    versao: '09.12.26.18',
-    itens: [
-      '🎉 <b>Eventos no tempo fora:</b> quem abre o jogo durante ou depois de um evento agora recebe o bônus certinho pelo tempo que ficou fora. Antes, às vezes vinha sem bônus ou só com parte dele. Evento desligado ou trocado continua valendo no trecho em que estava ligado.',
-      '🌿 <b>Caçada:</b> cada selvagem agora age conforme a área dele. Colocar um Pokémon de rota mansa na frente da hunt não deixa mais os das áreas altas mansos.',
-      '⚔ <b>Raides:</b> trocar o time depois de confirmar não te manda mais para o fim da fila.',
-      '📶 <b>Internet instável:</b> mercado, chat, presentes, arena e raides não travam mais quando a rede do celular cai no meio de uma busca. Em até 20 s o jogo desiste e tenta de novo.',
     ],
   },
 ];
