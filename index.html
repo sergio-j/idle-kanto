@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261210205745">
+<meta name="versao" content="20261210221304">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -1515,19 +1515,23 @@ function guardar(p) {
 }
 
 // ---------- ginásios ----------
-// com as 8 insígnias de Kanto vem o Amuleto de Doces; com as de Johto, a Faixa Muscular; com as de Hoenn, o Amuleto de Captura
+// com as 8 insígnias de Kanto vem o Amuleto de Doces; com as de Johto, a Faixa Muscular; com as de Hoenn, o Amuleto de Captura;
+// com as de Sinnoh, a Melhoria de Incubadora
 const GINASIOS_POR_REGIAO = 8;
-const TOTAL_DE_GINASIOS = 3 * GINASIOS_POR_REGIAO;
+const TOTAL_DE_GINASIOS = 4 * GINASIOS_POR_REGIAO;
 const temAsOito = (regiao) => Array.from({ length: GINASIOS_POR_REGIAO }, (_, i) => regiao * GINASIOS_POR_REGIAO + i + 1)
   .every((n) => estado.insignias?.[n]);
 const temAmuleto = () => temAsOito(0);
 const temFaixa = () => temAsOito(1);
 const temAmuletoDeCaptura = () => temAsOito(2);
+const temMelhoriaDeIncubadora = () => temAsOito(3);
+const MELHORIA_DA_INCUBADORA = 0.1; // tira 10% do tempo de cada ovo
 const BONUS_DE_CAPTURA = 0.05; // 5 pontos na chance de cada bola, na caçada e na raide
 const bonusDoAmuletoDeCaptura = () => (temAmuletoDeCaptura() ? BONUS_DE_CAPTURA : 0);
-// as insígnias viram um número (um bit para cada), que vai no ranking para os outros verem
+// as insígnias viram um número (um bit para cada), que vai no ranking para os outros verem. Com as 32, o bit de cima
+// deixaria o número negativo: o >>> 0 o mantém positivo
 const mascaraDeInsignias = () => Array.from({ length: TOTAL_DE_GINASIOS }, (_, i) => i + 1)
-  .reduce((m, n) => m | (estado.insignias?.[n] ? 1 << (n - 1) : 0), 0);
+  .reduce((m, n) => m | (estado.insignias?.[n] ? 1 << (n - 1) : 0), 0) >>> 0;
 
 // ---------- nível da conta ----------
 // sem limite: cada nível pede 100 de XP a mais que o anterior
@@ -2029,7 +2033,12 @@ function caminho(d, ate) {
 const AREA = {};
 ROTAS.forEach((r, i) => r.ids.forEach((id) => { AREA[id] = i; }));
 
-const areaAberta = (area) => area === 0 || estado.nivelRecorde >= ROTAS[area].niveis[0];
+// cada região só abre com as 8 insígnias da anterior (Johto pede as de Kanto, Hoenn as de Johto, Sinnoh as de Hoenn);
+// dentro dela, cada área abre pelo recorde de nível
+const ORDEM_DAS_REGIOES = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh'];
+const indiceDaRegiao = (area) => Math.max(0, ORDEM_DAS_REGIOES.indexOf(ROTAS[area].regiao ?? 'Kanto'));
+const regiaoAberta = (area) => indiceDaRegiao(area) === 0 || temAsOito(indiceDaRegiao(area) - 1);
+const areaAberta = (area) => area === 0 || (regiaoAberta(area) && estado.nivelRecorde >= ROTAS[area].niveis[0]);
 // pelo nível da área, ou porque você já tem a espécie (um presente, por exemplo)
 const liberada = (id) => areaAberta(AREA[id]) || !!estado.capturados[id];
 
@@ -2450,7 +2459,7 @@ function usarPocaoAutomatica(p, dt) {
 }
 
 function subirRecorde(nivel) {
-  const novas = ROTAS.filter((r) => r.niveis[0] > estado.nivelRecorde && r.niveis[0] <= nivel);
+  const novas = ROTAS.filter((r, area) => regiaoAberta(area) && r.niveis[0] > estado.nivelRecorde && r.niveis[0] <= nivel);
   estado.nivelRecorde = nivel;
   for (const r of novas) escrever(`🔓 Área liberada: ${r.nome} (Nv${r.niveis.join('-')})`);
 }
@@ -2567,11 +2576,10 @@ const TEMPO_CAPTURA = 0.85; // do arremesso ao resultado
 const ENTRE_ARREMESSOS = 0.12;
 
 function arremessar(s) {
-  // o shiny entra mesmo com a caixa cheia: perder um por falta de espaço não tem volta
-  const cheia = !s.shiny && estado.caixa.length + mundo.capturas.length >= caixaMax();
-  const bola = cheia ? null : escolherBola(!estado.capturados[s.id] || s.shiny, s.shiny);
+  // com a caixa cheia a captura continua: quem não couber é solto e vira doce (o shiny entra sempre)
+  const bola = escolherBola(!estado.capturados[s.id] || s.shiny, s.shiny);
   if (!bola) {
-    escrever(cheia ? 'Caixa cheia. Venda alguns Pokémon.' : 'Sem bolas para capturar.');
+    escrever('Sem bolas para capturar.');
     s.some = 0.3;
     return;
   }
@@ -2657,6 +2665,13 @@ function resolverCaptura({ s, bola: tipo }) {
     }
     estado.dinheiro += preco(p);
     return escrever(`Capturou ${nome} e vendeu por ₽${preco(p)}`, paraOCard);
+  }
+  if (!p.shiny && estado.caixa.length >= caixaMax()) {
+    // caixa cheia: conta na Pokédex, é solto e vale para o doce da família
+    estado.capturados[p.id] = true;
+    const doces = darDocesDaSoltura([p]);
+    if (doces) textoNoMapa({ x: s.x, y: s.y - 0.7 }, '+doce', '#ff90d0');
+    return escrever(`Capturou ${nome}${novo ? ' (novo!)' : ''} e soltou: caixa cheia${doces ? ' · +1 doce' : ''}`, paraOCard);
   }
   guardar(p);
   // com vaga no time, o capturado entra direto nele; só vai ficar na caixa quando os 6 lugares já estiverem ocupados
@@ -4202,6 +4217,27 @@ async function naMinhaPasta(caminho, metodo = 'GET', corpo) {
   return gravando ? null : resposta.json();
 }
 
+// ---------- relógio do servidor ----------
+// O relógio do aparelho pode estar adiantado ou atrasado. A raide fecha a turma pela hora do banco, então o jogo
+// pergunta a hora a ele (gravar {'.sv': 'timestamp'} devolve o número) e guarda a diferença
+let atrasoDoRelogio = 0; // hora do banco menos a do aparelho
+const agoraNoServidor = () => Date.now() + atrasoDoRelogio;
+const RELOGIO_DE_NOVO_MS = 30 * 60000;
+async function acertarRelogio() {
+  if (!usuario) return;
+  try {
+    const antes = Date.now();
+    const resposta = await fetch(await comToken(`${BANCO}/usuarios/${usuario.uid}/relogio.json`),
+      { method: 'PUT', cache: 'no-store', body: JSON.stringify({ '.sv': 'timestamp' }), signal: AbortSignal.timeout?.(20000) });
+    const depois = Date.now();
+    const hora = resposta.ok ? await resposta.json() : null;
+    // resposta lenta erra muito: só vale se voltou rápido
+    if (typeof hora === 'number' && depois - antes < 5000) atrasoDoRelogio = hora - (antes + depois) / 2;
+  } catch {
+    // sem internet: fica a última diferença conhecida
+  }
+}
+
 // ---------- tela de entrada ----------
 
 function telaDeConta(html, botoes = []) {
@@ -4240,6 +4276,9 @@ function sairDaConta() {
 // ---------- save na nuvem ----------
 
 const chaveDaConta = () => `idle-kanto-conta-${usuario.uid}`;
+// a marca do último save que este aparelho gravou ou leu da nuvem. Se a nuvem tem outra, outro aparelho jogou
+// depois: aí vale a nuvem, mesmo que o save daqui pareça mais novo (aparelho que dormiu com o jogo aberto)
+const chaveDaMarca = () => `${chaveDaConta()}-marca`;
 
 function lerTexto(texto) {
   try {
@@ -4256,11 +4295,13 @@ const daTemporada = (salvo) => (salvo?.temporada === TEMPORADA ? salvo : null);
 async function abrirConta() {
   telaDeConta('<p>Carregando o seu progresso…</p>');
   let nuvem;
+  let marcaDaNuvem = null;
   try {
     sessaoAtual = idAleatorio();
     await naMinhaPasta('sessao', 'PUT', sessaoAtual); // este aparelho passa a ser o da vez
     const guardado = await naMinhaPasta('save');
     nuvem = lerTexto(guardado?.dados);
+    marcaDaNuvem = typeof guardado?.marca === 'string' ? guardado.marca : null;
     // temporada nova: o progresso antigo vai para "anterior" antes de o save novo tomar o lugar dele
     if (nuvem && !daTemporada(nuvem)) await naMinhaPasta('anterior', 'PUT', { dados: guardado.dados, quando: { '.sv': 'timestamp' } });
   } catch {
@@ -4270,14 +4311,25 @@ async function abrirConta() {
   }
   const daqui = lerTexto(localStorage.getItem(chaveDaConta()));
   if (daqui && !daTemporada(daqui)) localStorage.setItem(`${chaveDaConta()}-anterior`, JSON.stringify(daqui));
-  // o mais recente vence (o do aparelho pode estar à frente se faltou internet na hora de enviar)
-  const salvo = [daTemporada(nuvem), daTemporada(daqui)].filter(Boolean).sort((a, b) => b.ultimo - a.ultimo)[0];
+  // o mais recente vence (o do aparelho pode estar à frente se faltou internet na hora de enviar), mas só se
+  // ninguém gravou a nuvem depois do último envio daqui. Save antigo, sem marca, segue a regra de antes
+  const outroGravou = !!marcaDaNuvem && daTemporada(nuvem) && marcaDaNuvem !== localStorage.getItem(chaveDaMarca());
+  const candidatos = outroGravou ? [daTemporada(nuvem)] : [daTemporada(nuvem), daTemporada(daqui)];
+  const salvo = candidatos.filter(Boolean).sort((a, b) => b.ultimo - a.ultimo)[0];
+  if (outroGravou && daqui && daTemporada(daqui) && daqui.ultimo > nuvem.ultimo) {
+    // guardado só por garantia, caso precise recuperar à mão
+    localStorage.setItem(`${chaveDaConta()}-descartado`, JSON.stringify(daqui));
+    diario('O save deste aparelho era de antes do jogo em outro aparelho: valeu o da nuvem');
+  }
+  if (marcaDaNuvem) localStorage.setItem(chaveDaMarca(), marcaDaNuvem);
   usarChaveDoSave(chaveDaConta());
   aparelho.id = usuario.uid; // no mercado, no chat e no ranking você é a sua conta
   fecharTelaDeConta();
   iniciarJogo(salvo ? atualizarSave(salvo) : estadoNovo());
   enviarSave();
   setInterval(enviarSave, INTERVALO_DA_NUVEM);
+  acertarRelogio();
+  setInterval(acertarRelogio, RELOGIO_DE_NOVO_MS);
   document.addEventListener('visibilitychange', () => { if (document.hidden) enviarSave(); });
 }
 
@@ -4305,7 +4357,9 @@ async function enviarAgora() {
     }
     const dados = JSON.stringify(estado);
     if (dados !== ultimoEnviado) {
-      await naMinhaPasta('save', 'PUT', { dados, quando: { '.sv': 'timestamp' } });
+      const marca = idAleatorio();
+      await naMinhaPasta('save', 'PUT', { dados, quando: { '.sv': 'timestamp' }, marca });
+      localStorage.setItem(chaveDaMarca(), marca);
       ultimoEnviado = dados;
     }
     avisarFalhaDoSave(false);
@@ -4441,6 +4495,8 @@ async function chamarBanco(corpo, turma) {
     const comprando = acao === 'comprar';
     // não se compra o próprio anúncio, nem se cancela o dos outros
     if (!atual || (atual.vendedor === eu) === comprando) return { ok: false };
+    // você já recebeu esta compra (é um pedido repetido): nem entrega de novo, nem devolve o dinheiro
+    if (comprando && atual.situacao === 'entregue' && atual.comprador === eu) return { ok: false, jaEntregue: true };
     if (atual.situacao === 'aberto') {
       // as regras só aceitam sair de "aberto" uma vez: quem chegar depois é recusado
       await banco(turma, id, 'PATCH', comprando ? { situacao: 'vendido', comprador: eu } : { situacao: 'cancelado' });
@@ -4449,8 +4505,14 @@ async function chamarBanco(corpo, turma) {
     const ok = !!atual && (comprando ? atual.comprador === eu : atual.situacao === 'cancelado');
     return { ok, anuncio: atual };
   }
-  // receber: o vendedor apaga o que já foi vendido ou cancelado
-  if (atual && atual.vendedor === eu && atual.situacao !== 'aberto') await banco(turma, id, 'DELETE');
+  // entregue: o comprador avisa que a compra já está guardada na conta dele
+  if (acao === 'entregue') {
+    if (atual?.comprador === eu && atual.situacao === 'vendido') await banco(turma, id, 'PATCH', { situacao: 'entregue', comprador: eu });
+    return { ok: true };
+  }
+  // receber: o vendedor apaga o cancelado, ou o vendido que o comprador já recebeu (antes disso, se o comprador
+  // fechou o app no meio da compra, o anúncio sumiria e ele ficaria sem o Pokémon)
+  if (atual && atual.vendedor === eu && (atual.situacao === 'cancelado' || atual.situacao === 'entregue')) await banco(turma, id, 'DELETE');
   return { ok: true };
 }
 
@@ -4488,6 +4550,7 @@ async function resolverPendente(pedido) {
   const r = await chamar(corpo, turma);
   estado.pendentes = estado.pendentes.filter((x) => x !== pedido);
   let apagar = false;
+  let entregue = false;
   if (acao === 'anunciar') {
     if (!r.ok) {
       receberMercadoria(anuncio);
@@ -4498,6 +4561,9 @@ async function resolverPendente(pedido) {
       receberMercadoria(r.anuncio);
       avisar(`Compra concluída: ${descricao(r.anuncio)}.`);
       anunciarVendaNoChat(turma, r.anuncio);
+      entregue = true;
+    } else if (r.jaEntregue) {
+      // já tinha chegado antes: só tira o pedido repetido da fila
     } else {
       estado.dinheiro += anuncio.preco;
       avisar('Esse anúncio não está mais disponível. Dinheiro devolvido.');
@@ -4509,8 +4575,8 @@ async function resolverPendente(pedido) {
     avisar('Não deu para cancelar: o anúncio já foi vendido.');
   }
   // o anúncio cancelado só é apagado depois que a conta guardou o que voltou
-  if ((await guardarNaConta()) && apagar) {
-    await chamar({ acao: 'receber', id: anuncio.id, aparelho: aparelho.id }, turma).catch(() => {});
+  if ((await guardarNaConta()) && (apagar || entregue)) {
+    await chamar({ acao: apagar ? 'receber' : 'entregue', id: anuncio.id, aparelho: aparelho.id }, turma).catch(() => {});
   }
 }
 
@@ -4531,7 +4597,7 @@ async function sincronizar() {
     }
     const recebidos = (await chamar(null, turma)).anuncios.filter(anuncioValido);
     if (turma === turmaAtual()) anuncios = recebidos;
-    const vendidos = recebidos.filter((x) => x.vendedor === aparelho.id && x.situacao === 'vendido');
+    const vendidos = recebidos.filter((x) => x.vendedor === aparelho.id && (x.situacao === 'vendido' || x.situacao === 'entregue'));
     for (const a of vendidos) {
       if (estado.recebidos[a.id]) continue;
       estado.recebidos[a.id] = true;
@@ -4539,8 +4605,13 @@ async function sincronizar() {
       avisar(`Vendido no mercado: ${descricao(a)} por ${dinheiro(a.preco)}.`);
     }
     // o anúncio só é apagado depois que a conta guardou o dinheiro; senão fica para a próxima
-    if (vendidos.length && (await guardarNaConta())) {
-      for (const a of vendidos) await chamar({ acao: 'receber', id: a.id, aparelho: aparelho.id }, turma);
+    // e só depois que o comprador avisou que recebeu. O cancelado também sai: se o envio do save falhou logo depois
+    // do cancelamento, ele ficou para trás (o item já voltou; só não volta se o pedido ainda estiver na fila)
+    const cancelados = recebidos.filter((a) => a.vendedor === aparelho.id && a.situacao === 'cancelado'
+      && !estado.pendentes.some((x) => x.anuncio.id === a.id));
+    const entregues = [...vendidos.filter((a) => a.situacao === 'entregue'), ...cancelados];
+    if (entregues.length && (await guardarNaConta())) {
+      for (const a of entregues) await chamar({ acao: 'receber', id: a.id, aparelho: aparelho.id }, turma);
     }
     erroMercado = '';
   } catch (erro) {
@@ -4785,7 +4856,10 @@ function abaMercado(aba) {
 // De tempos em tempos: com a aba aberta, rápido; fechada, só se houver algo seu esperando.
 // O plano gratuito do banco tem limite de tráfego, por isso não consulta a toda hora.
 setInterval(() => {
-  const esperandoAlgo = estado.pendentes.length || anuncios.some((a) => a.vendedor === aparelho.id);
+  // um anúncio seu que ainda pode mudar (aberto, ou vendido sem o dinheiro entregue) ou que falta apagar. O vendido já pago
+  // que espera o comprador confirmar não segura a consulta: senão ela ficaria rodando a cada minuto para sempre
+  const esperandoAlgo = estado.pendentes.length || anuncios.some((a) => a.vendedor === aparelho.id
+    && (a.situacao === 'aberto' || a.situacao === 'cancelado' || a.situacao === 'entregue' || (a.situacao === 'vendido' && !estado.recebidos[a.id])));
   let intervalo = null;
   if (abaAtual === 'mercado') intervalo = 6000;
   else if (esperandoAlgo || !ultimaSincronia) intervalo = 60000;
@@ -4954,6 +5028,7 @@ function marcarBotaoDoChat() {
 }
 
 const AVISOS_DO_SISTEMA = { venda: 'venda', shiny: 'brilhante', elo: 'conquista' };
+const GIRAM = new Set([...Object.keys(AVISOS_DO_SISTEMA), 'presente']);
 
 function desenharMensagens() {
   marcarBotaoDoChat();
@@ -4970,7 +5045,7 @@ function desenharMensagens() {
   lista.dataset.assinatura = assinatura;
   const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
   // a borda só gira nas últimas do Sistema: as mais antigas ficam paradas, que é bem mais leve
-  const girando = new Set(exibidas.filter((m) => AVISOS_DO_SISTEMA[m.tipo]).slice(-6).map((m) => m.id));
+  const girando = new Set(exibidas.filter((m) => GIRAM.has(m.tipo)).slice(-6).map((m) => m.id));
   lista.replaceChildren(...exibidas.map((m) => {
     const quem = el('b', 'quem');
     quem.textContent = m.nome.slice(0, 20);
@@ -4981,6 +5056,11 @@ function desenharMensagens() {
     if (m.tipo === 'ovo') { // aviso de raide: só o Sistema fala
       const linha = el('div', `fala ovo${m.lendario ? ' lendario' : ''}`);
       linha.append(el('b', 'sistema parado', '★ Sistema'), ' ', document.createTextNode(m.texto), ' ', hora);
+      return linha;
+    }
+    if (m.tipo === 'presente') { // presente do dono: só o Sistema fala, com o Pokémon para tocar
+      const linha = el('div', `fala ${m.pokemon?.shiny ? 'brilhante' : 'conquista'}`);
+      linha.append(el('b', `sistema${girando.has(m.id) ? '' : ' parado'}`, '★ Sistema'), ' ', ...falaDe(m), ' ', hora);
       return linha;
     }
     // venda, shiny e elo são avisos do jogo: quem fala é o Sistema, e o nome de quem fez vem no texto
@@ -5077,12 +5157,11 @@ function comemorarDosOutros(lista) {
 }
 
 // um presente conta como captura: shiny com a faixa e o aviso no chat, os outros só com o aviso
-function anunciarPresenteNoChat(p) {
-  if (p.shiny) aoCapturarShiny(p, Date.now());
-  else {
-    publicarNoChat(turmaAtual(), 'elo', `capturou um ${ESPECIES[p.id].nome}`, undefined,
-      { pokemon: { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: false } }).catch(() => {});
-  }
+// o dono deu um Pokémon a alguém: quem fala é o Sistema, e o nome de quem ganhou vai no lugar do autor
+async function anunciarPresenteNoChat(p, nomeDeQuemGanhou) {
+  const nome = String(nomeDeQuemGanhou || 'alguém').slice(0, 20);
+  await publicarNoChat(turmaAtual(), 'presente', `presenteou ${nome} com ${ESPECIES[p.id].nome}`, undefined,
+    { nome, pokemon: { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: !!p.shiny } }).catch(() => {});
   ultimaLeitura = 0; // o chat relê logo
 }
 
@@ -5095,8 +5174,9 @@ function anunciarEloNoChat(elo) {
 
 // chamado pelo mercado quando uma compra dá certo
 function anunciarVendaNoChat(turma, anuncio) {
-  publicarNoChat(turma, 'venda', `comprou ${descricao(anuncio)} de ${nomeDoVendedor(anuncio)} por ${dinheiro(anuncio.preco)}`)
-    .catch(() => {});
+  // o anúncio vai junto: o banco só aceita o aviso de quem comprou de verdade
+  publicarNoChat(turma, 'venda', `comprou ${descricao(anuncio)} de ${nomeDoVendedor(anuncio)} por ${dinheiro(anuncio.preco)}`,
+    undefined, { anuncio: anuncio.id }).catch(() => {});
 }
 
 let canalDoChat = 'global'; // ou 'batalha' ou 'atualizacoes'
@@ -5275,7 +5355,9 @@ const ELOS = [
 const DIVISOES = 5; // dentro de cada elo: da 5 até a 1
 const PONTOS_POR_DIVISAO = 100;
 const ESPERA_DA_ARENA = 60000; // entre uma batalha e outra
-const PERDA_NA_DERROTA = 5; // pontos de liga (nunca fica abaixo de zero)
+// pontos de liga que a derrota tira, por elo (nunca fica abaixo de zero): em cima perder custa mais, senão a liga só sobe
+const PERDA_POR_ELO = [5, 5, 10, 10, 15, 15];
+const perdaNaDerrota = (pontos) => PERDA_POR_ELO[indiceDoElo(pontos)];
 const PONTOS_POR_ELO = DIVISOES * PONTOS_POR_DIVISAO;
 
 // posição do elo na lista (0 = Bronze): as divisões não contam
@@ -5527,7 +5609,7 @@ let emCurso = null; // { luta, rival, ganho, antes, encerrada }
 const esperaQueFalta = () => Math.max(0, Math.ceil((estado.liga.ultima + ESPERA_DA_ARENA - Date.now()) / 1000));
 
 async function procurarBatalha() {
-  if (procurando || emCurso || esperaQueFalta()) return;
+  if (procurando || emCurso || ginasio || esperaQueFalta()) return;
   procurando = true;
   erroDaArena = '';
   atualizarBotaoDaArena();
@@ -5535,7 +5617,7 @@ async function procurarBatalha() {
     await publicarNaArena();
     const rivais = (await lerArena()).filter((r) => r.id !== aparelho.id && r.time.length);
     if (!rivais.length) erroDaArena = 'Ainda não há outro time na arena. Peça para os amigos entrarem no jogo.';
-    else abrirLuta(rivais[sorteio(0, rivais.length - 1)]);
+    else if (!ginasio) abrirLuta(rivais[sorteio(0, rivais.length - 1)]); // abriu um ginásio enquanto procurava: a arena fica para depois
   } catch (erro) {
     erroDaArena = erro.message === 'recusado'
       ? 'O banco recusou a arena. Falta publicar as regras novas no Firebase.'
@@ -5553,7 +5635,7 @@ function entrarNaLuta(rival) {
   liga.melhorElo ??= indiceDoElo(liga.pontos);
   // a derrota é anotada já na entrada e desfeita se você vencer: sair no meio não apaga
   const meus = liga.pontos;
-  const perda = Math.min(PERDA_NA_DERROTA, meus);
+  const perda = Math.min(perdaNaDerrota(meus), meus);
   liga.pontos -= perda;
   liga.derrotas++;
   const partida = { luta: criarLuta(timeDaArena().map(noNivelDaArena), rival.time.map(noNivelDaArena)), uids: idsDaArena(), rival, meus, perda, antes: performance.now(), encerrada: false };
@@ -5794,7 +5876,7 @@ function retratoDoJogador(jogador, conta) { // jogador.nome vai para o card dos 
   const elo = eloDe(jogador.pontos);
   const resumo = el('p', null, `<span class="tipo" style="background:${elo.cor}">${elo.texto}</span> ${numero(jogador.pontos)} pontos`
     + (conta ? `<br>⭐ Conta nível ${conta.nivel} · Pokédex ${conta.dex}/${TOTAL_ESPECIES}` : ''));
-  const medalhas = conta ? medalhasDoPerfil(Number.isInteger(conta.insignias) ? conta.insignias & 16777215 : 0) : [];
+  const medalhas = conta ? medalhasDoPerfil(Number.isInteger(conta.insignias) ? conta.insignias >>> 0 : 0) : [];
   // os selos de temporada vão na mesma linha das medalhas dos ginásios, antes delas
   const selos = selosDoPerfil(jogador.selos);
   if (selos.length) {
@@ -6024,13 +6106,14 @@ function abaArena(aba) {
 }
 </script>
 <script>
-// Missões da Pokédex e ginásios de Kanto, Johto e Hoenn.
+// Missões da Pokédex e ginásios de Kanto, Johto, Hoenn e Sinnoh.
 // A Pokédex de cada região, sem os lendários, vira 8 partes. Cada parte é uma missão: completar dá um pouco de XP da conta
-// e de dinheiro e libera o ginásio daquela parte. A missão seguinte da região só aparece depois de resgatar a anterior.
+// e Exp Candy e libera o ginásio daquela parte. A missão seguinte da região só aparece depois de resgatar a anterior.
 // Vencer o líder dá a insígnia; as 8 de Kanto dão o Amuleto de Doces, as de Johto a Faixa Muscular e as de Hoenn o Amuleto de Captura.
-// As partes, os ginásios e as insígnias vão numa fila só: 0 a 7 são de Kanto, 8 a 15 de Johto, 16 a 23 de Hoenn.
-const REGIOES_COM_GINASIO = ['Kanto', 'Johto', 'Hoenn'];
-const LENDARIOS = new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386]);
+// As partes, os ginásios e as insígnias vão numa fila só: 0 a 7 são de Kanto, 8 a 15 de Johto, 16 a 23 de Hoenn, 24 a 31 de Sinnoh.
+const REGIOES_COM_GINASIO = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh'];
+const LENDARIOS = new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386,
+  480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 491, 492, 493]);
 function dividirDex(de, ate, tamanhos) {
   const ids = [];
   for (let i = de; i <= ate; i++) if (!LENDARIOS.has(i)) ids.push(i);
@@ -6045,16 +6128,18 @@ const PARTES_DA_DEX = [
   ...dividirDex(1, 151, [19, 19, 18, 18, 18, 18, 18, 18]),
   ...dividirDex(152, 251, [12, 12, 12, 12, 12, 12, 11, 11]),
   ...dividirDex(252, 386, [16, 16, 16, 16, 16, 15, 15, 15]),
+  ...dividirDex(387, 493, [12, 12, 12, 12, 12, 11, 11, 11]),
 ];
 const regiaoDoGinasio = (i) => Math.floor(i / GINASIOS_POR_REGIAO);
 const parteNaRegiao = (i) => (i % GINASIOS_POR_REGIAO) + 1;
 
-// a recompensa é pequena de propósito
-const recompensaDaParte = (i) => ({ xp: Math.round(xpDaConta(estado.conta.nivel) * 0.25), dinheiro: 250 * (i + 2) });
+// XP da conta e Exp Candy: 3 na primeira parte de cada região, subindo até 10 na última
+const recompensaDaParte = (i) => ({ xp: Math.round(xpDaConta(estado.conta.nivel) * 0.25), candy: 2 + parteNaRegiao(i) });
 
 // os números para ajustar a dificuldade: nível e IV (igual nos 3 atributos) de cada líder; o último do time vem 3 níveis acima
-const NIVEIS_DOS_LIDERES = [20, 30, 40, 50, 60, 70, 80, 90, /* Johto */ 30, 40, 50, 60, 68, 76, 82, 84, /* Hoenn */ 40, 50, 60, 68, 74, 80, 84, 88];
-const IV_DOS_LIDERES = [5, 6, 7, 8, 9, 10, 10, 11, /* Johto */ 7, 8, 9, 10, 10, 11, 11, 10, /* Hoenn */ 8, 9, 10, 10, 11, 11, 11, 11];
+// cada região é mais difícil que a anterior: Johto e Hoenn são de fim de jogo (nível máximo 100, já com os 3 a mais)
+const NIVEIS_DOS_LIDERES = [20, 30, 40, 50, 60, 70, 80, 90, /* Johto */ 40, 48, 56, 64, 72, 80, 88, 95, /* Hoenn */ 55, 62, 70, 76, 82, 88, 94, 97, /* Sinnoh */ 70, 76, 82, 86, 90, 94, 96, 97];
+const IV_DOS_LIDERES = [5, 6, 7, 8, 9, 10, 11, 12, /* Johto */ 9, 10, 10, 11, 11, 12, 12, 13, /* Hoenn */ 12, 12, 13, 13, 14, 14, 15, 15, /* Sinnoh */ 13, 13, 14, 14, 15, 15, 15, 15];
 const GINASIOS = [
   { cidade: 'Pewter', lider: 'Brock', sprite: 'brock', cor: '#a88860', time: [74, 95, 111] },
   { cidade: 'Cerulean', lider: 'Misty', sprite: 'misty', cor: '#4898d8', time: [120, 55, 121, 62] },
@@ -6082,9 +6167,18 @@ const GINASIOS = [
   { cidade: 'Fortree', lider: 'Winona', sprite: 'winona', cor: '#88a8e8', time: [333, 357, 279, 227, 334] },
   { cidade: 'Mossdeep', lider: 'Tate e Liza', sprite: 'liza', cor: '#d868a8', time: [178, 344, 326, 337, 338] },
   { cidade: 'Sootopolis', lider: 'Wallace', sprite: 'wallace', cor: '#48b0c8', time: [370, 340, 364, 130, 321, 350] },
+  // Sinnoh
+  { cidade: 'Oreburgh', lider: 'Roark', sprite: 'roark', cor: '#b08850', time: [74, 95, 408] },
+  { cidade: 'Eterna', lider: 'Gardenia', sprite: 'gardenia', cor: '#58b048', time: [420, 387, 455, 407] },
+  { cidade: 'Veilstone', lider: 'Maylene', sprite: 'maylene', cor: '#e070a0', time: [307, 453, 67, 448] },
+  { cidade: 'Pastoria', lider: 'Crasher Wake', sprite: 'wake', cor: '#4898d8', time: [195, 130, 340, 419] },
+  { cidade: 'Hearthome', lider: 'Fantina', sprite: 'fantina', cor: '#9060c0', time: [426, 356, 94, 442, 429] },
+  { cidade: 'Canalave', lider: 'Byron', sprite: 'byron', cor: '#a0a8b0', time: [82, 437, 208, 306, 476, 411] },
+  { cidade: 'Snowpoint', lider: 'Candice', sprite: 'candice', cor: '#70c8e8', time: [215, 221, 471, 461, 478, 460] },
+  { cidade: 'Sunyshore', lider: 'Volkner', sprite: 'volkner', cor: '#e8c020', time: [135, 26, 479, 462, 466, 405] },
 ];
 
-// as insígnias vêm da PokeAPI (1 a 8 são as de Kanto, 9 a 16 as de Johto, 17 a 24 as de Hoenn)
+// as insígnias vêm da PokeAPI (1 a 8 são as de Kanto, 9 a 16 as de Johto, 17 a 24 as de Hoenn, 25 a 32 as de Sinnoh)
 const insigniaDe = (n) => `${SPRITES}/badges/${n}.png`;
 
 // Os líderes de Kanto usam o desenho deles no FireRed, da mesma fonte do nosso treinador. Os de Johto não estão lá:
@@ -6099,6 +6193,15 @@ const LIDERES_ADAPTADOS = {
   jasmine: ['lass', { '836200': '8a5628', 'd5ac20': 'cc9458', 'a48bee': 'dcf4d0', '6a52bd': '96cc8c', '413962': '4c7852' }],
   pryce: ['old_man_1', { '94c5ee': 'a8e0e8', '6283cd': '4890a8' }],
   clair: ['cooltrainer_f', { '6a52bd': '2878cc', 'a48bee': '60bcf4', '413962': '124474', 'ee7341': '485068', 'ac4139': '242c40' }],
+  // Sinnoh: também não estão no FireRed
+  roark: ['worker_m', { 'a48320': 'c03828', '525220': '601010', 'debd41': 'f07050' }],
+  gardenia: ['picnicker', {}],
+  maylene: ['crush_girl', { '7b7341': 'e070a0', '393918': '803060', 'cdac62': 'f8b0d0', 'e66a4a': '4878d0', '943929': '284890', '521000': '102850' }],
+  wake: ['black_belt', { '7b7341': '3a3a48', '393918': '181820', 'ffffff': 'f8d850', 'c5c5d5': 'd0a020' }],
+  fantina: ['beauty', { 'd5ac20': 'a070d0', '836200': '583080', 'ffde4a': 'd0a8f0', 'ee7341': 'b050c0', 'ac4139': '702878' }],
+  byron: ['hiker', { '7b7341': '6a7080', '393918': '303848', 'cdac62': 'a8b0c0' }],
+  candice: ['woman_2', { '7b7341': '6a4428', '393918': '361e10', 'cdac62': 'b08850', 'e66a4a': '60b070', '943929': '2e7040', '521000': '104020' }],
+  volkner: ['rocker', { 'ac4139': '2c5aa0', 'ee7341': '4a88d8' }],
 };
 // Os de Hoenn são o desenho deles no Emerald, que vem com fundo de uma cor só: ele é tirado na hora
 const GENTE_DO_EMERALD = 'https://raw.githubusercontent.com/pret/pokeemerald/master/graphics/object_events/pics/people/';
@@ -6190,11 +6293,11 @@ const parteCompleta = (i) => PARTES_DA_DEX[i].every((id) => estado.capturados[id
 
 function resgatarParte(i) {
   if (!parteCompleta(i) || estado.partesPagas[i + 1]) return;
-  const { xp, dinheiro: ganho } = recompensaDaParte(i);
+  const { xp, candy } = recompensaDaParte(i);
   estado.partesPagas[i + 1] = true;
-  estado.dinheiro += ganho;
+  estado.expCandy += candy;
   ganharXpDaConta(xp, true);
-  avisar(`📋 Missão da parte ${parteNaRegiao(i)} de ${REGIOES_COM_GINASIO[regiaoDoGinasio(i)]} completa: +${numero(xp)} XP da conta e ${dinheiro(ganho)}.`);
+  avisar(`📋 Missão da parte ${parteNaRegiao(i)} de ${REGIOES_COM_GINASIO[regiaoDoGinasio(i)]} completa: +${numero(xp)} XP da conta e ${candy} Exp Candy.`);
   mudou();
   guardarNaConta();
 }
@@ -6223,8 +6326,8 @@ function cartaoDaMissao(i) {
     const faltam = parte.filter((id) => !estado.capturados[id]).map((id) => ESPECIES[id].nome);
     cartao.append(el('p', 'faltam', `Faltam: ${faltam.slice(0, 6).join(', ')}${faltam.length > 6 ? ` e mais ${faltam.length - 6}` : ''}`));
   } else if (!paga) {
-    const { xp, dinheiro: ganho } = recompensaDaParte(i);
-    cartao.append(el('p', null, `Recompensa: ${numero(xp)} XP da conta e ${dinheiro(ganho)}`), botao('Resgatar', () => resgatarParte(i), 'comprar lutar'));
+    const { xp, candy } = recompensaDaParte(i);
+    cartao.append(el('p', null, `Recompensa: ${numero(xp)} XP da conta e ${candy} Exp Candy`), botao('Resgatar', () => resgatarParte(i), 'comprar lutar'));
   } else {
     const lider = el('div', 'lider', `<i></i><span><b>${g.lider}</b><br>${g.time.length} Pokémon, Nv ${NIVEIS_DOS_LIDERES[i]} a ${NIVEIS_DOS_LIDERES[i] + 3}</span>`);
     lider.firstChild.style.backgroundImage = `url(${folhaDoLider(i)})`; // o quadro de frente do desenho dele
@@ -6253,7 +6356,8 @@ function missoesDaPokedex(aba) {
   const premios = [
     ['amulet-coin', 'Amuleto de Doces', `+${Math.round(BONUS_DO_AMULETO * 100)}% de chance de doce`, temAmuleto()],
     ['muscle-band', 'Faixa Muscular', `+${Math.round(BONUS_DA_FAIXA * 100)}% de dano nas hunts`, temFaixa()],
-    ['catching-charm', 'Amuleto de Captura', `+${Math.round(BONUS_DE_CAPTURA * 100)}% de chance de captura nas hunts e raides`, temAmuletoDeCaptura()],
+    ['catching-charm', 'Amuleto de Captura', `+${Math.round(BONUS_DE_CAPTURA * 100)}% de chance de captura nas hunts`, temAmuletoDeCaptura()],
+    ['up-grade', 'Melhoria de Incubadora', `os ovos chocam com ${Math.round(MELHORIA_DA_INCUBADORA * 100)}% menos tempo`, temMelhoriaDeIncubadora()],
   ];
   aba.append(premioDaRegiao(...premios[regiao]));
   for (let i = primeira; i <= ate; i++) aba.append(cartaoDaMissao(i));
@@ -6265,7 +6369,8 @@ function missoesDaPokedex(aba) {
 let ginasio = null; // { i, g, meus, inimigos, vidas, vidaInimigo, indice, atual, luta, fase, resultado, antes }
 
 function abrirGinasio(i) {
-  if (ginasio || (typeof emCurso !== 'undefined' && emCurso)) return;
+  // nem com a arena aberta, nem procurando rival (a busca volta depois e abriria a arena por cima)
+  if (ginasio || emCurso || procurando) return;
   const meus = estado.time.map(doUid).filter(Boolean);
   if (!meus.length) return janela('<p>Você precisa de Pokémon no time.</p>', [['Ok']]);
   ginasio = {
@@ -6370,10 +6475,22 @@ function terminarGinasio(venceu) {
     contarMissao('ginasio');
     estado.insignias[gi.i + 1] = true;
     avisar(primeira ? `🏅 Você venceu ${g.lider} e ganhou a insígnia de ${g.cidade}!` : `⚔ Você venceu ${g.lider} de novo.`);
+    // a oitava insígnia de uma região abre as áreas da seguinte
+    const proxima = ORDEM_DAS_REGIOES[regiaoDoGinasio(gi.i) + 1];
+    if (primeira && proxima && temAsOito(regiaoDoGinasio(gi.i))) {
+      const frase = `${proxima} liberada! As áreas de caça de lá já estão abertas.`;
+      avisar(`🗺️ ${frase}`);
+      comemorar(frase);
+    }
     if (primeira && !regiaoDoGinasio(gi.i) && temAmuleto()) avisar(`🍬 Amuleto de Doces conquistado: +${Math.round(BONUS_DO_AMULETO * 100)}% de chance de doce!`);
     if (primeira && regiaoDoGinasio(gi.i) === 2 && temAmuletoDeCaptura()) {
-      const frase = `Amuleto de Captura conquistado: +${Math.round(BONUS_DE_CAPTURA * 100)}% de chance de captura nas hunts e raides!`;
+      const frase = `Amuleto de Captura conquistado: +${Math.round(BONUS_DE_CAPTURA * 100)}% de chance de captura nas hunts!`;
       avisar(`🎯 ${frase}`);
+      comemorar(frase);
+    }
+    if (primeira && regiaoDoGinasio(gi.i) === 3 && temMelhoriaDeIncubadora()) {
+      const frase = `Melhoria de Incubadora conquistada: os ovos chocam com ${Math.round(MELHORIA_DA_INCUBADORA * 100)}% menos tempo!`;
+      avisar(`🥚 ${frase}`);
       comemorar(frase);
     }
     if (primeira && regiaoDoGinasio(gi.i) === 1 && temFaixa()) {
@@ -6669,6 +6786,8 @@ async function sincronizarTrocas() {
 // com a tela de trocas aberta, rápido; com troca pendente, médio; senão só para saber se chegou convite
 setInterval(() => {
   if (!jogoIniciado) return;
+  // desligadas: confere uma vez ao abrir o jogo (para desfazer o que sobrou) e só continua se ainda houver algo seu
+  if (!TROCAS_ATIVAS && ultimaTroca && !trocas.length && !estado.pedidosDeTroca.length) return;
   let intervalo = TROCAS_ATIVAS ? 60000 : 180000;
   if (abaAtual === 'mercado' && secaoDoMercado === 'trocas') intervalo = 5000;
   else if (trocas.length || estado.pedidosDeTroca.length) intervalo = 20000;
@@ -6853,6 +6972,12 @@ const RAIDE_BOLAS = 5; // Premier Balls para cada um se o chefe cair; quem deu m
 const BOLAS_POR_NIVEL = { 1: 5, 2: 5, 3: 5, 4: 4, 5: 3 };
 const BOLAS_POR_NIVEL_MS = Date.UTC(2026, 11, 11, 3, 0, 0);
 const bolasDaRaide = (raide) => (raide.comeca >= BOLAS_POR_NIVEL_MS ? BOLAS_POR_NIVEL[raide.nivel] ?? RAIDE_BOLAS : RAIDE_BOLAS);
+
+// Exp Candy para todo mundo que recebe Premier Balls (o chefe caiu): [sem captura, com captura]. Vale nas raides que
+// lutam a partir de EXP_CANDY_NA_RAIDE_MS; as anteriores continuam sem
+const EXP_CANDY_DA_RAIDE = { 1: [1, 2], 2: [2, 3], 3: [3, 5], 4: [5, 8], 5: [8, 12] };
+const EXP_CANDY_NA_RAIDE_MS = Date.UTC(2026, 11, 11, 3, 0, 0);
+const expCandyDaRaide = (raide, pegou) => (raide.comeca >= EXP_CANDY_NA_RAIDE_MS ? EXP_CANDY_DA_RAIDE[raide.nivel]?.[pegou ? 1 : 0] ?? 0 : 0);
 const RAIDE_ENTRADA_S = 3; // o chefe fica um instante parado depois da hora marcada, antes do primeiro golpe
 const RAIDE_LIMITE_S = 300; // se o chefe não cair até aqui, ele vence
 const RAIDE_PASSO = 0.1;
@@ -6881,7 +7006,7 @@ const RAIDES = {
     vida: { 150: 50000, 151: 50000, 144: 35000, 145: 32000, 146: 47000, 243: 60000, 244: 60000, 245: 37500, 249: 35000, 250: 46000, 251: 34500,
       377: 49500, 378: 42000, 379: 38500, 380: 26500, 381: 26500, 382: 39000, 383: 53000, 384: 27500, 385: 26000, 386: 62000,
       480: 67500, 481: 67500, 482: 67500, 483: 26000, 484: 16000, 485: 42000, 486: 23500, 487: 22500, 488: 67500, 490: 42500,
-      491: 38000, 492: 70500, 493: 23500 } },
+      489: 30000, 491: 38000, 492: 70500, 493: 23500 } },
 };
 
 // Os chefes de Hoenn entram nas raides a partir desta hora. Mudar as listas muda o sorteio, por isso as raides que
@@ -6890,10 +7015,15 @@ const HOENN_NAS_RAIDES_MS = Date.UTC(2026, 11, 3, 12, 0, 0);
 const CHEFES_DE_HOENN = { 1: [261, 265], 2: [280, 371], 3: [286, 330], 4: [373, 376], 5: [377, 378, 379, 380, 381, 382, 383, 384, 385, 386] };
 const SINNOH_NAS_RAIDES_MS = Date.UTC(2026, 11, 5, 15, 0, 0);
 const CHEFES_DE_SINNOH = { 1: [396, 399], 2: [447, 443], 3: [405, 448], 4: [445, 466, 489], 5: [480, 481, 482, 483, 484, 485, 486, 487, 488, 490, 491, 492, 493] };
+// o Phione é lendário: a partir desta hora sai da 4★ e vai para a 5★ (antes disso, o sorteio continua o antigo).
+// Tem que ficar DEPOIS da publicação, com folga: todo aparelho precisa sortear igual
+const PHIONE_NA_5_MS = Date.UTC(2026, 11, 11, 3, 0, 0);
+const PHIONE = 489;
 const chefesDoNivel = (nivel, quando) => [
   ...RAIDES[nivel].chefes,
   ...(quando >= HOENN_NAS_RAIDES_MS ? CHEFES_DE_HOENN[nivel] : []),
-  ...(quando >= SINNOH_NAS_RAIDES_MS ? CHEFES_DE_SINNOH[nivel] : []),
+  ...(quando >= SINNOH_NAS_RAIDES_MS ? CHEFES_DE_SINNOH[nivel].filter((id) => id !== PHIONE || quando < PHIONE_NA_5_MS) : []),
+  ...(quando >= PHIONE_NA_5_MS && Number(nivel) === 5 ? [PHIONE] : []),
 ];
 
 // A chance de shiny das raides por hora (as de antes da era de 10 minutos)
@@ -7004,6 +7134,10 @@ function premioDaRaide(raide, uid) {
 
 // em qual Premier Ball ele é capturado (0 = em nenhuma); as `jaUsadas` primeiras não valem de novo.
 // Como na caçada, o shiny tem o dobro da chance
+// o Amuleto de Captura vale só na caçada nas raides que lutam a partir desta hora (as de antes seguem com ele)
+const AMULETO_SO_NA_CACADA_MS = Date.UTC(2026, 11, 11, 3, 0, 0);
+const amuletoNaRaide = (raide) => (raide.comeca < AMULETO_SO_NA_CACADA_MS ? bonusDoAmuletoDeCaptura() : 0);
+
 function bolaQueCaptura(raide, uid, total, jaUsadas = 0, shiny = false, bonus = 0) {
   const rng = sementeDaRaide((raide.semente ^ numeroDaConta(uid)) >>> 0);
   const { chance } = RAIDES[raide.nivel];
@@ -7651,7 +7785,7 @@ function desfechoDe(raide) {
     // jogada na mão, antes da captura automática: os IVs daquele não são os deste sorteio
     return { total, usadas: feito.usadas, pegou: feito.pegou, recebido: true, premio: feito.auto ? premio : { shiny: raide.shiny } };
   }
-  const bola = bolaQueCaptura(raide, aparelho.id, total, feito?.usadas, premio.shiny, bonusDoAmuletoDeCaptura());
+  const bola = bolaQueCaptura(raide, aparelho.id, total, feito?.usadas, premio.shiny, amuletoNaRaide(raide));
   // a que saiu do histórico já foi resolvida: rever a batalha dela não entrega o prêmio outra vez
   return { total, usadas: bola || total, pegou: !!bola, recebido: estado.faxinaDeRaides.includes(raide.id), premio };
 }
@@ -7668,6 +7802,9 @@ function receberCaptura(raide) {
   contarMissao('raide');
   if (d.pegou && raide.nivel >= 4) contarMissao('chefe');
   const nome = nomeDoPremio(raide, d);
+  const candy = expCandyDaRaide(raide, d.pegou);
+  estado.expCandy += candy;
+  const eCandy = candy ? ` e ${candy} Exp Candy` : '';
   if (d.pegou) {
     d.p = { id: raide.chefe, nivel: RAIDES[raide.nivel].premio, xp: 0, ...d.premio };
     ganharXpDaConta(20 + (estado.capturados[d.p.id] ? 0 : 100) + (d.p.shiny ? 500 : 0));
@@ -7676,7 +7813,7 @@ function receberCaptura(raide) {
     ganharDoces(d.p.id, DOCES_DA_RAIDE);
     // o chat leva a hora em que a raide acabou, não a hora em que você abriu o jogo
     const hora = Math.min(resultadoDe(raide).fim, Date.now());
-    avisar(`🔥 Capturou ${ESPECIES[d.p.id].nome} na raide e ganhou ${DOCES_DA_RAIDE} doces dele.`, { id: d.p.id, nivel: d.p.nivel, a: d.p.a, d: d.p.d, s: d.p.s, shiny: d.p.shiny });
+    avisar(`🔥 Capturou ${ESPECIES[d.p.id].nome} na raide e ganhou ${DOCES_DA_RAIDE} doces dele${eCandy}.`, { id: d.p.id, nivel: d.p.nivel, a: d.p.a, d: d.p.d, s: d.p.s, shiny: d.p.shiny });
     if (d.p.shiny) aoCapturarShiny(d.p, hora, ` na raide nível ${raide.nivel}`);
     else if (raide.nivel >= 4) { // com raide de hora em hora, os níveis de baixo encheriam o chat
       publicarNoChat(turmaAtual(), 'elo', `capturou um ${ESPECIES[d.p.id].nome} na raide nível ${raide.nivel}`,
@@ -7685,7 +7822,7 @@ function receberCaptura(raide) {
     }
     ultimaLeitura = 0; // o chat relê logo
   } else {
-    avisar(`🔥 Não capturou ${nome} na raide.`);
+    avisar(`🔥 Não capturou ${nome} na raide${candy ? `, mas ganhou ${candy} Exp Candy` : ''}.`);
   }
   guardarNaConta().catch(() => {});
   sujo = true;
@@ -7697,7 +7834,8 @@ function janelaDaCaptura(raide, d) {
   janela(`<img class="grande" alt="" src="${retrato(raide.chefe, d.premio.shiny)}">
     <h3>${d.pegou ? `Você capturou o ${nome}!` : `Você não capturou o ${nome}`}</h3>
     <p>Raide nível ${raide.nivel} · ${d.pegou ? `na ${d.usadas}ª de ${d.total} Premier Balls · IV ${ivPct(d.p)}%`
-    : `as ${d.total} Premier Balls quebraram`}</p>${d.pegou ? `<p>🍬 +${DOCES_DA_RAIDE} doces de ${ESPECIES[familia(d.p.id)].nome}</p>` : ''}`,
+    : `as ${d.total} Premier Balls quebraram`}</p>${d.pegou ? `<p>🍬 +${DOCES_DA_RAIDE} doces de ${ESPECIES[familia(d.p.id)].nome}</p>` : ''}${
+    expCandyDaRaide(raide, d.pegou) ? `<p>🍭 +${expCandyDaRaide(raide, d.pegou)} Exp Candy</p>` : ''}`,
   [['Ver a batalha', () => abrirCenaDaRaide(raide)], ['Ok', null, 'comprar']]);
 }
 
@@ -7819,13 +7957,14 @@ function verChefe(raide, voltar) {
   const contraEle = (ataque) => e.tipos.reduce((m, t) => m * (TIPOS[ataque][0].includes(t) ? 2
     : TIPOS[ataque][1].includes(t) ? 0.5 : TIPOS[ataque][2].includes(t) ? 0.25 : 1), 1);
   const nomes = (lista) => lista.map((t) => NOMES_TIPOS[t]).join(', ') || 'nenhum';
-  const chance = Math.round((RAIDES[raide.nivel].chance + bonusDoAmuletoDeCaptura()) * 100);
+  const chance = Math.round((RAIDES[raide.nivel].chance + amuletoNaRaide(raide)) * 100);
 
   const info = el('div', null, `<p>Nv ${regra.nivel} · HP ${numero(regra.hp)} · ${e.tipos.map((t) => NOMES_TIPOS[t]).join(' / ')}</p>
     <p><span class="forte">Valem 3x nele: ${nomes(Object.keys(TIPOS).filter((t) => contraEle(t) > 1))}</span></p>
     <p><span class="fraco">Quase não fazem efeito: ${nomes(Object.keys(TIPOS).filter((t) => contraEle(t) < 1))}</span></p>
     <p><span class="fraco">Ele bate forte em: ${nomes([...new Set(e.tipos.flatMap((t) => TIPOS[t]?.[0] ?? []))])}</span></p>
-    <p>${bolasDaRaide(raide)} Premier Balls para cada um, ${chance}% cada · quem capturar recebe no Nv ${RAIDES[raide.nivel].premio}</p>`);
+    <p>${bolasDaRaide(raide)} Premier Balls para cada um, ${chance}% cada · quem capturar recebe no Nv ${RAIDES[raide.nivel].premio}</p>${
+    expCandyDaRaide(raide, true) ? `<p>🍭 Se ele cair: ${expCandyDaRaide(raide, false)} Exp Candy para cada um, ${expCandyDaRaide(raide, true)} para quem capturar</p>` : ''}`);
 
   $('#ficha .caixa').replaceChildren(
     topoDoModal(`${nomeDoChefe(raide)} <span class="estrela">${estrelasDaRaide(raide.nivel)}</span>`, fecharFicha, voltar),
@@ -7908,12 +8047,14 @@ async function relerRaides() {
 }
 
 async function lerRaidesDoBanco() {
-  const inicio = Date.now();
-  ultimaLeituraDasRaides = inicio;
+  // a turma fecha pela hora do banco, não pela do aparelho (que pode estar adiantado e fechar sem quem entrou no fim)
+  const inicio = agoraNoServidor();
+  ultimaLeituraDasRaides = Date.now();
   try {
     await Promise.all([lerManuais(inicio), lerHoras(inicio)]);
     erroDasRaides = '';
     juntarRaides();
+    lembrarInscricoes();
     apararHistorico();
     limparRaidesVelhas().catch(() => {});
   } catch (erro) {
@@ -7924,6 +8065,16 @@ async function lerRaidesDoBanco() {
   juntarRaides();
   anunciarRaide();
   atualizarRaides();
+}
+
+// a confirmação pode ter entrado no banco sem a resposta chegar aqui (a rede caiu no meio): o que o banco mostra vale,
+// senão a raide sai da lista de leitura depois de 2 h e as bolas se perdem
+function lembrarInscricoes() {
+  for (const r of raides) {
+    if (!r.auto || !r.jogadores?.[aparelho.id] || estado.inscricoes[r.id] || estado.faxinaDeRaides.includes(r.id)) continue;
+    estado.inscricoes[r.id] = r.comeca;
+    sujo = true;
+  }
 }
 
 async function pegarDoBanco(url) {
@@ -8015,7 +8166,7 @@ async function limparRaidesVelhas() {
 }
 
 // ainda dá tempo de entrar (a hora pode ter passado antes de a leitura que fecha a turma chegar)
-const esperando = () => raides.filter((r) => faseDaRaide(r) === 'espera' && Date.now() < r.comeca);
+const esperando = () => raides.filter((r) => faseDaRaide(r) === 'espera' && agoraNoServidor() < r.comeca);
 const chaveDasEsperas = () => esperando().map((r) => r.id).sort().join();
 
 // Os avisos de raide no Global do chat. Saem das próprias raides, que são iguais em todo aparelho: ninguém escreve
@@ -8059,7 +8210,7 @@ function anunciarRaide() {
 // a aba Raides fica laranja quando há o que fazer: confirmar (até você abrir as raides) ou assistir
 const raidePedeAtencao = () => raides.some((r) => {
   const fase = faseDaRaide(r);
-  if (fase === 'espera') return Date.now() < r.comeca && !confirmei(r) && turmaDaRaide(r).length < RAIDE_VAGAS && aparelho.raideAberta !== chaveDasEsperas();
+  if (fase === 'espera') return agoraNoServidor() < r.comeca && !confirmei(r) && turmaDaRaide(r).length < RAIDE_VAGAS && aparelho.raideAberta !== chaveDasEsperas();
   return fase === 'luta' && naTurma(r);
 });
 
@@ -8115,7 +8266,7 @@ async function trocarTimeNaRaide(raide, time) {
 
 async function confirmarNaRaide(raide) {
   const time = timeParaRaide(raide);
-  if (!time.length || !podeSincronizar() || Date.now() >= raide.comeca) return;
+  if (!time.length || !podeSincronizar() || agoraNoServidor() >= raide.comeca) return;
   if (confirmei(raide) && await trocarTimeNaRaide(raide, time)) return relerRaides();
   const entrada = { nome: meuNome(), time, quando: { '.sv': 'timestamp' } };
   if (raide.auto) entrada.comeca = raide.comeca; // o banco usa isto para travar a entrada na hora da luta
@@ -8127,7 +8278,7 @@ async function confirmarNaRaide(raide) {
 }
 
 async function sairDaRaide(raide) {
-  if (Date.now() >= raide.comeca) return; // a turma já fechou
+  if (agoraNoServidor() >= raide.comeca) return; // a turma já fechou
   if (await mexerNoBanco(urlDoJogador(raide), 'DELETE') && raide.auto) {
     delete estado.inscricoes[raide.id];
     sujo = true;
@@ -8277,6 +8428,7 @@ function cartaoDeResultado(raide) {
     linhas.push(linhaDoCard(d.pegou ? `✔ Capturou na ${d.usadas}ª bola` : `Não capturou (${d.total} bolas)`));
     if (d.pegou && d.premio.a !== undefined) linhas.push(linhaDoCard(`IV ${ivPct(d.premio)}%${d.premio.shiny ? ' · ✨ shiny' : ''}`));
     else if (!d.pegou && d.premio.shiny) linhas.push(linhaDoCard('✨ Era shiny'));
+    if (expCandyDaRaide(raide, d.pegou)) linhas.push(linhaDoCard(`🍭 +${expCandyDaRaide(raide, d.pegou)} Exp Candy`));
   }
   const meuShiny = d?.recebido ? d.premio.shiny : raide.shiny; // antes de receber, sem estragar a surpresa
 
@@ -8337,7 +8489,7 @@ setInterval(() => {
   // virou a rodada: a raide nova já existe, antes mesmo de ler o banco
   if (rodadaAtual() !== rodadaJuntada) juntarRaides();
   // passou da hora: lê logo, para fechar a turma
-  const fechando = raides.some((r) => !turmaFechada(r) && Date.now() >= r.comeca + FOLGA_DA_TURMA);
+  const fechando = raides.some((r) => !turmaFechada(r) && agoraNoServidor() >= r.comeca + FOLGA_DA_TURMA);
   // com os cards na tela confere a cada poucos segundos; com raides abertas, de vez em quando; senão, a cada minuto
   const espera = fechando ? 1000 : vendoRaides() ? 5000 : esperando().length ? 20000 : 60000;
   if (Date.now() - ultimaLeituraDasRaides > espera) lerRaides();
@@ -8369,7 +8521,7 @@ const DICAS = {
       'Lendários não aparecem na caçada: só dá para pegar nas raides.',
       'Quem é evolução de outro Pokémon não aparece na caçada: cace o anterior e evolua com doces. Se quiser o shiny, cace o shiny do anterior e evolua.',
       'Na Rota 1, na Rota 29, na Rota 101 e na Rota 201 eles são mansos; nas outras áreas atacam.',
-      'Kanto, Johto, Hoenn e Sinnoh têm áreas próprias, com os mesmos níveis.',
+      'Kanto, Johto, Hoenn e Sinnoh têm áreas próprias, com os mesmos níveis. Cada região abre quando você vence os 8 ginásios da anterior: Johto depois de Kanto, Hoenn depois de Johto e Sinnoh depois de Hoenn. Quem você já capturou continua dando para caçar.',
       'Cada área libera quando um Pokémon seu chega, lutando, ao primeiro nível dela.',
       'O Exp/h é a média real do XP que a caçada rendeu nos últimos 10 minutos. Começa a aparecer depois de uns 30 segundos e zera quando você troca de hunt.',
     ]],
@@ -8427,7 +8579,7 @@ const DICAS = {
       'Quem está no banco recupera HP aos poucos. Quem desmaia volta em 30 segundos.',
       'Se não sobrar ninguém de pé, o time descansa 10 segundos e volta cheio.',
       'Quem está no time não pode ser vendido nem anunciado.',
-      `A caixa guarda até ${caixaMax()} (shiny entra mesmo com ela cheia; dá para comprar mais vagas na Loja). O preço de venda sobe principalmente com o IV.`,
+      `A caixa guarda até ${caixaMax()} (shiny entra mesmo com ela cheia; dá para comprar mais vagas na Loja). Com a caixa cheia, quem você captura é solto na hora e conta para o doce da família. O preço de venda sobe principalmente com o IV.`,
     ]],
   ],
   dex: () => [
@@ -8450,13 +8602,15 @@ const DICAS = {
       'O Pokémon nasce no Nv 1, com IV bom e chance maior de shiny que na caçada.',
     ]],
     ['Missões da Pokédex', [
-      'A Pokédex de Kanto, a de Johto e a de Hoenn, sem os lendários, viram 8 partes cada. Completar uma parte rende um pouco de XP da conta e de dinheiro.',
+      'A Pokédex de Kanto, a de Johto, a de Hoenn e a de Sinnoh, sem os lendários, viram 8 partes cada. Completar uma parte rende XP da conta e Exp Candy: 3 na primeira parte de cada região, subindo até 10 na última.',
       'A próxima missão só aparece depois de resgatar a anterior.',
       'Com a parte resgatada você pode desafiar o líder: a luta é de um contra um e você escolhe quem entra. Trocar no meio dá um golpe de graça para o inimigo.',
       `Cada vitória dá uma insígnia. Completando as 8 de uma região, o seu perfil ganha a medalha de Mestre dela. Com as 8 de Kanto vem o Amuleto de Doces: +${Math.round(BONUS_DO_AMULETO * 100)} pontos na chance de doce.`,
       `Com as 8 de Johto vem a Faixa Muscular: +${Math.round(BONUS_DA_FAIXA * 100)}% de dano na caçada, para sempre, inclusive com o jogo fechado. Não vale em raide, arena nem ginásio.`,
-      `Com as 8 de Hoenn vem o Amuleto de Captura: +${Math.round(BONUS_DE_CAPTURA * 100)} pontos na chance de cada bola, na caçada e na raide, para sempre.`,
+      `Com as 8 de Hoenn vem o Amuleto de Captura: +${Math.round(BONUS_DE_CAPTURA * 100)} pontos na chance de cada bola na caçada, para sempre (na raide ele não vale).`,
+      `Com as 8 de Sinnoh vem a Melhoria de Incubadora: os ovos que você incubar chocam com ${Math.round(MELHORIA_DA_INCUBADORA * 100)}% menos tempo.`,
       'As regiões andam separadas: dá para fazer todas ao mesmo tempo.',
+      'Os líderes ficam mais fortes a cada região: os de Kanto vão do nível 20 ao 90, os de Johto do 40 ao 95, os de Hoenn do 55 ao 100 e os de Sinnoh do 70 ao 100, com IV maior também.',
     ]],
   ],
   mercado: () => [
@@ -8497,7 +8651,7 @@ const DICAS = {
     ]],
     ['Pontos', [
       'Vitória: de 10 a 35 pontos (mais contra quem está acima de você).',
-      `Derrota: menos ${PERDA_NA_DERROTA} pontos. Fechar o jogo no meio também conta como derrota.`,
+      `Derrota: menos 5 pontos no Bronze e na Prata, 10 no Ouro e na Platina, 15 no Diamante e no Desafiante. Fechar o jogo no meio também conta como derrota.`,
       'Você só ganha ou perde nas batalhas que você começa (ou que a arena automática do Bot, na engrenagem, começa por você).',
       `O time que lutou ganha XP: ${emPct(XP_DA_ARENA.vitoria * TAXA_DE_XP)} da barra do nível na vitória e ${emPct(XP_DA_ARENA.derrota * TAXA_DE_XP)} na derrota.`,
       `A vitória também dá XP de treinador: ${String(Math.round(XP_DA_ARENA.treinador * TAXA_DE_XP * 1000) / 10).replace('.', ',')}% da barra da conta.`,
@@ -8532,6 +8686,7 @@ const DICAS = {
       'O seu pode vir shiny, sorteado para cada pessoa (veja a coluna Shiny). Shiny tem o dobro da chance por bola.',
       'Todo capturado em raide vem com IV de 67% para cima (shiny, de 82%).',
       `Quem captura ganha também ${DOCES_DA_RAIDE} doces do Pokémon capturado. Sem captura, sem doces.`,
+      `Se o chefe cair, todos ganham Exp Candy, e quem captura ganha mais: ${Object.entries(EXP_CANDY_DA_RAIDE).map(([n, [sem, com]]) => `${n}★ ${sem} (${com} capturando)`).join(', ')}.`,
     ], el('table', 'raides', `<tr><th>Nível</th><th>Pode sair</th><th>Por bola</th><th>Shiny</th><th>Vem no Nv</th></tr>${Object.entries(RAIDES)
       .map(([n, r]) => `<tr><td>${n}</td><td>${chefesDoNivel(n, Date.now()).map((id) => ESPECIES[id].nome).join(', ')}</td><td>${emPct(r.chance)}</td><td>1 em ${Math.round(1 / r.shiny)}</td><td>${r.premio}</td></tr>`).join('')}`)],
   ],
@@ -8759,6 +8914,12 @@ function pegarBonus(chave, premio, lista) {
 // ---------- incubadoras ----------
 
 const prontoParaChocar = (c) => Date.now() >= c.fim;
+// com as 8 insígnias de Sinnoh (Melhoria de Incubadora) o ovo choca mais rápido; vale para o que for incubado depois
+const tempoDoOvo = (tipo) => Math.round(OVOS[tipo].horas * 3600000 * (temMelhoriaDeIncubadora() ? 1 - MELHORIA_DA_INCUBADORA : 1));
+const textoDoTempo = (tipo) => {
+  const min = Math.round(tempoDoOvo(tipo) / 60000);
+  return `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
+};
 const gratuitaOcupada = () => estado.chocando.some((c) => c.gratis);
 
 function incubar(tipo) {
@@ -8773,7 +8934,7 @@ function incubar(tipo) {
   }
   if (!gratis) estado.incubadoras--;
   estado.ovos[tipo]--;
-  estado.chocando.push({ tipo, fim: Date.now() + OVOS[tipo].horas * 3600000, gratis });
+  estado.chocando.push({ tipo, fim: Date.now() + tempoDoOvo(tipo), total: tempoDoOvo(tipo), gratis });
   mudou();
 }
 
@@ -8895,7 +9056,7 @@ function telaDosOvos(aba) {
     if (!c) caixa.append(el('small', null, 'Vazia'));
     else if (prontoParaChocar(c)) caixa.append(el('div', null, OVOS[c.tipo].nome), botao('Chocar!', () => chocar(c), 'comprar'));
     else {
-      const total = OVOS[c.tipo].horas * 3600000;
+      const total = c.total ?? OVOS[c.tipo].horas * 3600000;
       caixa.append(el('div', null, OVOS[c.tipo].nome),
         el('div', 'progresso', `<i style="width:${Math.floor(100 * (1 - (c.fim - Date.now()) / total))}%"></i>`),
         el('small', null, `faltam ${quantoFalta(c)}`));
@@ -8911,7 +9072,7 @@ function telaDosOvos(aba) {
     const tem = estado.ovos[tipo];
     if (!tem) continue;
     algum = true;
-    const linha = el('div', 'item', `<img alt="" src="${ICONE_DO_OVO}" class="ovo-${tipo}"><span>${ovo.nome} (${tem})<br><small>choca em ${ovo.horas} h</small></span>`);
+    const linha = el('div', 'item', `<img alt="" src="${ICONE_DO_OVO}" class="ovo-${tipo}"><span>${ovo.nome} (${tem})<br><small>choca em ${textoDoTempo(tipo)}</small></span>`);
     const livre = !gratuitaOcupada() || (estado.incubadoras > 0 && estado.chocando.length < INCUBADORAS_MAX);
     const cheias = estado.chocando.length >= INCUBADORAS_MAX;
     linha.append(botao(livre ? 'Incubar' : cheias ? 'Tudo chocando' : 'Sem incubadora', () => incubar(tipo), livre ? 'comprar' : ''));
@@ -8922,7 +9083,7 @@ function telaDosOvos(aba) {
   aba.append(el('h4', null, 'O que sai de cada ovo'));
   aba.append(el('div', 'tabela-ovos', `<table>
     <tr><th><img alt="" src="${ICONE_DO_OVO}" class="ovo-comum"> Comum</th><th><img alt="" src="${ICONE_DO_OVO}" class="ovo-raro"> Raro</th></tr>
-    <tr><td>Choca em <b>${OVOS.comum.horas} h</b></td><td>Choca em <b>${OVOS.raro.horas} h</b></td></tr>
+    <tr><td>Choca em <b>${textoDoTempo('comum')}</b></td><td>Choca em <b>${textoDoTempo('raro')}</b></td></tr>
     <tr><td>Bebês e Pokémon básicos de todas as regiões</td><td>Iniciais e pseudo-lendários</td></tr>
     <tr><td>IV mínimo <b>51%</b></td><td>IV mínimo <b>71%</b></td></tr>
     <tr><td>Shiny <b>1 em ${Math.round(1 / OVOS.comum.shiny)}</b></td><td>Shiny <b>1 em ${Math.round(1 / OVOS.raro.shiny)}</b></td></tr>
@@ -8977,6 +9138,20 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '10.12.26.22',
+    itens: [
+      '🗺️ <b>Regiões por ginásio:</b> Johto abre quando você vence os 8 ginásios de Kanto, Hoenn depois dos de Johto e Sinnoh depois dos de Hoenn. Quem você já capturou continua dando para caçar.',
+      '🏅 <b>Ginásios de Sinnoh:</b> 8 líderes novos, de Roark a Volkner, os mais fortes do jogo. As 8 insígnias dão a Melhoria de Incubadora: os ovos chocam com 10% menos tempo.',
+      '🏟️ <b>Líderes mais fortes por região:</b> Kanto do nível 20 ao 90, Johto do 40 ao 95, Hoenn do 55 ao 100 e Sinnoh do 70 ao 100, com IV maior a cada região.',
+      '🍭 <b>Exp Candy nas raides</b> (a partir de 11.12 às 00:00): se o chefe cair, todos ganham (1★ 1, 2★ 2, 3★ 3, 4★ 5, 5★ 8) e quem captura ganha mais (2, 3, 5, 8, 12).',
+      '📋 <b>Missões da Pokédex</b> agora pagam Exp Candy: 3 na primeira parte de cada região, até 10 na última.',
+      '🎯 <b>Amuleto de Captura</b> passa a valer só na caçada, e o <b>Phione</b> passa para a raide 5★ (as duas a partir de 11.12 às 00:00).',
+      '⚔ <b>Arena:</b> a derrota tira 5 pontos no Bronze e na Prata, 10 no Ouro e na Platina e 15 no Diamante e no Desafiante.',
+      '📦 <b>Caixa cheia:</b> a caçada não para mais. Quem você captura é solto na hora e conta para o doce da família.',
+      '🔧 <b>Correções:</b> o save de um aparelho antigo não apaga mais o que você jogou em outro; a raide fecha a turma pela hora do banco; compra no mercado não some se o app fechar no meio; inscrição em raide e anúncio cancelado não se perdem mais; o aviso de tempo fora não repete com a aba escondida; arena e ginásio não abrem juntos; só o jogo fala como Sistema no chat. As trocas ficam fechadas até a troca por votos.',
+    ],
+  },
+  {
     versao: '10.12.26.21',
     itens: [
       '🥚 <b>Incubadoras:</b> agora dá para chocar até 3 ovos ao mesmo tempo, contando a incubadora grátis.',
@@ -8987,14 +9162,6 @@ const ATUALIZACOES = [
     itens: [
       '📅 <b>Diário novo na aba Missões:</b> prêmio de login todo dia (ciclo de 7), 3 missões do dia e 4 da semana. Completando todas, ganha ovo. O progresso conta também com o jogo fechado.',
       '🥚 <b>Ovos:</b> choque na sua incubadora grátis ou compre Incubadoras na Loja para chocar vários ao mesmo tempo. Saem bebês, básicos, iniciais e pseudo-lendários, com IV bom e mais chance de shiny.',
-    ],
-  },
-  {
-    versao: '10.12.26.19',
-    itens: [
-      '⚔ <b>Premier Balls por nível:</b> nas raides que lutam a partir de 11.12 às 00:00, cada um ganha 5 Premier Balls nos níveis 1 a 3, 4 no nível 4 e 3 no nível 5. Quem dá mais dano continua ganhando 1 a mais. O card do chefe mostra quantas bolas são.',
-      '💥 <b>Evento novo, Fúria:</b> aumenta o dano do seu golpe e do ataque em área na caçada, inclusive no tempo fora. Arena, ginásio e raide não mudam.',
-      '📦 <b>Vagas na caixa:</b> na Loja dá para comprar +50 vagas. A primeira compra custa ₽1 mi, a segunda ₽2 mi e assim por diante, até 1000 vagas.',
     ],
   },
 ];
@@ -9505,6 +9672,7 @@ async function enviarPresente(p) {
       ? 'O banco recusou. Confira se as regras novas foram publicadas no Firebase.'
       : 'Não consegui falar com o banco. Tente de novo.'}</p>`, [['Ok']]);
   }
+  anunciarPresenteNoChat(p, alvo.nome);
   limparPresente();
   janela(`<p>🎁 ${descricaoDoPresente(p)} enviado para <b>${textoSeguro(alvo.nome)}</b>. Chega quando a pessoa estiver com o jogo aberto, em até 1 minuto.</p>`, [['Ok']]);
 }
@@ -9536,11 +9704,7 @@ function darPresente() {
   if (estado.caixa.length >= caixaMax()) return janela('<p>Caixa cheia.</p>', [['Ok']]);
   guardar(p);
   const noTime = porNoTime(p.uid);
-  if (shiny) {
-    estado.shinyDex[id] = true;
-    estado.shinyPegos++;
-  }
-  anunciarPresenteNoChat(p); // para você também: avisa no chat como uma captura
+  if (shiny) estado.shinyDex[id] = true; // presente não é captura: não conta nos shiny capturados nem vai pro chat
   salvar();
   enviarSave();
   mudou();
@@ -9953,7 +10117,8 @@ function abaHunt(aba) {
     const daArea = ESPECIES.slice(1).filter((x) => AREA[x.id] === area);
     const aberta = areaAberta(area);
     const secao = el('div', null,
-      `<h4>${rota.nome} · Nv${rota.niveis.join('-')}${aberta ? '' : ` · 🔒 chegue ao nível ${rota.niveis[0]}`}</h4>`);
+      `<h4>${rota.nome} · Nv${rota.niveis.join('-')}${aberta ? '' : regiaoAberta(area) ? ` · 🔒 chegue ao nível ${rota.niveis[0]}`
+        : ` · 🔒 vença os 8 ginásios de ${ORDEM_DAS_REGIOES[indiceDaRegiao(area) - 1]}`}</h4>`);
     const grade = el('div', 'grade');
     for (const e of daArea) {
       const c = carta(e.id, `${e.nome}<br>${confronto(e.id)}`, {
@@ -10268,7 +10433,8 @@ function calcularFatia() {
     return;
   }
   calculando = null;
-  zerarMedidaDoXp(); // o tempo fora não conta na média
+  // o tempo fora não conta na média; a aba escondida, que o navegador acorda a cada minuto, conta
+  if (conta.segundos >= RESUMO_A_PARTIR_DE_S) zerarMedidaDoXp();
   $('#calculo').classList.add('hidden');
   resumirAusencia(conta);
   sujo = true;
@@ -10284,7 +10450,8 @@ function resumirAusencia({ segundos, antes }) {
   const shiny = agora.shiny - antes.shiny;
   const saldo = `${agora.dinheiro < antes.dinheiro ? '−' : '+'}${dinheiro(Math.abs(agora.dinheiro - antes.dinheiro))}`;
   if (segundos >= RESUMO_A_PARTIR_DE_S) diario(`Terminou de contar ${tempo}: ${capturas} capturas, +${agora.doces - antes.doces} doces, saldo ${saldo}`);
-  avisar(`Enquanto você estava fora (${tempo}): ${capturas} capturas guardadas, ${especies} espécies novas, saldo ${saldo}.`);
+  // a aba escondida volta a cada minuto: só ausência de verdade vira linha no registro
+  if (segundos >= RESUMO_A_PARTIR_DE_S) avisar(`Enquanto você estava fora (${tempo}): ${capturas} capturas guardadas, ${especies} espécies novas, saldo ${saldo}.`);
   if (shiny > 0) comemorar(`Você capturou ${shiny} shiny enquanto estava fora!`);
   // não passa por cima de outra janela aberta
   if (segundos < RESUMO_A_PARTIR_DE_S || !$('#aviso').classList.contains('hidden')) return;
@@ -10353,7 +10520,8 @@ function pedirApelido(depois) {
     <p>Aparece no topo do jogo e nos seus anúncios no mercado.</p>
     <input type="text" id="novo-apelido" maxlength="20" autocomplete="off">`, [
     ['Salvar', () => {
-      const nome = $('#novo-apelido').value.trim().slice(0, 20);
+      // ninguém se passa pelo Sistema do chat (o banco recusa mensagem com esse nome)
+      const nome = $('#novo-apelido').value.replace(/★/g, '').replace(/sistema/gi, '').trim().slice(0, 20);
       if (!nome) return;
       estado.apelido = nome;
       mudou();
@@ -10598,11 +10766,8 @@ async function lerPresentes() {
       const p = { id: g.id, nivel: g.nivel, xp: 0, a: g.a, d: g.d, s: g.s, shiny: g.shiny };
       guardar(p);
       const noTime = porNoTime(p.uid);
-      if (p.shiny) {
-        estado.shinyDex[p.id] = true;
-        estado.shinyPegos++;
-      }
-      anunciarPresenteNoChat(p);
+      // presente não é captura: não conta nos shiny capturados (o aviso no chat sai de quem deu)
+      if (p.shiny) estado.shinyDex[p.id] = true;
       escrever(`🎁 Presente: ${ESPECIES[p.id].nome}${p.shiny ? ' shiny' : ''}${noTime ? ' · entrou no time' : ''}`,
         { id: p.id, nivel: p.nivel, a: p.a, d: p.d, s: p.s, shiny: p.shiny });
       janela(`<p>🎁 Você ganhou um presente: <b>${ESPECIES[p.id].nome}${p.shiny ? ' shiny' : ''}</b> nível ${p.nivel}!</p>`, [['Ok']]);
