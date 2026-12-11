@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261210223847">
+<meta name="versao" content="20261210224723">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -452,6 +452,9 @@ h4 small { opacity: .6; font-weight: 400; font-size: 13px; }
 .rosto.grande { width: 64px; height: 64px; border: 3px solid #80b0f8; }
 .rosto.grande i { zoom: 3.5; margin-top: -10px; } /* 58px por dentro */
 h3 .rosto { margin-right: 8px; }
+#rosto-hud { display: inline-flex; flex: none; cursor: pointer; }
+.rosto.hud { width: 24px; height: 24px; margin-right: 6px; border: 2px solid #80b0f8; }
+.rosto.hud i { zoom: 1.25; margin-top: -10px; }
 .fala.jogador { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 7px; }
 .fala.jogador.minha { flex-direction: row-reverse; }
 .balao { border-radius: 10px; padding: 3px 8px; max-width: calc(100% - 40px); min-width: 0; background: #fff; border: 2px solid #d0d4d8; }
@@ -493,7 +496,7 @@ h3 .rosto { margin-right: 8px; }
 <body>
 <header class="caixa">
   <div class="topo">
-    <span class="nick"><strong id="apelido" title="Toque para ver o seu perfil">Idle de Kanto</strong><em id="selo" class="adm hidden">ADM</em></span>
+    <span class="nick"><span id="rosto-hud" title="Toque para ver o seu perfil"></span><strong id="apelido" title="Toque para ver o seu perfil">Idle de Kanto</strong><em id="selo" class="adm hidden">ADM</em></span>
     <span id="nivel"></span>
     <span class="grana">₽ <b id="dinheiro">0</b></span>
     <button type="button" id="engrenagem" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.21 4.82 L10.44 2.12 L13.56 2.12 L13.79 4.82 L15.81 5.66 L17.88 3.91 L20.09 6.12 L18.34 8.19 L19.18 10.21 L21.88 10.44 L21.88 13.56 L19.18 13.79 L18.34 15.81 L20.09 17.88 L17.88 20.09 L15.81 18.34 L13.79 19.18 L13.56 21.88 L10.44 21.88 L10.21 19.18 L8.19 18.34 L6.12 20.09 L3.91 17.88 L5.66 15.81 L4.82 13.79 L2.12 13.56 L2.12 10.44 L4.82 10.21 L5.66 8.19 L3.91 6.12 L6.12 3.91 L8.19 5.66 Z M15.2 12 a3.2 3.2 0 1 0 -6.4 0 a3.2 3.2 0 1 0 6.4 0 Z"/></svg></button>
@@ -5964,21 +5967,17 @@ const DESENHO_DO_LAPIS = `<svg viewBox="0 0 16 16" width="12" height="12" aria-h
   <path d="M1.5 14.5 2 11.5 4.5 14Z" fill="#202020"/>
 </svg>`;
 
-// o seu perfil sai do próprio save: abre na hora, mesmo sem internet. É aqui que se troca o nickname.
+// o seu perfil sai do próprio save: abre na hora, mesmo sem internet. O nickname se troca em "🎨 Treinador".
 function meuPerfil() {
   const titulo = el('h3');
   const nome = el('span');
   nome.textContent = meuNome();
-  const lapis = botao(DESENHO_DO_LAPIS, () => pedirApelido(meuPerfil), 'lapis');
-  lapis.title = 'Trocar nickname';
-  lapis.setAttribute('aria-label', 'Trocar nickname');
-  titulo.append(rostoDoTreinador(meuVisual(), 'medio'), nome, seloAdm(aparelho.id), lapis);
+  titulo.append(rostoDoTreinador(meuVisual(), 'medio'), nome, seloAdm(aparelho.id));
   const corpo = el('div');
   corpo.append(...retratoDoJogador({ nome: meuNome(), pontos: estado.liga.pontos, selos: estado.liga.selos, time: timeDaArena() }, { nivel: estado.conta.nivel, dex: total(), insignias: mascaraDeInsignias() }));
   const botoes = el('div', 'linha');
   botoes.append(botao('🎨 Treinador', () => editarTreinador()), botao('Fechar', fecharFicha));
   if (aparelho.id === CONTA_ADM) botoes.append(botao('🎉 Eventos', painelDeEventos, 'comprar'));
-  if (COM_LOGIN) botoes.append(botao('Sair da conta', () => perguntar('<p>Sair da conta neste aparelho?</p>', sairDaConta)));
   $('#ficha .caixa').replaceChildren(titulo, corpo, botoes);
   $('#ficha').classList.remove('hidden');
 }
@@ -6264,7 +6263,11 @@ function editarTreinador(rascunho = meuVisual()) {
   const topo = el('div', 'treinador-topo');
   const nome = el('b');
   nome.textContent = meuNome();
-  topo.append(rostoDoTreinador(rascunho, 'grande'), nome);
+  // o nickname também se troca aqui, no lápis ao lado do nome (o que já foi escolhido nesta tela não se perde)
+  const lapis = botao(DESENHO_DO_LAPIS, () => pedirApelido(() => editarTreinador(rascunho)), 'lapis');
+  lapis.title = 'Trocar nickname';
+  lapis.setAttribute('aria-label', 'Trocar nickname');
+  topo.append(rostoDoTreinador(rascunho, 'grande'), nome, lapis);
 
   const bonecos = el('div', 'escolhas');
   BONECOS.forEach((_, b) => {
@@ -9357,6 +9360,13 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '10.12.26.25',
+    itens: [
+      '🙂 <b>Fotinho no topo:</b> o rosto do seu treinador aparece ao lado do nickname. Tocar nele abre o seu perfil.',
+      '✏️ O <b>nickname</b> agora se troca no lápis da tela "🎨 Treinador", e <b>Sair da conta</b> foi para o menu ⚙.',
+    ],
+  },
+  {
     versao: '10.12.26.24',
     itens: [
       '🔧 <b>Correção:</b> o rosto do treinador no perfil e na tela de escolha não fica mais torto.',
@@ -9367,20 +9377,6 @@ const ATUALIZACOES = [
     itens: [
       '🎨 <b>Seu treinador:</b> no seu perfil, toque em "🎨 Treinador" para escolher o boneco, a cor e a borda do balão no chat. Ele aparece no mapa, nas raides, na arena, no perfil e no chat, com o rostinho ao lado das suas mensagens.',
       '🖼️ <b>Bordas do chat:</b> as de elo liberam com o melhor elo que você já teve na Arena (cair de elo não tira); 🏅 Mestre com as 8 insígnias de uma região; ✨ Shiny com 10 shiny capturados.',
-    ],
-  },
-  {
-    versao: '10.12.26.22',
-    itens: [
-      '🗺️ <b>Regiões por ginásio:</b> Johto abre quando você vence os 8 ginásios de Kanto, Hoenn depois dos de Johto e Sinnoh depois dos de Hoenn. Quem você já capturou continua dando para caçar.',
-      '🏅 <b>Ginásios de Sinnoh:</b> 8 líderes novos, de Roark a Volkner, os mais fortes do jogo. As 8 insígnias dão a Melhoria de Incubadora: os ovos chocam com 10% menos tempo.',
-      '🏟️ <b>Líderes mais fortes por região:</b> Kanto do nível 20 ao 90, Johto do 40 ao 95, Hoenn do 55 ao 100 e Sinnoh do 70 ao 100, com IV maior a cada região.',
-      '🍭 <b>Exp Candy nas raides</b> (a partir de 11.12 às 00:00): se o chefe cair, todos ganham (1★ 1, 2★ 2, 3★ 3, 4★ 5, 5★ 8) e quem captura ganha mais (2, 3, 5, 8, 12).',
-      '📋 <b>Missões da Pokédex</b> agora pagam Exp Candy: 3 na primeira parte de cada região, até 10 na última.',
-      '🎯 <b>Amuleto de Captura</b> passa a valer só na caçada, e o <b>Phione</b> passa para a raide 5★ (as duas a partir de 11.12 às 00:00).',
-      '⚔ <b>Arena:</b> a derrota tira 5 pontos no Bronze e na Prata, 10 no Ouro e na Platina e 15 no Diamante e no Desafiante.',
-      '📦 <b>Caixa cheia:</b> a caçada não para mais. Quem você captura é solto na hora e conta para o doce da família.',
-      '🔧 <b>Correções:</b> o save de um aparelho antigo não apaga mais o que você jogou em outro; a raide fecha a turma pela hora do banco; compra no mercado não some se o app fechar no meio; inscrição em raide e anúncio cancelado não se perdem mais; o aviso de tempo fora não repete com a aba escondida; arena e ginásio não abrem juntos; só o jogo fala como Sistema no chat. As trocas ficam fechadas até a troca por votos.',
     ],
   },
 ];
@@ -10142,6 +10138,12 @@ function desenharTime() {
 
 function desenharTopo() {
   $('#apelido').textContent = estado.apelido || 'Idle de Kanto';
+  // a fotinho do treinador: só refaz quando a escolha muda
+  const rosto = $('#rosto-hud');
+  if (rosto.dataset.v !== meuV()) {
+    rosto.dataset.v = meuV();
+    rosto.replaceChildren(rostoDoTreinador(meuVisual(), 'hud'));
+  }
   $('#selo').classList.toggle('hidden', aparelho.id !== CONTA_ADM);
   $('#nivel').textContent = `Nv: ${estado.conta.nivel}`;
   $('#xpconta i').style.width = `${Math.min(100, (100 * estado.conta.xp) / xpDaConta(estado.conta.nivel))}%`;
@@ -10752,6 +10754,7 @@ function pedirApelido(depois) {
 }
 
 $('#apelido').onclick = () => abrirPerfil(aparelho.id);
+$('#rosto-hud').onclick = () => abrirPerfil(aparelho.id);
 $('#parceiro').onclick = () => abrirFicha(estado.ativo);
 
 function reiniciar(novo) {
@@ -10812,8 +10815,9 @@ function menuDaEngrenagem() {
     () => { alternar('musica', musicaLigada()); menuDaEngrenagem(); }]);
   itens.push([somLigado() ? '🔊 Efeitos ligados' : '🔇 Efeitos desligados', somLigado() ? 'Golpes e bolas. Toque para desligar' : 'Toque para ligar',
     () => { alternar('som', somLigado()); menuDaEngrenagem(); }]);
-  itens.push(['Meu perfil', 'Nickname, time e medalhas', () => { fecharFicha(); meuPerfil(); }]);
+  itens.push(['Meu perfil', 'Treinador, nickname, time e medalhas', () => { fecharFicha(); meuPerfil(); }]);
   if (!noAppInstalado()) itens.push(['📲 Instalar o jogo', 'Ícone na tela inicial ou na área de trabalho', () => { plataformaEscolhida = null; abrirPainelDaEngrenagem('instalar', 'Instalar o jogo'); }]);
+  if (COM_LOGIN) itens.push(['🚪 Sair da conta', 'Desconecta a conta Google deste aparelho', () => perguntar('<p>Sair da conta neste aparelho?</p>', sairDaConta)]);
   const lista = el('div', 'menu-engrenagem');
   for (const [titulo, detalhe, acao] of itens) lista.append(botao(`<b>${titulo}</b><small>${detalhe}</small>`, acao));
   $('#ficha .caixa').replaceChildren(topoDoModal('Menu', fecharFicha), lista);
