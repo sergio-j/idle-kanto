@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261210221304">
+<meta name="versao" content="20261210223510">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -442,6 +442,52 @@ h4 small { opacity: .6; font-weight: 400; font-size: 13px; }
 :where(html.escuro) .incubadora .vidro { background: radial-gradient(circle at 35% 30%, #4e6a7a, #1c2a33 70%); border-color: #8a96a0; }
 :where(html.escuro) .incubadora.sua .vidro { border-color: #f0c040; }
 :where(html.escuro) .tabela-ovos td, :where(html.escuro) .tabela-ovos th { border-color: #35566c; }
+
+/* ---------- treinador no chat e no perfil: tudo estático ---------- */
+.rosto { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; flex: none; background: #eef1f4; display: inline-flex; justify-content: center; vertical-align: middle; }
+.rosto i, .escolha.boneco i { display: block; width: 16px; height: 32px; background-repeat: no-repeat; background-position: 0 0; image-rendering: pixelated; }
+.rosto i { zoom: 1.6; margin-top: -10px; } /* o desenho ocupa da linha 11 para baixo: mostra cabeça e ombros */
+.rosto.medio { width: 40px; height: 40px; margin-right: 8px; border: 2px solid #80b0f8; }
+.rosto.medio i { zoom: 2.5; margin-top: -10px; }
+.rosto.grande { width: 64px; height: 64px; border: 3px solid #80b0f8; }
+.rosto.grande i { zoom: 4; margin-top: -10px; }
+h3 .rosto { margin-right: 8px; }
+.fala.jogador { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 7px; }
+.fala.jogador.minha { flex-direction: row-reverse; }
+.balao { border-radius: 10px; padding: 3px 8px; max-width: calc(100% - 40px); min-width: 0; background: #fff; border: 2px solid #d0d4d8; }
+.balao small { margin-left: 2px; }
+.balao .fileira { display: block; margin-top: 3px; }
+.treinador-topo { display: flex; align-items: center; gap: 10px; font-size: 17px; }
+.escolhas { display: flex; flex-wrap: wrap; gap: 6px; }
+.escolha { padding: 2px; border: 2px solid #c8ccd0; border-radius: 6px; background: #f6f6f6; cursor: pointer; }
+.escolha.boneco.on { border-color: #2858a8; background: #e4eeff; box-shadow: 0 0 0 1px #2858a8; }
+.escolha.boneco i { zoom: 2; }
+.escolha.cor { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #999; padding: 0; font-size: 13px; }
+.escolha.cor.on { box-shadow: 0 0 0 3px #2858a8; }
+.escolha.borda { font-size: 12px; padding: 4px 8px; border-radius: 10px; background-color: #fff; color: inherit; }
+.escolha.borda.on { box-shadow: 0 0 0 2px #2858a8; font-weight: 700; }
+.escolha.trava { opacity: .45; cursor: default; }
+.b-padrao { border: 2px solid #d0d4d8; }
+.b-bronze { border: 3px solid #d89060; background: #fff7f0; }
+.b-prata { border: 3px solid #b8c2d0; background: #f7f9fc; }
+.b-ouro { border: 3px solid #f0b820; background: #fffbe8; }
+.b-platina { border: 3px solid #50c8b8; background: #effcfa; }
+.b-diamante { border: 3px solid #6aa0f0; background: #f0f6ff; box-shadow: 0 0 0 2px #d8e8ff; }
+.b-desafiante { border: 3px solid transparent; background: linear-gradient(#fff4fa, #fff4fa) padding-box, linear-gradient(135deg, #f070b0, #a060f0, #f8c830) border-box; }
+.b-mestre { border: 3px double #b08030; background: #fffaf0; }
+.b-shiny { border: 3px solid transparent; background: linear-gradient(#fbf6ff, #fbf6ff) padding-box, linear-gradient(90deg, #c080ff, #80d0ff, #ffa0d0) border-box; }
+:where(html.escuro) .rosto { background: #26303a; }
+:where(html.escuro) .balao, :where(html.escuro) .escolha.borda { background-color: #1a2026; }
+:where(html.escuro) .escolha.boneco { background-color: #1a2026; border-color: #56626c; }
+:where(html.escuro) .escolha.boneco.on { background-color: #1b354e; border-color: #8cbcff; }
+:where(html.escuro) .b-padrao { border-color: #56626c; }
+:where(html.escuro) .b-bronze { background-color: #2e2016; }
+:where(html.escuro) .b-ouro { background-color: #2e2810; }
+:where(html.escuro) .b-platina { background-color: #12302c; }
+:where(html.escuro) .b-diamante { background-color: #16243a; box-shadow: 0 0 0 2px #24406a; }
+:where(html.escuro) .b-mestre { background-color: #2a2414; }
+:where(html.escuro) .b-desafiante { background: linear-gradient(#2e1a28, #2e1a28) padding-box, linear-gradient(135deg, #f070b0, #a060f0, #f8c830) border-box; }
+:where(html.escuro) .b-shiny { background: linear-gradient(#241c30, #241c30) padding-box, linear-gradient(90deg, #c080ff, #80d0ff, #ffa0d0) border-box; }
 </style>
 </head>
 <body>
@@ -2960,7 +3006,7 @@ const QUADROS = { baixo: [0, 3, 0, 4], cima: [1, 5, 1, 6], esquerda: [2, 7, 2, 8
 
 function desenharTreinador(x, y, { dir, andando, andado, folha }) {
   pixel('#00000040', x, y, 2, 13, 12, 2);
-  const img = imagem(folha ?? TREINADOR);
+  const img = imagem(folha ?? folhaDoVisual(meuVisual())); // sem folha: o seu treinador, como você escolheu no perfil
   if (!img.complete || !img.naturalWidth) return;
   const quadro = QUADROS[dir][andando ? Math.floor(andado * 3) % 4 : 0];
   ctx.save();
@@ -4908,7 +4954,7 @@ async function publicarNoChat(turma, tipo, texto, quando, extra = {}) {
   const url = await comToken(urlDoChat(turma, id));
   const enviar = (hora) => fetch(url, {
     method: 'PUT',
-    body: JSON.stringify({ autor: aparelho.id, nome: meuNome(), tipo, texto: texto.slice(0, 200), quando: hora, ...extra }),
+    body: JSON.stringify({ autor: aparelho.id, nome: meuNome(), v: meuV(), tipo, texto: texto.slice(0, 200), quando: hora, ...extra }),
   });
   const doServidor = { '.sv': 'timestamp' };
   let resposta = await enviar(quando ?? doServidor);
@@ -4944,6 +4990,7 @@ async function lerChat() {
         comToken(urlDoChat(turma, velha.id)).then((u) => fetch(u, { method: 'DELETE' })).catch(() => {});
       }
       doBanco = todas;
+      for (const m of todas) anotarVisual(m.autor, m.v);
       // a mensagem que acabei de mandar fica na tela até o banco devolver a verdadeira (uma leitura que já estava a caminho não a leva)
       pendentesDoChat = pendentesDoChat.filter((p) => Date.now() - p.quando < 20000
         && !todas.some((m) => m.autor === p.autor && m.texto === p.texto && m.quando >= p.quando - 60000));
@@ -5070,8 +5117,13 @@ function desenharMensagens() {
       linha.append(el('b', `sistema${girando.has(m.id) ? '' : ' parado'}`, '★ Sistema'), ' ', quem, seloAdm(m.autor), ' ', ...falaDe(m), ' ', hora);
       return linha;
     }
-    const linha = el('div', `fala ${m.autor === aparelho.id ? 'minha' : ''}${m.enviando ? ' enviando' : ''}`);
-    linha.append(quem, seloAdm(m.autor), ': ', ...falaDe(m), ' ', hora, ...fileiraDoTime(m));
+    // quem fala: o rostinho do treinador e o balão com a borda que a pessoa escolheu no perfil
+    // vale o visual mais novo da pessoa: trocar a borda muda também as mensagens antigas
+    const vis = m.autor === aparelho.id ? meuVisual() : visuais.get(m.autor) ?? lerVisual(m.v) ?? VISUAL_PADRAO;
+    const linha = el('div', `fala jogador${m.autor === aparelho.id ? ' minha' : ''}${m.enviando ? ' enviando' : ''}`);
+    const balao = el('div', `balao b-${BORDAS[vis.o].classe}`);
+    balao.append(quem, seloAdm(m.autor), ' ', hora, el('br'), ...falaDe(m), ...fileiraDoTime(m));
+    linha.append(rostoDoTreinador(vis), balao);
     return linha;
   }));
   if (!exibidas.length) lista.textContent = 'Ninguém falou nada ainda.';
@@ -5088,7 +5140,7 @@ async function enviarMensagem() {
   const campo = document.querySelector('#chat-texto');
   if (campo) campo.value = '';
   // aparece na hora, sem esperar o banco: antes a mensagem só entrava depois de ir e voltar duas vezes na rede
-  const provisoria = { id: `envio-${idAleatorio()}`, autor: aparelho.id, nome: meuNome(), tipo: 'msg', texto: texto.slice(0, 200), quando: Date.now(), enviando: true };
+  const provisoria = { id: `envio-${idAleatorio()}`, autor: aparelho.id, nome: meuNome(), v: meuV(), tipo: 'msg', texto: texto.slice(0, 200), quando: Date.now(), enviando: true };
   pendentesDoChat.push(provisoria);
   mensagens = [...mensagens, provisoria].sort((a, b) => a.quando - b.quando);
   desenharMensagens();
@@ -5251,7 +5303,7 @@ const urlDoRanking = (turma, id = '') => `${BANCO}/salas/${turma}/ranking${id ? 
 async function publicarNoRanking() {
   const turma = turmaAtual();
   if (!podeSincronizar() || !ativo()) return;
-  const registro = { nome: meuNome(), shiny: estado.shinyPegos, dex: total(), nivel: estado.conta.nivel, insignias: mascaraDeInsignias() };
+  const registro = { nome: meuNome(), v: meuV(), shiny: estado.shinyPegos, dex: total(), nivel: estado.conta.nivel, insignias: mascaraDeInsignias() };
   const marca = `${turma}|${JSON.stringify(registro)}`;
   if (marca === publicado) return;
   const resposta = await fetch(await comToken(urlDoRanking(turma, aparelho.id)), { method: 'PUT', body: JSON.stringify(registro) });
@@ -5265,6 +5317,7 @@ function montarRanking(dados, pontosDeLiga) {
   const inteiroOu = (v, padrao) => (Number.isInteger(v) && v >= 0 ? v : padrao);
   for (const [id, r] of Object.entries(dados)) {
     if (!r || typeof r.nome !== 'string') continue;
+    anotarVisual(id, r.v);
     const linha = {
       id, nome: r.nome.slice(0, 20), dex: inteiroOu(r.dex, 0), nivel: inteiroOu(r.nivel, 1), liga: pontosDeLiga.get(id) ?? 0, eu: id === aparelho.id,
     };
@@ -5577,7 +5630,7 @@ let naArena = ''; // o que já está no banco, para só escrever quando mudar
 async function publicarNaArena() {
   if (!ativo() || jogoPausado || (COM_LOGIN && !usuario)) return;
   const selos = lerSelos(estado.liga.selos);
-  const meu = { nome: meuNome(), pontos: estado.liga.pontos, temporada: TEMPORADA_DA_ARENA, ...(Object.keys(selos).length && { selos }), time: timeDaArena() };
+  const meu = { nome: meuNome(), v: meuV(), pontos: estado.liga.pontos, temporada: TEMPORADA_DA_ARENA, ...(Object.keys(selos).length && { selos }), time: timeDaArena() };
   const marca = JSON.stringify(meu);
   if (marca === naArena) return;
   const resposta = await fetch(await comToken(urlDaArena(aparelho.id)), { method: 'PUT', body: marca });
@@ -5590,7 +5643,7 @@ async function lerArena() {
   if (!resposta.ok) throw new Error(resposta.status === 401 ? 'recusado' : 'falhou');
   const lista = Object.entries((await resposta.json()) ?? {})
     .filter(([, r]) => r && typeof r.nome === 'string')
-    .map(([id, r]) => ({ id, nome: r.nome.slice(0, 20), ...ligaPublicada(r), time: lerTime(r.time) }));
+    .map(([id, r]) => { anotarVisual(id, r.v); return { id, nome: r.nome.slice(0, 20), ...ligaPublicada(r), time: lerTime(r.time) }; });
   if (fantasmaJaEstaNoAr()) { // o impostor da raide também está na arena, como mais um
     const f = fantasmaNaArena(lista.map((r) => r.pontos));
     lista.push({ ...f, time: lerTime(f.time) });
@@ -5785,7 +5838,7 @@ function desenharArena() {
   ctx.imageSmoothingEnabled = false;
   desenharCampo();
   desenharTreinador(0, 220, { dir: 'direita', andando: false, andado: 0 });
-  desenharTreinador(672, 220, { dir: 'esquerda', andando: false, andado: 0 });
+  desenharTreinador(672, 220, { dir: 'esquerda', andando: false, andado: 0, folha: folhaDoVisual(visualDe(rival.id)) });
 
   // quem caiu fica no chão, por baixo dos outros
   for (const u of [...luta.unidades].sort((a, b) => (a.vida > 0) - (b.vida > 0) || a.y - b.y)) {
@@ -5868,6 +5921,7 @@ async function lerNoRanking(id) {
   if (id === FANTASMA_UID && fantasmaJaEstaNoAr()) return fantasmaNaConta();
   const resposta = await fetch(await comToken(urlDoRanking(turmaAtual(), encodeURIComponent(id))), { cache: 'no-store' });
   const r = resposta.ok ? await resposta.json() : null;
+  anotarVisual(id, r?.v);
   return r && inteiro(r.nivel, 1, 100000) && inteiro(r.dex, 0, TOTAL_ESPECIES) ? r : null;
 }
 
@@ -5918,11 +5972,11 @@ function meuPerfil() {
   const lapis = botao(DESENHO_DO_LAPIS, () => pedirApelido(meuPerfil), 'lapis');
   lapis.title = 'Trocar nickname';
   lapis.setAttribute('aria-label', 'Trocar nickname');
-  titulo.append(nome, seloAdm(aparelho.id), lapis);
+  titulo.append(rostoDoTreinador(meuVisual(), 'medio'), nome, seloAdm(aparelho.id), lapis);
   const corpo = el('div');
   corpo.append(...retratoDoJogador({ nome: meuNome(), pontos: estado.liga.pontos, selos: estado.liga.selos, time: timeDaArena() }, { nivel: estado.conta.nivel, dex: total(), insignias: mascaraDeInsignias() }));
   const botoes = el('div', 'linha');
-  botoes.append(botao('Fechar', fecharFicha));
+  botoes.append(botao('🎨 Treinador', () => editarTreinador()), botao('Fechar', fecharFicha));
   if (aparelho.id === CONTA_ADM) botoes.append(botao('🎉 Eventos', painelDeEventos, 'comprar'));
   if (COM_LOGIN) botoes.append(botao('Sair da conta', () => perguntar('<p>Sair da conta neste aparelho?</p>', sairDaConta)));
   $('#ficha .caixa').replaceChildren(titulo, corpo, botoes);
@@ -5954,6 +6008,7 @@ async function abrirPerfil(id, nome) {
   // quem está no ranking mas nunca passou pela arena abre assim mesmo, sem o time
   jogador ??= { nome, pontos: 0, time: [] };
   titulo.textContent = jogador.nome;
+  titulo.prepend(rostoDoTreinador(visualDe(id), 'medio'));
   titulo.append(seloAdm(id));
   corpo.replaceChildren(...retratoDoJogador(jogador, conta));
   if (TROCAS_ATIVAS && jogador.time.length && id !== FANTASMA_UID) corpo.append(botao('🔁 Propor troca', () => novaTrocaCom(jogador), 'comprar lutar'));
@@ -6103,6 +6158,169 @@ function abaArena(aba) {
 
   aba.append(cartao, lutar, erro, el('h4', null, `Time da arena · Nv ${NIVEL_NA_ARENA} · força ${numero(forcaDoTime(time))}`), grade, aviso, montar, posicionar, mostrar);
   atualizarBotaoDaArena();
+}
+
+// ---------- treinador e borda do chat ----------
+// Cada um escolhe no perfil o boneco, a cor e a borda do balão do chat. Vai para o banco como um texto curto
+// "boneco.cor.borda" junto do nome (chat, ranking, arena e raide), e é assim que os outros veem o seu treinador.
+// As bordas são só cor (nada anima), e cada boneco recolorido é feito uma vez e guardado: o chat não pesa.
+const BONECOS = [ // [desenho do FireRed, as cores dele que a escolha troca (clara, média, escura)]
+  ['red_normal', ['ff6a4a', 'c53939', '6a2929']],
+  ['green_normal', ['eeeeff', 'b4b4d5']],
+  ['cooltrainer_m', ['a48bee', '6a52bd', '413962']],
+  ['cooltrainer_f', ['a48bee', '6a52bd', '413962']],
+  ['rocker', ['ee7341', 'ac4139']],
+  ['picnicker', ['83cd31', '398b00', '204110']],
+  ['black_belt', ['ffffff', 'c5c5d5', '8b8b94']],
+  ['beauty', ['ffde4a', 'd5ac20', '836200']],
+];
+const CORES_DO_TREINADOR = [ // a primeira é a original do desenho
+  null,
+  ['ff7060', 'd83838', '701c1c'], ['70a8ff', '3068d8', '183070'], ['90e060', '40a040', '1c5020'],
+  ['ffe060', 'e8a020', '805000'], ['707080', '383840', '18181c'], ['ffb0e0', 'e070b0', '803060'], ['c8a0ff', '7850d0', '382070'],
+];
+const SHINY_DA_BORDA = 10;
+const melhorEloQueJaTeve = () => Math.max(estado.liga.melhorElo ?? 0, indiceDoElo(estado.liga.pontos), ...Object.values(lerSelos(estado.liga.selos)));
+const BORDAS = [
+  { classe: 'padrao', nome: 'Padrão', libera: () => true },
+  ...ELOS.map(([nome], i) => ({ classe: nome.toLowerCase(), nome, libera: () => melhorEloQueJaTeve() >= i, como: `chegar a ${nome} na Arena` })),
+  { classe: 'mestre', nome: '🏅 Mestre', libera: () => [0, 1, 2, 3].some((r) => temAsOito(r)), como: 'as 8 insígnias de uma região' },
+  { classe: 'shiny', nome: '✨ Shiny', libera: () => estado.shinyPegos >= SHINY_DA_BORDA, como: `${SHINY_DA_BORDA} shiny capturados` },
+];
+
+const VISUAL_PADRAO = { b: 0, c: 0, o: 0 };
+// o que vem da rede é conferido; uma borda que alguém não liberou não tem como ser conferida aqui, mas é só enfeite
+function lerVisual(v) {
+  const m = typeof v === 'string' && v.match(/^(\d)\.(\d)\.(\d)$/);
+  if (!m) return null;
+  const [b, c, o] = m.slice(1).map(Number);
+  return b < BONECOS.length && c < CORES_DO_TREINADOR.length && o < BORDAS.length ? { b, c, o } : null;
+}
+// o seu: uma borda que deixou de valer (não deveria acontecer, o elo guardado é o melhor que já teve) volta ao padrão
+function meuVisual() {
+  const v = lerVisual(textoDoVisual(estado.visual ?? VISUAL_PADRAO)) ?? VISUAL_PADRAO;
+  return BORDAS[v.o].libera() ? v : { ...v, o: 0 };
+}
+const textoDoVisual = ({ b, c, o }) => `${b}.${c}.${o}`;
+const meuV = () => textoDoVisual(meuVisual());
+
+// o último visual visto de cada jogador (chat, ranking, arena e raide), para desenhar o treinador dos outros
+const visuais = new Map();
+function anotarVisual(id, v) {
+  const lido = lerVisual(v);
+  if (lido && typeof id === 'string') visuais.set(id, lido);
+}
+// o impostor também tem o seu, sempre o mesmo
+const visualDe = (id) => (id === aparelho.id ? meuVisual() : visuais.get(id) ?? (id === FANTASMA_UID ? { b: 4, c: 3, o: 0 } : VISUAL_PADRAO));
+
+// a folha (todos os quadros) de um boneco numa cor. A recolorida é feita na primeira vez e guardada
+const folhasDoTreinador = {};
+const chaveDaFolha = ({ b, c }) => `${b}.${c}`;
+function folhaDoVisual(vis) {
+  const [nome, deCores] = BONECOS[vis.b];
+  const original = `${GENTE_DO_FIRERED}${nome}.png`;
+  if (!vis.c) return original;
+  const chave = chaveDaFolha(vis);
+  if (folhasDoTreinador[chave] !== undefined) return folhasDoTreinador[chave] || original;
+  folhasDoTreinador[chave] = ''; // já pedida
+  const trocas = deCores.map((de, k) => [rgbDe(de), rgbDe(CORES_DO_TREINADOR[vis.c][k])]);
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    const tela = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
+    const pincel = tela.getContext('2d');
+    pincel.drawImage(img, 0, 0);
+    const foto = pincel.getImageData(0, 0, tela.width, tela.height);
+    const { data } = foto;
+    for (let k = 0; k < data.length; k += 4) {
+      const achada = data[k + 3] && trocas.find(([de]) => de.every((v, j) => Math.abs(data[k + j] - v) <= 3));
+      if (achada) data.set(achada[1], k);
+    }
+    pincel.putImageData(foto, 0, 0);
+    const url = tela.toDataURL();
+    folhasDoTreinador[chave] = url;
+    // o que já está na tela com o desenho provisório troca na hora, sem refazer o chat
+    document.querySelectorAll(`[data-folha="${chave}"]`).forEach((e) => { e.style.backgroundImage = `url(${url})`; });
+    sujo = true;
+  };
+  img.src = original;
+  return original;
+}
+
+// o rostinho redondo (o primeiro quadro do boneco, de frente), no chat, no perfil e na escolha
+function rostoDoTreinador(vis, classe = '') {
+  const rosto = el('span', `rosto ${classe}`.trim());
+  const boneco = el('i');
+  boneco.dataset.folha = chaveDaFolha(vis);
+  boneco.style.backgroundImage = `url(${folhaDoVisual(vis)})`;
+  rosto.append(boneco);
+  return rosto;
+}
+
+// escolher o treinador, a cor e a borda; só grava no Salvar
+function editarTreinador(rascunho = meuVisual()) {
+  const caixa = $('#ficha .caixa');
+  const escolher = (mudanca) => editarTreinador({ ...rascunho, ...mudanca });
+  const topo = el('div', 'treinador-topo');
+  const nome = el('b');
+  nome.textContent = meuNome();
+  topo.append(rostoDoTreinador(rascunho, 'grande'), nome);
+
+  const bonecos = el('div', 'escolhas');
+  BONECOS.forEach((_, b) => {
+    const op = botao('', () => escolher({ b }), `escolha boneco${b === rascunho.b ? ' on' : ''}`);
+    const i = el('i');
+    i.dataset.folha = chaveDaFolha({ b, c: rascunho.c });
+    i.style.backgroundImage = `url(${folhaDoVisual({ b, c: rascunho.c })})`;
+    op.append(i);
+    bonecos.append(op);
+  });
+
+  const cores = el('div', 'escolhas');
+  CORES_DO_TREINADOR.forEach((cor, c) => {
+    const op = botao(c ? '' : '↺', () => escolher({ c }), `escolha cor${c === rascunho.c ? ' on' : ''}`);
+    op.title = c ? 'Cor' : 'Original';
+    if (cor) op.style.background = `#${cor[1]}`;
+    cores.append(op);
+  });
+
+  const bordas = el('div', 'escolhas');
+  BORDAS.forEach((borda, o) => {
+    const livre = borda.libera();
+    const op = botao(`${borda.nome}${livre ? '' : ' 🔒'}`, livre ? () => escolher({ o }) : null, `escolha borda b-${borda.classe}${o === rascunho.o ? ' on' : ''}${livre ? '' : ' trava'}`);
+    if (!livre) {
+      op.disabled = true;
+      op.title = `Libera com ${borda.como}`;
+    }
+    bordas.append(op);
+  });
+
+  const exemplo = el('div', 'fala jogador minha');
+  const balao = el('div', `balao b-${BORDAS[rascunho.o].classe}`);
+  const quem = el('b', 'quem');
+  quem.textContent = meuNome();
+  balao.append(quem, el('br'), 'Assim aparece no chat');
+  exemplo.append(rostoDoTreinador(rascunho), balao);
+
+  const salvar = botao('Salvar', () => {
+    estado.visual = { ...rascunho };
+    sujo = true;
+    guardarNaConta();
+    publicarNoRanking().catch(() => {});
+    publicarNaArena().catch(() => {});
+    meuPerfil();
+  }, 'comprar');
+  const botoes = el('div', 'linha');
+  botoes.append(salvar, botao('Voltar', meuPerfil));
+  caixa.replaceChildren(
+    el('h3', null, '🎨 Seu treinador'), topo,
+    el('h4', null, 'Treinador'), bonecos,
+    el('h4', null, 'Cor'), cores,
+    el('h4', null, 'Borda no chat'), bordas,
+    el('p', 'nota', `As bordas liberam com o melhor elo que você já teve na Arena, as 8 insígnias de uma região (Mestre) e ${SHINY_DA_BORDA} shiny capturados.`),
+    exemplo, botoes,
+  );
+  $('#ficha').classList.remove('hidden');
 }
 </script>
 <script>
@@ -7244,7 +7462,7 @@ function turmaDaRaide(raide) {
   return Object.entries(raide.jogadores ?? {})
     // quem aparece depois da hora marcada não entra (a conta ADM tem permissão para escrever a qualquer hora)
     .filter(([, j]) => j && typeof j.nome === 'string' && typeof j.quando === 'number' && j.quando <= raide.comeca && j.quando >= TEMPORADA_COMECA)
-    .map(([uid, j]) => ({ uid, nome: j.nome.slice(0, 20), quando: j.quando, time: timeDaRaide(j.time) }))
+    .map(([uid, j]) => { anotarVisual(uid, j.v); return { uid, nome: j.nome.slice(0, 20), quando: j.quando, time: timeDaRaide(j.time) }; })
     .filter((j) => j.time.length)
     .sort((a, b) => a.quando - b.quando || (a.uid < b.uid ? -1 : 1))
     .slice(0, RAIDE_VAGAS);
@@ -7490,7 +7708,7 @@ function gentesDaRaide({ comPokemon, centro }) {
     const dx = RAIDE_CENTRO.x - gente.x;
     const dy = RAIDE_CENTRO.y - gente.y;
     const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'direita' : 'esquerda') : (dy > 0 ? 'baixo' : 'cima');
-    coisas.push({ y: gente.y, pintar: () => desenharTreinador(gente.x - 24, gente.y - 48, { dir, andando: false, andado: 0 }) });
+    coisas.push({ y: gente.y, pintar: () => desenharTreinador(gente.x - 24, gente.y - 48, { dir, andando: false, andado: 0, folha: folhaDoVisual(visualDe(j.uid)) }) });
     if (!comPokemon) return;
     const virado = poke.x < RAIDE_CENTRO.x;
     const q = cena.queda.get(j);
@@ -8268,7 +8486,7 @@ async function confirmarNaRaide(raide) {
   const time = timeParaRaide(raide);
   if (!time.length || !podeSincronizar() || agoraNoServidor() >= raide.comeca) return;
   if (confirmei(raide) && await trocarTimeNaRaide(raide, time)) return relerRaides();
-  const entrada = { nome: meuNome(), time, quando: { '.sv': 'timestamp' } };
+  const entrada = { nome: meuNome(), v: meuV(), time, quando: { '.sv': 'timestamp' } };
   if (raide.auto) entrada.comeca = raide.comeca; // o banco usa isto para travar a entrada na hora da luta
   if (await mexerNoBanco(urlDoJogador(raide), 'PUT', entrada) && raide.auto) {
     estado.inscricoes[raide.id] = raide.comeca;
@@ -8633,6 +8851,7 @@ const DICAS = {
     ['Chat', [
       '"Global" é a conversa da turma; "Batalha" é o diário do seu jogo. Toque no nome de um Pokémon capturado para ver o nível e o IV.',
       'Toque no nome de alguém para ver o perfil.',
+      `No seu perfil, "🎨 Treinador" troca o boneco, a cor e a borda do seu balão no chat. As bordas de elo liberam com o melhor elo que você já teve na Arena; Mestre, com as 8 insígnias de uma região; Shiny, com ${SHINY_DA_BORDA} shiny capturados.`,
       'Para mostrar um Pokémon seu, abra o card dele e toque em "Mostrar no chat". Toque no nome do Pokémon para ver.',
       'Para mostrar o seu time da arena, use "Mostrar o time no chat" na aba Arena. Toque nos retratos para ver o IV de cada um.',
       'O ★ Sistema avisa ali shiny, lendários de raide, elos novos da Arena e vendas do Mercado. Toque no nome do Pokémon para ver o IV. Mensagens somem depois de 7 dias.',
@@ -9138,6 +9357,13 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '10.12.26.23',
+    itens: [
+      '🎨 <b>Seu treinador:</b> no seu perfil, toque em "🎨 Treinador" para escolher o boneco, a cor e a borda do balão no chat. Ele aparece no mapa, nas raides, na arena, no perfil e no chat, com o rostinho ao lado das suas mensagens.',
+      '🖼️ <b>Bordas do chat:</b> as de elo liberam com o melhor elo que você já teve na Arena (cair de elo não tira); 🏅 Mestre com as 8 insígnias de uma região; ✨ Shiny com 10 shiny capturados.',
+    ],
+  },
+  {
     versao: '10.12.26.22',
     itens: [
       '🗺️ <b>Regiões por ginásio:</b> Johto abre quando você vence os 8 ginásios de Kanto, Hoenn depois dos de Johto e Sinnoh depois dos de Hoenn. Quem você já capturou continua dando para caçar.',
@@ -9155,13 +9381,6 @@ const ATUALIZACOES = [
     versao: '10.12.26.21',
     itens: [
       '🥚 <b>Incubadoras:</b> agora dá para chocar até 3 ovos ao mesmo tempo, contando a incubadora grátis.',
-    ],
-  },
-  {
-    versao: '10.12.26.20',
-    itens: [
-      '📅 <b>Diário novo na aba Missões:</b> prêmio de login todo dia (ciclo de 7), 3 missões do dia e 4 da semana. Completando todas, ganha ovo. O progresso conta também com o jogo fechado.',
-      '🥚 <b>Ovos:</b> choque na sua incubadora grátis ou compre Incubadoras na Loja para chocar vários ao mesmo tempo. Saem bebês, básicos, iniciais e pseudo-lendários, com IV bom e mais chance de shiny.',
     ],
   },
 ];
