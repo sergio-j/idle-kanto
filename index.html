@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261210224723">
+<meta name="versao" content="20261210235857">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -53,7 +53,8 @@ button {
 button:disabled { opacity: .45; cursor: default; }
 @media (hover: hover) { button:hover:not(:disabled) { background: #f8e8a0; } }
 nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-nav button { padding: 8px 0; font-size: 13px; min-width: 0; }
+nav button { padding: 5px 0 6px; font-size: 13px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* ícones de traço (Tabler, licença MIT) */
 button.on, nav button.on { background: #f8d860; }
 #time { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 #time button { padding: 2px; min-width: 0; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
@@ -211,28 +212,18 @@ button.fileira { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr))
 button.fileira img { display: block; width: 100%; aspect-ratio: 1; height: auto; object-fit: contain; image-rendering: pixelated; }
 #ficha .carta { border: 3px solid #404850; border-radius: 6px; }
 #ficha .carta img { width: 64px; height: 64px; }
-.fala.venda { background: #f8e8a0; border-radius: 4px; padding: 2px 4px; }
+.fala.venda { background: #f8e8a0; border-radius: 6px; padding: 3px 8px; margin-bottom: 7px; font-size: 13px; }
 .envio { display: flex; gap: 6px; margin-top: 6px; }
 .envio input[type=text] { flex: 1; min-width: 0; }
-.fala.brilhante { background: #e8d0ff; border-radius: 4px; padding: 2px 4px; }
-.fala.conquista { background: #c8e8ff; border-radius: 4px; padding: 2px 4px; }
-.fala.ovo { background: #ffe8c8; border-radius: 4px; padding: 2px 4px; }
+.fala.brilhante { background: #e8d0ff; border-radius: 6px; padding: 3px 8px; margin-bottom: 7px; font-size: 13px; }
+.fala.conquista { background: #c8e8ff; border-radius: 6px; padding: 3px 8px; margin-bottom: 7px; font-size: 13px; }
+.fala.ovo { background: #ffe8c8; border-radius: 6px; padding: 3px 8px; margin-bottom: 7px; font-size: 13px; }
 .fala.ovo.lendario { background: #ffd8f0; font-weight: 700; }
 #batalha-lista b.bicho, .fala b.bicho { display: inline-block; padding: 0 5px; cursor: pointer; color: #7040a0; text-decoration: underline; background: #f0e8ff; border-radius: 4px; }
 
-/* o Sistema no chat: plaquinha escura com a borda colorida girando */
-.fala b.sistema, .fala.minha b.sistema {
-  position: relative; display: inline-block; padding: 0 8px; border-radius: 6px; font-weight: 700; letter-spacing: .5px; line-height: 1.25;
-  color: #fff; text-decoration: none; cursor: default; overflow: hidden; isolation: isolate;
-}
-/* a borda colorida é um quadrado que gira atrás da placa; a placa escura cobre o meio */
-.fala b.sistema::before {
-  content: ''; position: absolute; left: calc(50% - 100px); top: calc(50% - 100px); width: 200px; height: 200px; z-index: -2;
-  background: conic-gradient(#ffe080, #ff70c0, #70b0ff, #70ffa0, #ffe080); animation: gira-sistema 2.4s linear infinite;
-}
-.fala b.sistema::after { content: ''; position: absolute; inset: 2px; border-radius: 4px; background: #2b2140; z-index: -1; }
-.fala b.sistema.parado::before { animation: none; }
-@keyframes gira-sistema { to { transform: rotate(360deg); } }
+/* o Sistema no chat: uma faixa de cor, sem nada animado (a borda girando pesava no chat) */
+.fala b.sistema, .fala.minha b.sistema { font-weight: 700; color: #4a3478; text-decoration: none; cursor: default; }
+:where(html.escuro) .fala b.sistema { color: #d2b4ff; }
 
 /* comemoração de shiny */
 #festa { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
@@ -491,6 +482,28 @@ h3 .rosto { margin-right: 8px; }
 :where(html.escuro) .b-mestre { background-color: #2a2414; }
 :where(html.escuro) .b-desafiante { background: linear-gradient(#2e1a28, #2e1a28) padding-box, linear-gradient(135deg, #f070b0, #a060f0, #f8c830) border-box; }
 :where(html.escuro) .b-shiny { background: linear-gradient(#241c30, #241c30) padding-box, linear-gradient(90deg, #c080ff, #80d0ff, #ffa0d0) border-box; }
+
+/* histórico da arena */
+.historico-arena > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; margin-bottom: 5px; border-radius: 6px; border-left: 5px solid #58b068; background: #eef8ee; }
+.historico-arena > div.batalha-derrota { border-left-color: #e06058; background: #fbeeee; }
+.historico-arena span { flex: 1; min-width: 0; }
+.historico-arena button { flex: none; width: auto; margin: 0; padding: 6px 10px; white-space: nowrap; }
+:where(html.escuro) .historico-arena > div { background: #17281b; }
+:where(html.escuro) .historico-arena > div.batalha-derrota { background: #2e1818; }
+
+/* ---------- a bolsa (toque na mochila do mapa) ---------- */
+.titulo-bolsa { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 4px; }
+.titulo-bolsa svg, nav svg { flex: none; }
+.titulo-bolsa svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#aviso h4 { margin: 10px 0 5px; text-align: left; font-size: 13px; opacity: .8; }
+.grade-bolsa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+button.na-bolsa { position: relative; display: flex; flex-direction: column; align-items: center; padding: 5px 2px 4px; min-width: 0; font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
+button.na-bolsa img { width: 36px; height: 36px; image-rendering: pixelated; }
+button.na-bolsa b { font-size: 13px; }
+button.na-bolsa.zero { opacity: .45; }
+button.na-bolsa.uso { border-color: #2858a8; background: #e4eeff; }
+button.na-bolsa i { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 9px; padding: 0 5px; border-radius: 6px; background: #2858a8; color: #fff; }
+:where(html.escuro) button.na-bolsa.uso { background: #1f3358; border-color: #6f9be8; }
 </style>
 </head>
 <body>
@@ -518,16 +531,16 @@ h3 .rosto { margin-right: 8px; }
 
   <section id="lado">
     <nav>
-      <button type="button" data-aba="hunt" class="on">Hunt</button>
-      <button type="button" data-aba="caixa">Pokémon</button>
-      <button type="button" data-aba="dex">Dex</button>
-      <button type="button" data-aba="missoes">Missões</button>
-      <button type="button" data-aba="loja">Loja</button>
-      <button type="button" data-aba="mercado">Mercado</button>
-      <button type="button" data-aba="raides">Raides</button>
-      <button type="button" data-aba="chat">Chat</button>
-      <button type="button" data-aba="arena">Arena</button>
-      <button type="button" data-aba="ranking">Ranking</button>
+      <button type="button" data-aba="hunt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l3 3l-2 1l4 4l-3 1l4 4h-9" /><path d="M15 21l0 -3" /><path d="M8 13l-2 -2" /><path d="M8 12l2 -2" /><path d="M8 21v-13" /><path d="M5.824 16a3 3 0 0 1 -2.743 -3.69a3 3 0 0 1 .304 -4.833a3 3 0 0 1 4.615 -3.707a3 3 0 0 1 4.614 3.707a3 3 0 0 1 .305 4.833a3 3 0 0 1 -2.919 3.695h-4l-.176 -.005" /></svg><span>Hunt</span></button>
+      <button type="button" data-aba="caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M3 12h6" /><path d="M15 12h6" /></svg><span>Pokémon</span></button>
+      <button type="button" data-aba="dex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6l0 13" /><path d="M12 6l0 13" /><path d="M21 6l0 13" /></svg><span>Dex</span></button>
+      <button type="button" data-aba="missoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /><path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /><path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /><path d="M11 6l9 0" /><path d="M11 12l9 0" /><path d="M11 18l9 0" /></svg><span>Missões</span></button>
+      <button type="button" data-aba="loja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l18 0" /><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4" /><path d="M5 21l0 -10.15" /><path d="M19 21l0 -10.15" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /></svg><span>Loja</span></button>
+      <button type="button" data-aba="mercado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3" /><path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" /><path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598" /><path d="M3 6v10c0 .888 .772 1.45 2 2" /><path d="M3 11c0 .888 .772 1.45 2 2" /></svg><span>Mercado</span></button>
+      <button type="button" data-aba="raides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235" /></svg><span>Raides</span></button>
+      <button type="button" data-aba="chat" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1" /></svg><span>Chat</span></button>
+      <button type="button" data-aba="arena"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3v5l-11 9l-4 4l-3 -3l4 -4l9 -11l5 0" /><path d="M5 13l6 6" /><path d="M14.32 17.32l3.68 3.68l3 -3l-3.365 -3.365" /><path d="M10 5.5l-2 -2.5h-5v5l3 2.5" /></svg><span>Arena</span></button>
+      <button type="button" data-aba="ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21l8 0" /><path d="M12 17l0 4" /><path d="M7 4l10 0" /><path d="M17 4v8a5 5 0 0 1 -10 0v-8" /><path d="M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /></svg><span>Ranking</span></button>
     </nav>
     <div id="aba" class="caixa"></div>
   </section>
@@ -3150,13 +3163,37 @@ function desenharCaptura(de, ate, tipo, t) {
   desenharBola(x + balanco, y, tipo, k < 1 ? k * Math.PI * 4 : Math.sin(t * 18) * 0.3);
 }
 
-// no canto do mapa: qual bola está sendo usada e quantas restam
+// no canto do mapa: a bolsa, com as bolas em uso e quantas restam. Tocar nela abre a bolsa (jogo.js)
+const MIOLO_DA_MOCHILA = '<path d="M5 18v-6a6 6 0 0 1 6 -6h2a6 6 0 0 1 6 6v6a3 3 0 0 1 -3 3h-8a3 3 0 0 1 -3 -3" /><path d="M10 6v-1a2 2 0 1 1 4 0v1" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /><path d="M11 10h2" />'; // ícone de traço (Tabler, licença MIT)
+const URL_DA_MOCHILA = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MIOLO_DA_MOCHILA}</svg>`)}`;
+let bolsaNaTela = null; // onde a bolsa foi desenhada, em pixels da tela: { x, y, l, a }
+
+function bolasNaBolsa() {
+  const tipos = [estado.capturar === 'nada' ? estado.bolaRara : estado.bolaComum];
+  if (estado.capturar !== 'nada' && estado.bolaRara !== estado.bolaComum) tipos.push(estado.bolaRara);
+  if (estado.usarShinyBall && estado.bolas.shiny > 0) tipos.push('shiny');
+  return tipos;
+}
+
 function desenharBolaEmUso() {
-  const linha = (tipo, prefixo) => `${prefixo}${BOLAS[tipo].nome} ×${estado.bolas[tipo]}`;
-  const placas = estado.capturar === 'nada' ? [[estado.bolaRara, 'Só shiny: ']] : [[estado.bolaComum, '']];
-  if (estado.capturar !== 'nada' && estado.bolaRara !== estado.bolaComum) placas.push([estado.bolaRara, 'Novos/shiny: ']);
-  if (estado.usarShinyBall && estado.bolas.shiny > 0) placas.push(['shiny', '']); // o nome já diz que é para shiny
-  placas.forEach(([tipo, prefixo], i) => placaDeBola(8, 8 + i * 38, tipo, linha(tipo, prefixo)));
+  ctx.font = "22px 'DotGothic16', monospace";
+  const partes = bolasNaBolsa().map((tipo) => [tipo, `×${estado.bolas[tipo]}`]);
+  const largura = 44 + partes.reduce((soma, [, texto]) => soma + 36 + ctx.measureText(texto).width + 8, 0);
+  const [x, y, a] = [8, 8, 40];
+  bloco('#404850', x, y, largura, a);
+  bloco('#f8f4e8', x + 3, y + 3, largura - 6, a - 6);
+  const mochila = imagem(URL_DA_MOCHILA);
+  if (mochila.complete && mochila.naturalWidth) ctx.drawImage(mochila, x + 9, y + 7, 26, 26);
+  let cx = x + 44;
+  ctx.fillStyle = '#303030';
+  ctx.textAlign = 'left';
+  for (const [tipo, texto] of partes) {
+    desenharBola(cx + 15, y + a / 2, tipo, 0);
+    ctx.fillStyle = '#303030';
+    ctx.fillText(texto, cx + 33, y + 28);
+    cx += 36 + ctx.measureText(texto).width + 8;
+  }
+  bolsaNaTela = { x, y, l: largura, a };
 }
 
 function desenhar() {
@@ -3276,6 +3313,10 @@ function desenharAvisoDeBolas() {
 
 tela.addEventListener('pointerdown', (ev) => {
   const r = tela.getBoundingClientRect();
+  const sx = ((ev.clientX - r.left) * tela.width) / r.width;
+  const sy = ((ev.clientY - r.top) * tela.height) / r.height;
+  const b = bolsaNaTela;
+  if (b && sx >= b.x && sx <= b.x + b.l && sy >= b.y && sy <= b.y + b.a) return abrirBolsa();
   const x = ((ev.clientX - r.left) * tela.width) / r.width + camera.x;
   const y = ((ev.clientY - r.top) * tela.height) / r.height + camera.y;
   andarAte(Math.floor(x / CASA), Math.floor(y / CASA));
@@ -4275,13 +4316,18 @@ const RELOGIO_DE_NOVO_MS = 30 * 60000;
 async function acertarRelogio() {
   if (!usuario) return;
   try {
+    const url = await comToken(`${BANCO}/usuarios/${usuario.uid}/relogio.json`); // o token pode demorar: fica fora da medida
     const antes = Date.now();
-    const resposta = await fetch(await comToken(`${BANCO}/usuarios/${usuario.uid}/relogio.json`),
+    const resposta = await fetch(url,
       { method: 'PUT', cache: 'no-store', body: JSON.stringify({ '.sv': 'timestamp' }), signal: AbortSignal.timeout?.(20000) });
     const depois = Date.now();
     const hora = resposta.ok ? await resposta.json() : null;
     // resposta lenta erra muito: só vale se voltou rápido
-    if (typeof hora === 'number' && depois - antes < 5000) atrasoDoRelogio = hora - (antes + depois) / 2;
+    // a medida erra até metade da ida e volta: menos de 1 s de diferença é relógio certo, e fica zero
+    if (typeof hora === 'number' && depois - antes < 3000) {
+      const medido = hora - (antes + depois) / 2;
+      atrasoDoRelogio = Math.abs(medido) < 1000 ? 0 : medido;
+    }
   } catch {
     // sem internet: fica a última diferença conhecida
   }
@@ -5078,7 +5124,6 @@ function marcarBotaoDoChat() {
 }
 
 const AVISOS_DO_SISTEMA = { venda: 'venda', shiny: 'brilhante', elo: 'conquista' };
-const GIRAM = new Set([...Object.keys(AVISOS_DO_SISTEMA), 'presente']);
 
 function desenharMensagens() {
   marcarBotaoDoChat();
@@ -5094,8 +5139,6 @@ function desenharMensagens() {
   }
   lista.dataset.assinatura = assinatura;
   const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
-  // a borda só gira nas últimas do Sistema: as mais antigas ficam paradas, que é bem mais leve
-  const girando = new Set(exibidas.filter((m) => GIRAM.has(m.tipo)).slice(-6).map((m) => m.id));
   lista.replaceChildren(...exibidas.map((m) => {
     const quem = el('b', 'quem');
     quem.textContent = m.nome.slice(0, 20);
@@ -5105,24 +5148,24 @@ function desenharMensagens() {
     hora.textContent = new Date(m.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     if (m.tipo === 'ovo') { // aviso de raide: só o Sistema fala
       const linha = el('div', `fala ovo${m.lendario ? ' lendario' : ''}`);
-      linha.append(el('b', 'sistema parado', '★ Sistema'), ' ', document.createTextNode(m.texto), ' ', hora);
+      linha.append(el('b', 'sistema', '★ Sistema'), ' ', document.createTextNode(m.texto), ' ', hora);
       return linha;
     }
     if (m.tipo === 'presente') { // presente do dono: só o Sistema fala, com o Pokémon para tocar
       const linha = el('div', `fala ${m.pokemon?.shiny ? 'brilhante' : 'conquista'}`);
-      linha.append(el('b', `sistema${girando.has(m.id) ? '' : ' parado'}`, '★ Sistema'), ' ', ...falaDe(m), ' ', hora);
+      linha.append(el('b', 'sistema', '★ Sistema'), ' ', ...falaDe(m), ' ', hora);
       return linha;
     }
     // venda, shiny e elo são avisos do jogo: quem fala é o Sistema, e o nome de quem fez vem no texto
     const classe = AVISOS_DO_SISTEMA[m.tipo];
     if (classe) {
       const linha = el('div', `fala ${classe}`);
-      linha.append(el('b', `sistema${girando.has(m.id) ? '' : ' parado'}`, '★ Sistema'), ' ', quem, seloAdm(m.autor), ' ', ...falaDe(m), ' ', hora);
+      linha.append(el('b', 'sistema', '★ Sistema'), ' ', quem, seloAdm(m.autor), ' ', ...falaDe(m), ' ', hora);
       return linha;
     }
     // quem fala: o rostinho do treinador e o balão com a borda que a pessoa escolheu no perfil
-    // vale o visual mais novo da pessoa: trocar a borda muda também as mensagens antigas
-    const vis = m.autor === aparelho.id ? meuVisual() : visuais.get(m.autor) ?? lerVisual(m.v) ?? VISUAL_PADRAO;
+    // cada mensagem fica com o visual de quando foi mandada: trocar de boneco ou borda só muda as novas
+    const vis = lerVisual(m.v) ?? VISUAL_PADRAO;
     const linha = el('div', `fala jogador${m.autor === aparelho.id ? ' minha' : ''}${m.enviando ? ' enviando' : ''}`);
     const balao = el('div', `balao b-${BORDAS[vis.o].classe}`);
     balao.append(quem, seloAdm(m.autor), ' ', hora, el('br'), ...falaDe(m), ...fileiraDoTime(m));
@@ -5510,8 +5553,22 @@ const poderNaArena = (p) => {
 const forcaDoTime = (time) => Math.round(time.reduce((soma, p) => soma + poderNaArena(p), 0));
 
 // a vantagem de tipo também vale menos aqui (2x vira 1,4x)
-const danoPvP = (de, para) => Math.max(1, Math.round(0.5 * de.atk * (de.atk / (de.atk + para.def))
-  * Math.sqrt(efeito(de.p.id, para.p.id)) * (0.9 + Math.random() * 0.2)));
+const danoPvP = (de, para, sorte = Math.random) => Math.max(1, Math.round(0.5 * de.atk * (de.atk / (de.atk + para.def))
+  * Math.sqrt(efeito(de.p.id, para.p.id)) * (0.9 + sorte() * 0.2)));
+
+// A luta da arena sorteia tudo de uma semente e anda em passos fixos: com os mesmos times e a mesma semente
+// ela se repete igualzinha, e é assim que o histórico mostra o replay sem guardar a luta inteira
+const PASSO_PVP = 1 / 30;
+function sorteadorDe(semente) { // mulberry32
+  let a = semente >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 // ---------- a luta ----------
 
@@ -5531,16 +5588,17 @@ function lugarNaLuta(p, i, lado) {
   return { x: lado ? 720 - x : x, y: FILEIRAS_NO_CAMPO[Math.floor(p.c / 3)] };
 }
 
-function criarLuta(meu, deles) {
+function criarLuta(meu, deles, semente) {
+  const sorte = semente === undefined ? Math.random : sorteadorDe(semente);
   const unidades = [meu, deles].flatMap((time, lado) => time.map((p, i) => {
     const atributo = atributosPvP(p);
     return {
       p, lado, ...atributo, vida: atributo.hp, ...(p.id === DITTO && { ditto: p }),
       ...lugarNaLuta(p, i, lado),
-      golpe: Math.random(),
+      golpe: sorte(),
     };
   }));
-  return { unidades, t: 0, tiros: [], textos: [], fim: null };
+  return { unidades, t: 0, tiros: [], textos: [], fim: null, sorte };
 }
 
 const vivosDo = (luta, lado) => luta.unidades.filter((u) => u.lado === lado && u.vida > 0);
@@ -5564,7 +5622,13 @@ function passoDaLuta(luta, dt) {
   if (luta.fim || luta.t < COMECO_PVP) return;
 
   // ordem sorteada a cada passo, para nenhum lado bater sempre primeiro
-  for (const u of [...luta.unidades].sort(() => Math.random() - 0.5)) {
+  const ordem = [...luta.unidades];
+  const sorte = luta.sorte ?? Math.random;
+  for (let i = ordem.length - 1; i > 0; i--) {
+    const j = Math.floor(sorte() * (i + 1));
+    [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
+  }
+  for (const u of ordem) {
     if (u.vida <= 0) continue;
     const alvo = vivosDo(luta, 1 - u.lado).sort((a, b) => entre(u, a) - entre(u, b))[0];
     if (!alvo) break;
@@ -5575,7 +5639,7 @@ function passoDaLuta(luta, dt) {
     if (u.andando) aproximar(u, alvo, 110, dt, ALCANCE_PVP);
     else if ((u.golpe -= dt) <= 0) {
       u.golpe = INTERVALO_PVP;
-      const valor = danoPvP(u, alvo);
+      const valor = danoPvP(u, alvo, sorte);
       alvo.vida = Math.max(0, alvo.vida - valor);
       const tipo = tipoDoGolpe(u.p.id);
       luta.tiros.push({ de: { x: u.x, y: u.y }, ate: { x: alvo.x, y: alvo.y }, tipo, t: 0 });
@@ -5694,17 +5758,27 @@ function entrarNaLuta(rival) {
   const perda = Math.min(perdaNaDerrota(meus), meus);
   liga.pontos -= perda;
   liga.derrotas++;
-  const partida = { luta: criarLuta(timeDaArena().map(noNivelDaArena), rival.time.map(noNivelDaArena)), uids: idsDaArena(), rival, meus, perda, antes: performance.now(), encerrada: false };
+  const semente = Math.floor(Math.random() * 2 ** 31);
+  const meuTime = timeDaArena().map(noNivelDaArena);
+  const timeDeles = rival.time.map(noNivelDaArena);
+  // o histórico guarda uma cópia: a luta não mexe nos times, mas o replay precisa deles como estavam
+  const copia = { semente, meu: JSON.parse(JSON.stringify(meuTime)), deles: JSON.parse(JSON.stringify(timeDeles)) };
+  const partida = { luta: criarLuta(meuTime, timeDeles, semente), copia, uids: idsDaArena(), rival, meus, perda, antes: performance.now(), sobra: 0, encerrada: false };
   guardarNaConta();
   return partida;
 }
 
 function abrirLuta(rival) {
-  emCurso = entrarNaLuta(rival);
+  mostrarLuta(entrarNaLuta(rival));
+}
+
+// a luta na tela: a de verdade e o replay do histórico
+function mostrarLuta(partida) {
+  emCurso = partida;
   emCurso.luta.comSom = true;
   $('#arena .linha').replaceChildren(botao('Pular', () => {
     emCurso.luta.comSom = false;
-    while (!emCurso.luta.fim) passoDaLuta(emCurso.luta, 0.1);
+    while (!emCurso.luta.fim) passoDaLuta(emCurso.luta, PASSO_PVP);
     passoDaLuta(emCurso.luta, 1); // limpa os golpes que sobraram
     encerrarLuta();
     desenharArena();
@@ -5716,9 +5790,15 @@ function abrirLuta(rival) {
 
 function animarLuta(agora) {
   if (!emCurso) return;
-  const dt = Math.max(0, Math.min(0.1, (agora - emCurso.antes) / 1000));
+  // o tempo da tela anda em passos fixos (sobra o resto para o próximo quadro): assim a luta é a mesma do replay
+  emCurso.sobra += Math.max(0, Math.min(0.1, (agora - emCurso.antes) / 1000));
   emCurso.antes = agora;
-  passoDaLuta(emCurso.luta, dt);
+  while (emCurso.sobra >= PASSO_PVP && !emCurso.luta.fim) {
+    passoDaLuta(emCurso.luta, PASSO_PVP);
+    emCurso.sobra -= PASSO_PVP;
+  }
+  if (emCurso.luta.fim) passoDaLuta(emCurso.luta, Math.min(0.1, emCurso.sobra)); // os golpes no ar terminam de sumir
+  if (emCurso.luta.fim) emCurso.sobra = 0;
   desenharArena();
   if (emCurso.luta.fim) encerrarLuta();
   requestAnimationFrame(animarLuta);
@@ -5757,13 +5837,63 @@ function contarResultado(partida) {
     frase += ` Treinador: +${numero(meu)} XP.`;
   }
   avisar(frase);
+  guardarNoHistorico(partida);
   return frase;
+}
+
+// ---------- histórico: as últimas 5 batalhas, com replay ----------
+
+const HISTORICO_DA_ARENA = 5;
+function guardarNoHistorico(partida) {
+  const { rival, copia, luta } = partida;
+  const venceu = !!luta.fim.venceu;
+  const lembranca = {
+    quando: Date.now(), venceu, sozinha: !!partida.sozinha, meus: partida.meus,
+    mudanca: venceu ? partida.ganho ?? 0 : -(partida.perda ?? 0),
+    rival: { id: rival.id, nome: rival.nome, pontos: rival.pontos }, ...copia,
+  };
+  estado.liga.historico = [lembranca, ...(estado.liga.historico ?? [])].slice(0, HISTORICO_DA_ARENA);
+}
+
+// refaz a luta com a mesma semente; não conta pontos nem XP
+function assistirReplay(h) {
+  if (emCurso || procurando || ginasio) return;
+  mostrarLuta({
+    luta: criarLuta(JSON.parse(JSON.stringify(h.meu)), JSON.parse(JSON.stringify(h.deles)), h.semente),
+    rival: h.rival, meus: h.meus, ganho: Math.max(0, h.mudanca), perda: Math.max(0, -h.mudanca),
+    antes: performance.now(), sobra: 0, encerrada: false, replay: true,
+  });
+}
+
+function listaDoHistorico() {
+  const lista = el('div', 'historico-arena');
+  const historico = estado.liga.historico ?? [];
+  if (!historico.length) lista.append(el('p', 'nota', 'Suas batalhas aparecem aqui.'));
+  for (const h of historico) {
+    const linha = el('div', `batalha-${h.venceu ? 'vitoria' : 'derrota'}`);
+    const texto = el('span');
+    const hora = new Date(h.quando).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    texto.innerHTML = `${h.venceu ? '✅ Vitória contra' : '❌ Derrota para'} <b></b> · ${h.mudanca >= 0 ? '+' : ''}${h.mudanca} pontos<br><small>${hora}${h.sozinha ? ' · automática' : ''}</small>`;
+    texto.querySelector('b').textContent = h.rival.nome.slice(0, 20);
+    linha.append(texto, botao('▶ Replay', () => assistirReplay(h), 'lutar'));
+    lista.append(linha);
+  }
+  return lista;
 }
 
 // dá o resultado uma vez só
 function encerrarLuta() {
   if (emCurso.encerrada) return;
   emCurso.encerrada = true;
+  if (emCurso.replay) { // só assistindo: nada muda no jogo
+    $('#arena p').textContent = `Replay: ${emCurso.luta.fim.venceu ? 'você venceu' : 'você perdeu para'} ${emCurso.rival.nome}.`;
+    $('#arena .linha').replaceChildren(botao('Fechar', () => {
+      emCurso = null;
+      $('#arena').classList.add('hidden');
+      mudou();
+    }, 'comprar'));
+    return;
+  }
   const frase = contarResultado(emCurso);
   const curta = frase.replace('⚔ Arena: ', '');
   $('#arena p').textContent = curta[0].toUpperCase() + curta.slice(1);
@@ -5903,7 +6033,7 @@ async function arenaSozinha() {
     else if (estado.autoArena && podeSincronizar()) {
       const partida = entrarNaLuta(rivais[sorteio(0, rivais.length - 1)]);
       partida.sozinha = true;
-      while (!partida.luta.fim) passoDaLuta(partida.luta, 0.1);
+      while (!partida.luta.fim) passoDaLuta(partida.luta, PASSO_PVP);
       contarResultado(partida);
       sujo = true;
       guardarNaConta();
@@ -6155,7 +6285,8 @@ function abaArena(aba) {
   const mostrar = botao('📣 Mostrar o time no chat', mostrarTimeNoChat, 'lutar');
   mostrar.disabled = !time.length;
 
-  aba.append(cartao, lutar, erro, el('h4', null, `Time da arena · Nv ${NIVEL_NA_ARENA} · força ${numero(forcaDoTime(time))}`), grade, aviso, montar, posicionar, mostrar);
+  aba.append(cartao, lutar, erro, el('h4', null, `Time da arena · Nv ${NIVEL_NA_ARENA} · força ${numero(forcaDoTime(time))}`), grade, aviso, montar, posicionar, mostrar,
+    el('h4', null, 'Últimas batalhas'), listaDoHistorico());
   atualizarBotaoDaArena();
 }
 
@@ -6574,15 +6705,19 @@ function missoesDaPokedex(aba) {
   for (const r of REGIOES_COM_GINASIO) linha.append(botao(r, () => { regiaoDasMissoes = r; mudou(); }, r === regiaoDasMissoes ? 'on' : ''));
   const ganhas = Array.from({ length: GINASIOS_POR_REGIAO }, (_, k) => primeira + k + 1).filter((n) => estado.insignias[n]).length;
   aba.append(linha, el('p', null, `Insígnias de ${regiaoDasMissoes}: <b>${ganhas}/${GINASIOS_POR_REGIAO}</b>`), faixaDeInsignias(mascaraDeInsignias(), regiao));
-  const premios = [
+  aba.append(premioDaRegiao(...premiosDosGinasios()[regiao]));
+  for (let i = primeira; i <= ate; i++) aba.append(cartaoDaMissao(i));
+  if (ate < ultima) aba.append(el('p', null, 'A próxima missão aparece quando você resgatar esta.'));
+}
+
+// o prêmio das 8 insígnias de cada região: [ícone, nome, o que faz, se você já tem]. A Bolsa também mostra
+function premiosDosGinasios() {
+  return [
     ['amulet-coin', 'Amuleto de Doces', `+${Math.round(BONUS_DO_AMULETO * 100)}% de chance de doce`, temAmuleto()],
     ['muscle-band', 'Faixa Muscular', `+${Math.round(BONUS_DA_FAIXA * 100)}% de dano nas hunts`, temFaixa()],
     ['catching-charm', 'Amuleto de Captura', `+${Math.round(BONUS_DE_CAPTURA * 100)}% de chance de captura nas hunts`, temAmuletoDeCaptura()],
     ['up-grade', 'Melhoria de Incubadora', `os ovos chocam com ${Math.round(MELHORIA_DA_INCUBADORA * 100)}% menos tempo`, temMelhoriaDeIncubadora()],
   ];
-  aba.append(premioDaRegiao(...premios[regiao]));
-  for (let i = primeira; i <= ate; i++) aba.append(cartaoDaMissao(i));
-  if (ate < ultima) aba.append(el('p', null, 'A próxima missão aparece quando você resgatar esta.'));
 }
 
 // ---------- a luta no ginásio: um contra um, com troca ----------
@@ -7599,12 +7734,12 @@ function abrirCenaDaRaide(raide) {
   const r = criarRaide(raide);
   const meu = r.jogadores.find((j) => j.uid === aparelho.id);
   const naTela = meu ? [meu, ...r.jogadores.filter((j) => j !== meu)] : r.jogadores;
-  const aoVivo = Date.now() < res.fim;
+  const aoVivo = agoraNoServidor() < res.fim;
   cena = {
     raide, res, r, meu, naTela, aoVivo, modo: 'luta',
     desfecho: desfechoDe(raide), // o que as Premier Balls vão mostrar
     lugares: lugaresDaRaide(naTela.length),
-    inicio: aoVivo ? raide.comeca : Date.now(),
+    inicio: aoVivo ? raide.comeca : agoraNoServidor(),
     efeitos: [], queda: new Map(), ataqueEm: -9, rodape: '',
     ctx: modal.querySelector('canvas').getContext('2d'),
   };
@@ -7638,7 +7773,7 @@ function botoesDaCena() {
 
 function pularNaCena() {
   if (cena.modo === 'capturar') cena.capturaEm = 1; // direto para o último arremesso
-  else cena.inicio = Date.now() - (RAIDE_ENTRADA_S + cena.res.duracao + 2) * 1000;
+  else cena.inicio = agoraNoServidor() - (RAIDE_ENTRADA_S + cena.res.duracao + 2) * 1000;
 }
 
 // ---------- desenho ----------
@@ -7825,7 +7960,7 @@ function rodapeDaCena(texto) {
 
 function cenaDaLuta() {
   const { r, raide, meu, res } = cena;
-  const t = (Date.now() - cena.inicio) / 1000;
+  const t = (agoraNoServidor() - cena.inicio) / 1000;
   cenarioDaRaide();
   if (t < RAIDE_ENTRADA_S && r.jogadores.length) {
     gentesDaRaide({ comPokemon: false, centro: () => pintarChefe(t) });
@@ -7958,6 +8093,8 @@ const RAIDE_NA_TELA = 48 * 3600 * 1000; // os cards somem antes, para não empil
 const RAIDE_HISTORICO = 10; // as últimas raides acabadas que ficam na tela, com ou sem você
 const RAIDE_ESPERAS = [[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']];
 const DOCES_DA_RAIDE = 10; // de quem captura o Pokémon da raide: doces dele, só aqui e só se capturar
+// desde a Exp Candy nas raides, a captura paga Exp Candy no lugar dos doces
+const docesDaRaide = (raide) => (raide.comeca >= EXP_CANDY_NA_RAIDE_MS ? 0 : DOCES_DA_RAIDE);
 
 let raides = []; // as lançadas pelo dono e as automáticas; mais nova primeiro
 let manuais = [];
@@ -7989,7 +8126,7 @@ function resultadoDe(raide) {
 
 const faseDaRaide = (raide) => {
   const res = resultadoDe(raide);
-  return !res ? 'espera' : Date.now() < res.fim ? 'luta' : 'acabou';
+  return !res ? 'espera' : agoraNoServidor() < res.fim ? 'luta' : 'acabou';
 };
 const confirmei = (raide) => !!raide.jogadores?.[aparelho.id];
 const naTurma = (raide) => turmaDaRaide(raide).some((j) => j.uid === aparelho.id);
@@ -8031,14 +8168,15 @@ function receberCaptura(raide) {
     ganharXpDaConta(20 + (estado.capturados[d.p.id] ? 0 : 100) + (d.p.shiny ? 500 : 0));
     if (d.p.shiny) estado.shinyPegos++;
     guardar(d.p);
-    ganharDoces(d.p.id, DOCES_DA_RAIDE);
+    const doces = docesDaRaide(raide);
+    if (doces) ganharDoces(d.p.id, doces);
     // o chat leva a hora em que a raide acabou, não a hora em que você abriu o jogo
-    const hora = Math.min(resultadoDe(raide).fim, Date.now());
-    avisar(`🔥 Capturou ${ESPECIES[d.p.id].nome} na raide e ganhou ${DOCES_DA_RAIDE} doces dele${eCandy}.`, { id: d.p.id, nivel: d.p.nivel, a: d.p.a, d: d.p.d, s: d.p.s, shiny: d.p.shiny });
+    const hora = Math.min(resultadoDe(raide).fim, agoraNoServidor());
+    avisar(`🔥 Capturou ${ESPECIES[d.p.id].nome} na raide${doces ? ` e ganhou ${doces} doces dele${eCandy}` : candy ? ` e ganhou ${candy} Exp Candy` : ''}.`, { id: d.p.id, nivel: d.p.nivel, a: d.p.a, d: d.p.d, s: d.p.s, shiny: d.p.shiny });
     if (d.p.shiny) aoCapturarShiny(d.p, hora, ` na raide nível ${raide.nivel}`);
     else if (raide.nivel >= 4) { // com raide de hora em hora, os níveis de baixo encheriam o chat
       publicarNoChat(turmaAtual(), 'elo', `capturou um ${ESPECIES[d.p.id].nome} na raide nível ${raide.nivel}`,
-        Date.now() - hora > ATRASO_QUE_CONTA ? hora : undefined,
+        agoraNoServidor() - hora > ATRASO_QUE_CONTA ? hora : undefined,
         { pokemon: { id: d.p.id, nivel: d.p.nivel, a: d.p.a, d: d.p.d, s: d.p.s, shiny: false } }).catch(() => {});
     }
     ultimaLeitura = 0; // o chat relê logo
@@ -8055,7 +8193,7 @@ function janelaDaCaptura(raide, d) {
   janela(`<img class="grande" alt="" src="${retrato(raide.chefe, d.premio.shiny)}">
     <h3>${d.pegou ? `Você capturou o ${nome}!` : `Você não capturou o ${nome}`}</h3>
     <p>Raide nível ${raide.nivel} · ${d.pegou ? `na ${d.usadas}ª de ${d.total} Premier Balls · IV ${ivPct(d.p)}%`
-    : `as ${d.total} Premier Balls quebraram`}</p>${d.pegou ? `<p>🍬 +${DOCES_DA_RAIDE} doces de ${ESPECIES[familia(d.p.id)].nome}</p>` : ''}${
+    : `as ${d.total} Premier Balls quebraram`}</p>${d.pegou && docesDaRaide(raide) ? `<p>🍬 +${docesDaRaide(raide)} doces de ${ESPECIES[familia(d.p.id)].nome}</p>` : ''}${
     expCandyDaRaide(raide, d.pegou) ? `<p>🍭 +${expCandyDaRaide(raide, d.pegou)} Exp Candy</p>` : ''}`,
   [['Ver a batalha', () => abrirCenaDaRaide(raide)], ['Ok', null, 'comprar']]);
 }
@@ -8107,7 +8245,7 @@ const timeParaRaide = (raide) => idsDoTimeDaRaide(raide).map(doUid)
 
 // guarda o time montado só para uma raide. Sem lista, ou igual ao seu time, ela volta a acompanhar o seu
 function marcarTimeDaRaide(raide, uids) {
-  for (const [id, t] of Object.entries(estado.timesPontuais)) if (!(t.comeca > Date.now())) delete estado.timesPontuais[id];
+  for (const [id, t] of Object.entries(estado.timesPontuais)) if (!(t.comeca > agoraNoServidor())) delete estado.timesPontuais[id];
   if (!uids?.length || uids.join() === estado.time.join()) delete estado.timesPontuais[raide.id];
   else estado.timesPontuais[raide.id] = { uids: [...uids], comeca: raide.comeca };
 }
@@ -8248,8 +8386,8 @@ const autosDaChave = (chave) => {
   const n = Number(chave.slice(1));
   return chave[0] === 'r' ? [raideDaRodada(n)] : Array.from({ length: OVOS_POR_HORA }, (_, vaga) => raideDaHora(n, vaga));
 };
-const passouDoPrazo = (comeca) => comeca <= Date.now() - RAIDE_PRAZO;
-const rodadaAtual = () => Math.floor(Date.now() / RODADA_MS);
+const passouDoPrazo = (comeca) => comeca <= agoraNoServidor() - RAIDE_PRAZO;
+const rodadaAtual = () => Math.floor(agoraNoServidor() / RODADA_MS);
 // as raides que esperam, as que estão lutando e as do histórico: a rodada de agora, a anterior, a que pode estar
 // lutando e as RAIDE_HISTORICO de antes
 const rodadasQueImportam = () => Array.from({ length: RAIDE_HISTORICO + 3 }, (_, i) => rodadaAtual() - RAIDE_HISTORICO - 2 + i)
@@ -8374,7 +8512,7 @@ function apararHistorico() {
 // e os outros ainda precisam dela para calcular o resultado). Poucas de cada vez
 async function limparRaidesVelhas() {
   const prontas = estado.faxinaDeRaides
-    .filter((id) => (autoDoId(id)?.comeca ?? 0) < Date.now() - RAIDE_PRAZO - HORA_MS).slice(0, 3);
+    .filter((id) => (autoDoId(id)?.comeca ?? 0) < agoraNoServidor() - RAIDE_PRAZO - HORA_MS).slice(0, 3);
   for (const id of prontas) {
     const auto = autoDoId(id);
     if (auto) {
@@ -8409,8 +8547,8 @@ function avisosDeRaide() {
     if (raide.nivel >= 4) avisos.push(aviso(raide, n * RODADA_MS));
   }
   for (const r of manuais) {
-    if (r.comeca < Date.now() - 3 * HORA_MS) continue;
-    avisos.push(aviso(r, Math.min(r.comeca - 30 * 60000, Date.now())));
+    if (r.comeca < agoraNoServidor() - 3 * HORA_MS) continue;
+    avisos.push(aviso(r, Math.min(r.comeca - 30 * 60000, agoraNoServidor())));
   }
   return avisos;
 }
@@ -8422,7 +8560,7 @@ function anunciarRaide() {
   if (!novas.length || aparelho.raideVista === chave) return;
   aparelho.raideVista = chave;
   guardarAparelho();
-  const min = Math.max(1, Math.round((Math.min(...novas.map((r) => r.comeca)) - Date.now()) / 60000));
+  const min = Math.max(1, Math.round((Math.min(...novas.map((r) => r.comeca)) - agoraNoServidor()) / 60000));
   const frase = `${novas.length > 1 ? 'Raides' : 'Raide'}: ${novas.map(nomeComEstrelas).join(' e ')}. A luta é em ${min} min! Vá até a aba Raides e monte o seu time`;
   avisar(`🔥 ${frase}`);
   comemorar(`🔥 ${frase}`);
@@ -8449,7 +8587,7 @@ function atualizarRaides(forcar = false) {
     desenharCartoesDaRaide();
   }
   for (const conta of document.querySelectorAll('.raide-conta')) {
-    const resta = Math.max(0, Math.ceil((Number(conta.dataset.comeca) - Date.now()) / 1000));
+    const resta = Math.max(0, Math.ceil((Number(conta.dataset.comeca) - agoraNoServidor()) / 1000));
     conta.textContent = `Começa em ${String(Math.floor(resta / 60)).padStart(2, '0')}:${String(resta % 60).padStart(2, '0')}`;
   }
 }
@@ -8517,19 +8655,19 @@ function lancarRaide() {
     const resposta = await fetch(await comToken(urlDasRaides()), { cache: 'no-store' }).catch(() => null);
     if (!resposta?.ok) return janela('<p class="alerta">Não consegui falar com o banco. Tente de novo.</p>', [['Ok']]);
     const todas = (await resposta.json()) ?? {};
-    if (Object.values(todas).some((r) => r?.comeca > Date.now())) return janela('<p>Já tem uma raide extra marcada.</p>', [['Ok']]);
+    if (Object.values(todas).some((r) => r?.comeca > agoraNoServidor())) return janela('<p>Já tem uma raide extra marcada.</p>', [['Ok']]);
     // as antigas são apagadas aqui, para o banco não crescer
     for (const [id, r] of Object.entries(todas)) {
-      if (!(r?.comeca > Date.now() - RAIDE_PRAZO)) await mexerNasRaides(`/${id}`, 'DELETE');
+      if (!(r?.comeca > agoraNoServidor() - RAIDE_PRAZO)) await mexerNasRaides(`/${id}`, 'DELETE');
     }
     const nivel = escolhaDaRaide.nivel || sorteio(1, 5);
-    const chefes = chefesDoNivel(nivel, Date.now());
+    const chefes = chefesDoNivel(nivel, agoraNoServidor());
     await mexerNasRaides(`/${idAleatorio()}`, 'PUT', {
       nivel,
       chefe: chefes[sorteio(0, chefes.length - 1)],
       shiny: false, // o shiny agora é sorteado para cada um, na captura
       semente: crypto.getRandomValues(new Uint32Array(1))[0],
-      comeca: Date.now() + espera * 60000,
+      comeca: agoraNoServidor() + espera * 60000,
     });
     await relerRaides();
     painelDeEventos();
@@ -8549,7 +8687,7 @@ function secaoDeRaideDoDono() {
   const aviso = el('p', null, 'A cada 10 minutos aparece uma raide sozinha. Aqui você lança uma extra.');
   const marcada = manuais.find((r) => faseDaRaide(r) === 'espera');
   if (marcada) {
-    const falta = Math.max(0, Math.ceil((marcada.comeca - Date.now()) / 60000));
+    const falta = Math.max(0, Math.ceil((marcada.comeca - agoraNoServidor()) / 60000));
     return [titulo, aviso, el('p', null, `Raide extra de nível ${marcada.nivel} marcada: começa em ${falta} min.`),
       botao('Cancelar raide', () => cancelarRaide(marcada), 'vender lutar')];
   }
@@ -8680,7 +8818,7 @@ function desenharCartoesDaRaide() {
   const por = { espera: cartaoDeEspera, luta: cartaoDeLuta, acabou: cartaoDeResultado };
   const peso = { espera: 0, luta: 0, acabou: 1 };
   // a que já passou da hora e ainda não foi lida não aparece como se estivesse esperando
-  const ordem = raides.filter((r) => r.comeca > Date.now() - RAIDE_NA_TELA && (faseDaRaide(r) !== 'espera' || Date.now() < r.comeca + 60000))
+  const ordem = raides.filter((r) => r.comeca > agoraNoServidor() - RAIDE_NA_TELA && (faseDaRaide(r) !== 'espera' || agoraNoServidor() < r.comeca + 60000))
     .sort((a, b) => peso[faseDaRaide(a)] - peso[faseDaRaide(b)] || b.comeca - a.comeca);
   let acabadas = 0;
   // o histórico são as últimas que aconteceram; fora dele só fica a que ainda tem prêmio esperando vaga na caixa
@@ -8738,6 +8876,7 @@ const DICAS = {
       `Toque em um Pokémon para caçar. Em "Escolher vários" dá para juntar até ${HUNT_MAX}.`,
       'O mapa muda conforme o tipo do primeiro da hunt.',
       'Os selvagens vêm em ondas de 5.',
+      'Toque na bolsa do canto do mapa para ver as suas bolas, poções e itens, e escolher qual bola usar.',
       `O selvagem luta com o nível da área, mas chega na sua caixa com ${Math.round(NIVEL_NA_CAPTURA * 100)}% dele (Nv 89 vira ${nivelCapturado(89)}). Para ele ficar forte, é treinar.`,
       'Lendários não aparecem na caçada: só dá para pegar nas raides.',
       'Quem é evolução de outro Pokémon não aparece na caçada: cace o anterior e evolua com doces. Se quiser o shiny, cace o shiny do anterior e evolua.',
@@ -8907,7 +9046,6 @@ const DICAS = {
       `Não precisa estar jogando: o resultado chega quando você abrir o jogo, em até ${RAIDE_PRAZO / 86400000} dias.`,
       'O seu pode vir shiny, sorteado para cada pessoa (veja a coluna Shiny). Shiny tem o dobro da chance por bola.',
       'Todo capturado em raide vem com IV de 67% para cima (shiny, de 82%).',
-      `Quem captura ganha também ${DOCES_DA_RAIDE} doces do Pokémon capturado. Sem captura, sem doces.`,
       `Se o chefe cair, todos ganham Exp Candy, e quem captura ganha mais: ${Object.entries(EXP_CANDY_DA_RAIDE).map(([n, [sem, com]]) => `${n}★ ${sem} (${com} capturando)`).join(', ')}.`,
     ], el('table', 'raides', `<tr><th>Nível</th><th>Pode sair</th><th>Por bola</th><th>Shiny</th><th>Vem no Nv</th></tr>${Object.entries(RAIDES)
       .map(([n, r]) => `<tr><td>${n}</td><td>${chefesDoNivel(n, Date.now()).map((id) => ESPECIES[id].nome).join(', ')}</td><td>${emPct(r.chance)}</td><td>1 em ${Math.round(1 / r.shiny)}</td><td>${r.premio}</td></tr>`).join('')}`)],
@@ -9360,6 +9498,15 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '10.12.26.26',
+    itens: [
+      '🧭 <b>Menu com ícones</b> e 🎒 <b>Bolsa no mapa:</b> toque na bolsa do canto da Hunt para ver bolas, poções e itens e escolher qual bola usar.',
+      '⚔ <b>Histórico da Arena:</b> veja as suas últimas 5 batalhas e assista o replay.',
+      '💬 O jogo agora <b>abre no Chat</b>; as mensagens guardam o visual de quando foram mandadas, e as do Sistema ficaram mais leves.',
+      '🔥 <b>Raides:</b> quem captura agora ganha Exp Candy no lugar dos doces; e corrigida a raide que travava antes de começar.',
+    ],
+  },
+  {
     versao: '10.12.26.25',
     itens: [
       '🙂 <b>Fotinho no topo:</b> o rosto do seu treinador aparece ao lado do nickname. Tocar nele abre o seu perfil.',
@@ -9370,13 +9517,6 @@ const ATUALIZACOES = [
     versao: '10.12.26.24',
     itens: [
       '🔧 <b>Correção:</b> o rosto do treinador no perfil e na tela de escolha não fica mais torto.',
-    ],
-  },
-  {
-    versao: '10.12.26.23',
-    itens: [
-      '🎨 <b>Seu treinador:</b> no seu perfil, toque em "🎨 Treinador" para escolher o boneco, a cor e a borda do balão no chat. Ele aparece no mapa, nas raides, na arena, no perfil e no chat, com o rostinho ao lado das suas mensagens.',
-      '🖼️ <b>Bordas do chat:</b> as de elo liberam com o melhor elo que você já teve na Arena (cair de elo não tira); 🏅 Mestre com as 8 insígnias de uma região; ✨ Shiny com 10 shiny capturados.',
     ],
   },
 ];
@@ -10014,7 +10154,7 @@ const $ = (s) => document.querySelector(s);
 const retrato = (id, shiny) =>
   imagem(`${SPRITES}/pokemon/versions/${geracaoDe(id) < 4 ? 'generation-iii/firered-leafgreen' : 'generation-iv/platinum'}/${shiny ? 'shiny/' : ''}${id}.png`).src;
 
-let abaAtual = 'hunt';
+let abaAtual = 'chat'; // o jogo abre no chat
 let ultimaAba = 0;
 
 // o relatório das batalhas fica guardado aqui e aparece na aba Chat, em "Batalha"
@@ -10435,6 +10575,60 @@ function cardDaBola(k) {
 function cardDaPocao(p) {
   const cura = p.cura === Infinity ? 'Enche todo o HP.' : `Cura ${p.cura} HP.`;
   return `<p>${cura}</p><p>O Bot usa sozinho quando o HP do Pokémon em campo cai.</p>`;
+}
+
+// ---------- a bolsa: abre tocando na mochila do canto do mapa ----------
+
+const iconeDoItem = (img) => `${SPRITES}/items/${img}.png`;
+
+function itemNaBolsa(img, nome, html, botoes = []) {
+  janela(`<img class="grande" alt="" src="${img}"><h3>${nome}</h3>${html}`, [...botoes, ['Voltar', abrirBolsa]]);
+}
+
+// tocar numa bola: o card dela e os botões para escolher em quem ela é usada
+function bolaNaBolsa(k) {
+  const b = BOLAS[k];
+  const usar = (campo) => () => { estado[campo] = k; mudou(); abrirBolsa(); };
+  const botoes = k === 'shiny'
+    ? [[estado.usarShinyBall ? 'Não usar nos shiny' : 'Usar nos shiny', () => { estado.usarShinyBall = !estado.usarShinyBall; mudou(); abrirBolsa(); }]]
+    : [
+      ...(estado.bolaComum === k ? [] : [['Usar nos repetidos', usar('bolaComum'), 'comprar']]),
+      ...(estado.bolaRara === k ? [] : [['Usar nos novos e shiny', usar('bolaRara'), 'comprar']]),
+    ];
+  itemNaBolsa(iconeDoItem(b.img), `${b.nome} ×${estado.bolas[k]}`, cardDaBola(k), botoes);
+}
+
+function abrirBolsa() {
+  const acoes = [];
+  const quadro = (img, qtd, nome, aoTocar, { zero = false, uso = '' } = {}) => {
+    acoes.push(aoTocar);
+    return `<button type="button" class="na-bolsa${zero ? ' zero' : ''}${uso ? ' uso' : ''}" data-i="${acoes.length - 1}">${
+      uso ? `<i>${uso}</i>` : ''}<img alt="" src="${img}"><b>${qtd}</b>${nome}</button>`;
+  };
+  const papel = (k) => {
+    if (k === 'shiny') return estado.usarShinyBall && estado.bolas.shiny > 0 ? 'shiny' : '';
+    const papeis = [estado.capturar !== 'nada' && estado.bolaComum === k && 'repetidos', estado.bolaRara === k && 'novos'].filter(Boolean);
+    return papeis.join(' e ');
+  };
+  const bolas = Object.entries(BOLAS).map(([k, b]) => quadro(iconeDoItem(b.img), `×${estado.bolas[k]}`, b.nome,
+    () => bolaNaBolsa(k), { zero: !estado.bolas[k], uso: papel(k) }));
+  const pocoes = Object.entries(POCOES).map(([k, p]) => quadro(iconeDoItem(p.img), `×${estado.pocoes[k]}`, p.nome.replace(' Poção', '').replace('Poção ', ''),
+    () => itemNaBolsa(iconeDoItem(p.img), `${p.nome} ×${estado.pocoes[k]}`, cardDaPocao(p)), { zero: !estado.pocoes[k] }));
+  const ovos = (estado.ovos.comum || 0) + (estado.ovos.raro || 0);
+  const itens = [
+    quadro(ICONE_DA_EXP_CANDY, `×${estado.expCandy}`, 'Exp Candy', () => itemNaBolsa(ICONE_DA_EXP_CANDY, `Exp Candy ×${estado.expCandy}`,
+      '<p>Dá XP a um Pokémon. Abra o card dele na aba Pokémon e use por lá.</p>'), { zero: !estado.expCandy }),
+    quadro(ICONE_DO_OVO, `×${ovos}`, 'Ovos', () => itemNaBolsa(ICONE_DO_OVO, `Ovos ×${ovos}`,
+      `<p>Comum: ${estado.ovos.comum || 0} · Raro: ${estado.ovos.raro || 0}</p><p>Para chocar, vá na aba Missões, em 🥚 Ovos.</p>`), { zero: !ovos }),
+    quadro(ICONE_DA_INCUBADORA, `×${estado.incubadoras}`, 'Incubadora', () => itemNaBolsa(ICONE_DA_INCUBADORA, `Incubadora ×${estado.incubadoras}`,
+      '<p>Choca 1 ovo e acaba. A incubadora grátis, que nunca acaba, não aparece aqui.</p>'), { zero: !estado.incubadoras }),
+    ...premiosDosGinasios().filter(([, , , tem]) => tem).map(([img, nome, faz]) => quadro(iconeDoItem(img), '✓', nome,
+      () => itemNaBolsa(iconeDoItem(img), nome, `<p>Prêmio dos ginásios: ${faz}.</p>`))),
+  ];
+  const grade = (titulo, lista) => `<h4>${titulo}</h4><div class="grade-bolsa">${lista.join('')}</div>`;
+  janela(`<h3 class="titulo-bolsa"><svg viewBox="0 0 24 24" aria-hidden="true">${MIOLO_DA_MOCHILA}</svg> Bolsa</h3>
+    ${grade('Pokébolas · toque para escolher', bolas)}${grade('Poções', pocoes)}${grade('Itens', itens)}`, [['Fechar']]);
+  for (const bt of document.querySelectorAll('#aviso .na-bolsa')) bt.onclick = () => acoes[bt.dataset.i]();
 }
 
 // uma linha da loja, com os botões de comprar 1, 10 ou 50; tocar na foto ou no nome abre o card
