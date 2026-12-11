@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261211012130">
+<meta name="versao" content="20261211022752">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -281,7 +281,9 @@ button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap:
 .estrela { color: #c08800; }
 .posto.eu { font-weight: 700; }
 .grade-raide { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-.grade-raide button { display: flex; flex-direction: column; align-items: center; padding: 2px; font-size: 12px; }
+.grade-raide button { position: relative; display: flex; flex-direction: column; align-items: center; padding: 2px; font-size: 12px; }
+.grade-raide i.ordem { position: absolute; top: 2px; left: 3px; font-style: normal; font-size: 11px; font-weight: 700; line-height: 1; }
+.grade-raide i.ordem:empty { display: none; }
 .grade-raide button.on { background: #c8f0b0; }
 #ficha .grade-raide :is(img, canvas) { width: 48px; height: 38px; object-fit: contain; }
 #ficha h3.titulo-raide { margin-top: 24px; }
@@ -452,7 +454,7 @@ h3 .rosto { margin-right: 8px; }
 .balao small { margin-left: 2px; }
 .balao .fileira { display: block; margin-top: 3px; }
 .treinador-topo { display: flex; align-items: center; gap: 10px; font-size: 17px; }
-.escolhas { display: flex; flex-wrap: wrap; gap: 6px; }
+.escolhas:not(.grade-raide) { display: flex; flex-wrap: wrap; gap: 6px; } /* as do 🎨 Treinador; o seletor de time é grade */
 .escolha { padding: 2px; border: 2px solid #c8ccd0; border-radius: 6px; background: #f6f6f6; cursor: pointer; }
 .escolha.boneco.on { border-color: #2858a8; background: #e4eeff; box-shadow: 0 0 0 1px #2858a8; }
 .escolha.boneco i { zoom: 2; }
@@ -497,13 +499,18 @@ nav svg, .titulo-bolsa i { flex: none; }
 .titulo-bolsa i.mochila { width: 40px; height: 40px; image-rendering: pixelated; background: 0 -40px / 40px 160px no-repeat; }
 #aviso h4 { margin: 10px 0 5px; text-align: left; font-size: 13px; opacity: .8; }
 .grade-bolsa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-button.na-bolsa { position: relative; display: flex; flex-direction: column; align-items: center; padding: 5px 2px 4px; min-width: 0; font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
-button.na-bolsa img { width: 36px; height: 36px; image-rendering: pixelated; }
-button.na-bolsa b { font-size: 13px; }
-button.na-bolsa.zero { opacity: .45; }
-button.na-bolsa.uso { border-color: #2858a8; background: #e4eeff; }
-button.na-bolsa i { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 9px; padding: 0 5px; border-radius: 6px; background: #2858a8; color: #fff; }
-:where(html.escuro) button.na-bolsa.uso { background: #1f3358; border-color: #6f9be8; }
+.na-bolsa { position: relative; display: flex; flex-direction: column; align-items: center; padding: 5px 2px 4px; min-width: 0; font-size: 11px; line-height: 1.2; overflow-wrap: anywhere;
+  background: #f8f8f0; border: 2px solid #c8ccd0; border-radius: 6px; }
+:where(html.escuro) .na-bolsa { background: #2a3238; border-color: #56626c; }
+.na-bolsa img { width: 36px; height: 36px; image-rendering: pixelated; }
+.na-bolsa b { font-size: 13px; }
+.na-bolsa.zero { opacity: .45; }
+
+/* Wiki */
+.wiki input[type=search] { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+.wiki td small { font-size: 11px; opacity: .75; }
+.wiki td { vertical-align: middle; }
+.wiki { text-align: left; }
 </style>
 </head>
 <body>
@@ -1177,19 +1184,19 @@ const geracaoDe = (id) => (id <= 151 ? 1 : id <= 251 ? 2 : id <= 386 ? 3 : 4);
 const TOTAL_ESPECIES = ESPECIES.length - 1;
 
 const BOLAS = {
-  poke: { nome: 'Poké Ball', mult: 1, preco: 8, img: 'poke-ball', cor: '#ff5848' },
-  great: { nome: 'Great Ball', mult: 1.5, preco: 25, img: 'great-ball', cor: '#4898ff' },
-  ultra: { nome: 'Ultra Ball', mult: 2.2, preco: 60, img: 'ultra-ball', cor: '#ffd020' },
+  poke: { nome: 'Poké Ball', mult: 1, preco: 5, img: 'poke-ball', cor: '#ff5848' },
+  great: { nome: 'Great Ball', mult: 1.5, preco: 50, img: 'great-ball', cor: '#4898ff' },
+  ultra: { nome: 'Ultra Ball', mult: 2.2, preco: 100, img: 'ultra-ball', cor: '#ffd020' },
   // só é gasta em shiny: contra eles vale 5 vezes uma Poké Ball
   shiny: { nome: 'Shiny Ball', mult: 1, multShiny: 5, preco: 100000, img: 'luxury-ball', cor: '#ffe040' },
 };
 
 // poções da loja; cura em HP (Infinity = enche tudo)
 const POCOES = {
-  pocao: { nome: 'Poção', cura: 25, preco: 15, img: 'potion' },
-  super: { nome: 'Super Poção', cura: 60, preco: 35, img: 'super-potion' },
-  hiper: { nome: 'Hiper Poção', cura: 150, preco: 80, img: 'hyper-potion' },
-  max: { nome: 'Poção Máxima', cura: Infinity, preco: 180, img: 'max-potion' },
+  pocao: { nome: 'Poção', cura: 25, preco: 25, img: 'potion' },
+  super: { nome: 'Super Poção', cura: 60, preco: 50, img: 'super-potion' },
+  hiper: { nome: 'Hiper Poção', cura: 150, preco: 100, img: 'hyper-potion' },
+  max: { nome: 'Poção Máxima', cura: Infinity, preco: 200, img: 'max-potion' },
 };
 
 // tipo atacante: [bate 2x], [bate metade], [quase nada: imunidade dos jogos]
@@ -3169,8 +3176,15 @@ let bolsaNaTela = null; // onde a bolsa foi desenhada, em pixels da tela: { x, y
 
 function desenharBolaEmUso() {
   const [x, y, lado] = [8, 8, 72];
-  bloco('#404850', x, y, lado, lado);
-  bloco('#f8f4e8', x + 3, y + 3, lado - 6, lado - 6);
+  const arredondado = (cor, dx, l, raio) => { // cantos redondos, como os botões
+    ctx.fillStyle = cor;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x + dx, y + dx, l, l, raio);
+    else ctx.rect(x + dx, y + dx, l, l); // navegador antigo: fica quadrada
+    ctx.fill();
+  };
+  arredondado('#404850', 0, lado, 12);
+  arredondado('#f8f4e8', 3, lado - 6, 9);
   const folha = imagem(FOLHA_DA_MOCHILA);
   if (folha.complete && folha.naturalWidth) ctx.drawImage(folha, 0, 64, 64, 64, x + 4, y + 4, 64, 64);
   bolsaNaTela = { x, y, l: lado, a: lado };
@@ -8262,14 +8276,15 @@ function seletorDeTime(escolhidos, explicacao, { rotulo = (p) => `Nv ${p.nivel}`
     for (const [uid, { no, p }] of botoes) {
       const lugar = escolhidos.indexOf(uid);
       no.classList.toggle('on', lugar >= 0);
-      no.querySelector('span').textContent = `${lugar >= 0 ? `${lugar + 1}º · ` : ''}${rotulo(p, lugar >= 0)}`;
+      no.querySelector('span').textContent = rotulo(p, lugar >= 0);
+      no.querySelector('i.ordem').textContent = lugar >= 0 ? `${lugar + 1}º` : ''; // selinho no canto: o card não muda de tamanho
     }
   };
 
   // os já escolhidos primeiro, depois os mais fortes
   const peso = (p) => (escolhidos.includes(p.uid) ? 1e6 : 0) + forca(p);
   for (const p of [...estado.caixa].sort((x, y) => peso(y) - peso(x))) {
-    const no = botao('<span></span>', () => {
+    const no = botao('<i class="ordem"></i><span></span>', () => {
       const lugar = escolhidos.indexOf(p.uid);
       if (lugar >= 0) escolhidos.splice(lugar, 1);
       else if (escolhidos.length < TIME_MAX) escolhidos.push(p.uid);
@@ -8857,7 +8872,7 @@ const DICAS = {
       `Toque em um Pokémon para caçar. Em "Escolher vários" dá para juntar até ${HUNT_MAX}.`,
       'O mapa muda conforme o tipo do primeiro da hunt.',
       'Os selvagens vêm em ondas de 5.',
-      'Toque na bolsa do canto do mapa para ver as suas bolas, poções e itens, e escolher qual bola usar.',
+      'Toque na mochila do canto do mapa para ver as suas bolas, poções e itens. Bolas e poções que sobram dá para vender ali, pela metade do preço da Loja.',
       `O selvagem luta com o nível da área, mas chega na sua caixa com ${Math.round(NIVEL_NA_CAPTURA * 100)}% dele (Nv 89 vira ${nivelCapturado(89)}). Para ele ficar forte, é treinar.`,
       'Lendários não aparecem na caçada: só dá para pegar nas raides.',
       'Quem é evolução de outro Pokémon não aparece na caçada: cace o anterior e evolua com doces. Se quiser o shiny, cace o shiny do anterior e evolua.',
@@ -9051,6 +9066,115 @@ function painelDeDicas(chave) {
     if (extra) caixa.append(extra);
   }
   return caixa;
+}
+
+// ---------- Wiki (menu ⚙) ----------
+// tudo o que o jogo tem, por tópico. Os textos são os mesmos do "Como funciona" de cada tela, mais o que só cabe aqui
+// (preços, chance de captura de qualquer espécie), sempre tirados das regras do jogo
+let topicoDaWiki = null;
+
+function secoesDaWiki(secoes) {
+  const caixa = el('div', 'dicas wiki');
+  for (const [titulo, itens, extra] of secoes) {
+    caixa.append(el('h4', null, titulo));
+    if (itens.length) caixa.append(el('ul', null, itens.map((item) => `<li>${item}</li>`).join('')));
+    if (extra) caixa.append(extra);
+  }
+  return caixa;
+}
+
+const ondeVive = (id) => {
+  if (LENDARIOS.has(id)) return 'Lendário: só em raide 5★';
+  const area = AREA[id];
+  if (area === undefined) return 'Não aparece na caçada: evolua o anterior';
+  return `${ROTAS[area].nome} (${ROTAS[area].regiao ?? 'Kanto'}, Nv ${ROTAS[area].niveis.join('–')})`;
+};
+
+// a chance de qualquer espécie, com os bônus que você tem agora
+function buscaDeCaptura() {
+  const caixa = el('div');
+  const campo = el('input');
+  campo.type = 'search';
+  campo.placeholder = 'Nome ou número do Pokémon';
+  const resultado = el('div');
+  const colunas = [['poke', false, 'Poké'], ['great', false, 'Great'], ['ultra', false, 'Ultra'], ['shiny', true, '✨ Shiny Ball']];
+  const mostrar = () => {
+    const q = campo.value.trim().toLowerCase();
+    if (!q) return resultado.replaceChildren(el('p', null, 'Digite para ver a chance de qualquer Pokémon.'));
+    const achados = ESPECIES.slice(1).filter((e) => e.nome.toLowerCase().includes(q) || String(e.id) === q).slice(0, 30);
+    if (!achados.length) return resultado.replaceChildren(el('p', null, 'Nenhum Pokémon com esse nome.'));
+    resultado.replaceChildren(el('table', null, `<tr><th>Pokémon</th>${colunas.map(([, , nome]) => `<th>${nome}</th>`).join('')}</tr>${achados
+      .map((e) => `<tr><td><b>${e.nome}</b> #${e.id}<br><small>${ondeVive(e.id)}</small></td>${colunas
+        .map(([bola, shiny]) => `<td>${emPct(chanceDeCaptura(e.id, bola, shiny))}</td>`).join('')}</tr>`).join('')}`));
+  };
+  campo.oninput = mostrar;
+  mostrar();
+  caixa.append(campo, resultado);
+  return caixa;
+}
+
+function tabelaDePrecos() {
+  const linha = (nome, compra, venda) => `<tr><td>${nome}</td><td>${compra}</td><td>${venda}</td></tr>`;
+  const linhas = [
+    ...Object.values(BOLAS).map((b) => linha(b.nome, dinheiro(b.preco), dinheiro(precoDeVenda(b.preco)))),
+    ...Object.values(POCOES).map((p) => linha(`${p.nome} (${p.cura === Infinity ? 'enche o HP' : `${p.cura} HP`})`, dinheiro(p.preco), dinheiro(precoDeVenda(p.preco)))),
+    linha('Exp Candy', `${DOCES_POR_EXP_CANDY} doces`, '—'),
+    linha('Incubadora', dinheiro(PRECO_DA_INCUBADORA), '—'),
+    linha(`+${VAGAS_POR_COMPRA} vagas na caixa`, `${dinheiro(PRECO_DAS_VAGAS)}, sobe a cada compra`, '—'),
+  ];
+  return el('table', null, `<tr><th>Item</th><th>Compra</th><th>Venda</th></tr>${linhas.join('')}`);
+}
+
+const multDaBola = (k) => String(BOLAS[k].mult).replace('.', ',');
+
+// [ícone, nome, detalhe, seções]
+const TOPICOS_DA_WIKI = [
+  ['🌿', 'Caçada', 'Áreas, ondas, força e o tempo fora', () => DICAS.hunt()],
+  ['🎯', 'Captura e bolas', 'A chance de cada Pokémon com cada bola', () => [
+    ['Como funciona', [
+      'Cada selvagem derrubado leva uma bola só, a que o Bot escolher. Se escapar, foi embora.',
+      'A chance depende da espécie (as fáceis, como Pidgey, e as difíceis, como Onix, seguem os jogos) e da bola.',
+      `Great Ball: ${multDaBola('great')}x a chance da Poké Ball. Ultra Ball: ${multDaBola('ultra')}x. A chance de uma bola comum vai até 90%.`,
+      `Shiny tem ${SHINY_CAPTURA}x a chance. A Shiny Ball só é gasta em shiny e ainda multiplica por ${BOLAS.shiny.multShiny}; o shiny vai até 95%.`,
+      `O Amuleto de Captura (8 insígnias de Hoenn) soma +${Math.round(BONUS_DE_CAPTURA * 100)} pontos em toda bola na caçada; o evento de captura também soma.`,
+      'Nas raides são Premier Balls, com a chance do nível da raide (veja Raides).',
+    ]],
+    ['Qualquer Pokémon', ['A chance já vem com os bônus que você tem agora.'], buscaDeCaptura()],
+    ['Na sua hunt agora', [], tabelaDeCaptura()],
+  ]],
+  ['🧬', 'Pokémon', 'IV, shiny, doces, evolução e time', () => [...DICAS.caixa().slice(1), ...DICAS.dex()]],
+  ['🛒', 'Loja e bolsa', 'Preços, venda e Exp Candy', () => [
+    ['Preços', [
+      'Na Loja você compra; na bolsa (a mochila no canto do mapa) vende bolas e poções que sobram, pela metade do preço.',
+      `${DOCES_POR_EXP_CANDY} doces de qualquer família viram 1 Exp Candy, que dá ${numero(XP_DA_EXP_CANDY)} XP. Use pela ficha do Pokémon.`,
+      `A caixa cresce até ${COMPRAS_DE_VAGAS_MAX} compras de ${VAGAS_POR_COMPRA} vagas; cada uma custa mais que a anterior.`,
+    ], tabelaDePrecos()],
+  ]],
+  ['🤖', 'Bot', 'O que o jogo faz sozinho', () => DICAS.bot()],
+  ['📋', 'Diário, missões e ovos', 'Login, missões do dia e da semana, ovos', () => DICAS.missoes().slice(0, 2)],
+  ['🏅', 'Ginásios e regiões', 'Missões da Pokédex, líderes e prêmios', () => DICAS.missoes().slice(2)],
+  ['🔥', 'Raides', 'Horários, chefes, Premier Balls e prêmios', () => DICAS.raide()],
+  ['⚔', 'Arena', 'Batalha, pontos e ligas', () => DICAS.arena()],
+  ['💰', 'Mercado', 'Anunciar e comprar de outros jogadores', () => DICAS.mercado()],
+  ['💬', 'Chat e perfil', 'Conversa, perfil e treinador', () => [
+    ['Perfil', ['Toque no seu nome, lá em cima, para ver o seu perfil: treinador, nickname, time e medalhas.']],
+    ...DICAS.chat(),
+  ]],
+  ['🏆', 'Ranking', 'Nível da conta, Pokédex e Liga', () => DICAS.ranking()],
+];
+
+function abaWiki(aba) {
+  if (topicoDaWiki === null) {
+    const lista = el('div', 'menu-engrenagem');
+    TOPICOS_DA_WIKI.forEach(([icone, nome, detalhe], i) => lista.append(botao(`<b>${icone} ${nome}</b><small>${detalhe}</small>`, () => {
+      topicoDaWiki = i;
+      desenharPainelDaEngrenagem();
+      $('#ficha .caixa').scrollTop = 0;
+    })));
+    aba.append(lista);
+    return;
+  }
+  aba.append(secoesDaWiki(TOPICOS_DA_WIKI[topicoDaWiki][3]()));
 }
 </script>
 <script>
@@ -9479,6 +9603,15 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '11.12.26.2',
+    itens: [
+      '📖 <b>Wiki</b> no menu ⚙: tudo do jogo separado por tópicos, com a chance de captura de qualquer Pokémon e a tabela de preços.',
+      '🎒 <b>Bolsa:</b> toque numa bola ou poção para vender as que sobram, pela metade do preço da Loja.',
+      '🛒 <b>Preços novos:</b> Poké Ball ₽5, Great ₽50, Ultra ₽100; poções ₽25, ₽50, ₽100 e ₽200.',
+      '🔧 Os cards do time da raide e da arena não crescem mais ao selecionar. O perfil agora abre só tocando no seu nome lá em cima.',
+    ],
+  },
+  {
     versao: '11.12.26.1',
     itens: [
       '🎒 <b>Bolsa:</b> no canto do mapa agora fica só a mochila. Toque nela para ver as bolas, poções e itens.',
@@ -9491,13 +9624,6 @@ const ATUALIZACOES = [
       '⚔ <b>Histórico da Arena:</b> veja as suas últimas 5 batalhas e assista o replay.',
       '💬 O jogo agora <b>abre no Chat</b>; as mensagens guardam o visual de quando foram mandadas, e as do Sistema ficaram mais leves.',
       '🔥 <b>Raides:</b> quem captura agora ganha Exp Candy no lugar dos doces; e corrigida a raide que travava antes de começar.',
-    ],
-  },
-  {
-    versao: '10.12.26.25',
-    itens: [
-      '🙂 <b>Fotinho no topo:</b> o rosto do seu treinador aparece ao lado do nickname. Tocar nele abre o seu perfil.',
-      '✏️ O <b>nickname</b> agora se troca no lápis da tela "🎨 Treinador", e <b>Sair da conta</b> foi para o menu ⚙.',
     ],
   },
 ];
@@ -10192,8 +10318,8 @@ function mudou() {
   desenharTopo();
   desenharAba();
   if (painelDaEngrenagem) { // o painel aberto por cima do jogo acompanha, enquanto continuar na tela
-    if ($('#topo-painel') && !$('#ficha').classList.contains('hidden')) desenharPainelDaEngrenagem();
-    else painelDaEngrenagem = null;
+    if (!$('#topo-painel') || $('#ficha').classList.contains('hidden')) painelDaEngrenagem = null;
+    else if (painelDaEngrenagem.chave !== 'wiki') desenharPainelDaEngrenagem(); // a wiki fica parada, para não perder a busca
   }
 }
 
@@ -10562,54 +10688,72 @@ function cardDaPocao(p) {
 
 const iconeDoItem = (img) => `${SPRITES}/items/${img}.png`;
 
-function itemNaBolsa(img, nome, html, botoes = []) {
-  janela(`<img class="grande" alt="" src="${img}"><h3>${nome}</h3>${html}`, [...botoes, ['Voltar', abrirBolsa]]);
+// bolas e poções que sobram podem ser vendidas aqui, pela metade do preço da Loja (como nos jogos)
+const VENDA_NA_BOLSA = 0.5;
+const precoDeVenda = (preco) => Math.floor(preco * VENDA_NA_BOLSA);
+
+// tocar num item da bolsa: o que ele faz e, se for de vender, os botões de venda
+function itemDaBolsa(item) {
+  const { img, nome, estoque, k, preco, texto } = item;
+  const qtd = estoque ? estoque[k] : item.qtd;
+  const vende = !!preco && qtd > 0;
+  const botoes = vende
+    ? [['Vender 1', () => confirmarVenda(item, 1), 'comprar'],
+      ...(qtd >= 10 ? [['Vender 10', () => confirmarVenda(item, 10), 'comprar']] : []),
+      ...(qtd > 1 && qtd !== 10 ? [[`Vender ${qtd}`, () => confirmarVenda(item, qtd), 'comprar']] : [])]
+    : [];
+  janela(`<img class="grande" alt="" src="${img}"><h3>${nome} ×${qtd}</h3>${texto}${
+    vende ? `<p>Vende por <b>${dinheiro(precoDeVenda(preco))}</b> cada.</p>` : ''}`, [...botoes, ['Voltar', abrirBolsa]]);
 }
 
-// tocar numa bola: o card dela e os botões para escolher em quem ela é usada
-function bolaNaBolsa(k) {
-  const b = BOLAS[k];
-  const usar = (campo) => () => { estado[campo] = k; mudou(); abrirBolsa(); };
-  const botoes = k === 'shiny'
-    ? [[estado.usarShinyBall ? 'Não usar nos shiny' : 'Usar nos shiny', () => { estado.usarShinyBall = !estado.usarShinyBall; mudou(); abrirBolsa(); }]]
-    : [
-      ...(estado.bolaComum === k ? [] : [['Usar nos repetidos', usar('bolaComum'), 'comprar']]),
-      ...(estado.bolaRara === k ? [] : [['Usar nos novos e shiny', usar('bolaRara'), 'comprar']]),
-    ];
-  itemNaBolsa(iconeDoItem(b.img), `${b.nome} ×${estado.bolas[k]}`, cardDaBola(k), botoes);
+function confirmarVenda(item, n) {
+  const { img, nome, estoque, k, preco } = item;
+  const total = precoDeVenda(preco) * n;
+  janela(`<img class="grande" alt="" src="${img}"><h3>Vender ${n}× ${nome}?</h3>
+    <div class="recibo">
+      <span>Preço de cada</span><b>${dinheiro(precoDeVenda(preco))}</b>
+      <span>Total</span><b>${dinheiro(total)}</b>
+      <span>Seu dinheiro</span><b>${dinheiro(estado.dinheiro)} → ${dinheiro(estado.dinheiro + total)}</b>
+      <span>Na bolsa</span><b>${estoque[k]} → ${estoque[k] - n}</b>
+    </div>`, [
+    ['Vender', () => {
+      // a caçada pode ter gastado com a janela aberta: vende só o que ainda tem
+      const vendidas = Math.min(n, estoque[k]);
+      if (vendidas <= 0) return itemDaBolsa(item);
+      const ganho = precoDeVenda(preco) * vendidas;
+      estoque[k] -= vendidas;
+      estado.dinheiro += ganho;
+      avisar(`Vendeu ${vendidas}× ${nome} por ${dinheiro(ganho)}.`);
+      mudou();
+      itemDaBolsa(item);
+    }, 'comprar'],
+    ['Cancelar', () => itemDaBolsa(item)],
+  ]);
 }
 
 function abrirBolsa() {
   const acoes = [];
-  const quadro = (img, qtd, nome, aoTocar, { zero = false, uso = '' } = {}) => {
-    acoes.push(aoTocar);
-    return `<button type="button" class="na-bolsa${zero ? ' zero' : ''}${uso ? ' uso' : ''}" data-i="${acoes.length - 1}">${
-      uso ? `<i>${uso}</i>` : ''}<img alt="" src="${img}"><b>${qtd}</b>${nome}</button>`;
+  const quadro = (item, rotulo = item.nome) => {
+    acoes.push(item);
+    const qtd = item.estoque ? item.estoque[item.k] : item.qtd;
+    return `<button type="button" class="na-bolsa${qtd ? '' : ' zero'}" data-i="${acoes.length - 1}"><img alt="" src="${item.img}"><b>${
+      item.marca ?? `×${qtd}`}</b>${rotulo}</button>`;
   };
-  const papel = (k) => {
-    if (k === 'shiny') return estado.usarShinyBall && estado.bolas.shiny > 0 ? 'shiny' : '';
-    const papeis = [estado.capturar !== 'nada' && estado.bolaComum === k && 'repetidos', estado.bolaRara === k && 'novos'].filter(Boolean);
-    return papeis.join(' e ');
-  };
-  const bolas = Object.entries(BOLAS).map(([k, b]) => quadro(iconeDoItem(b.img), `×${estado.bolas[k]}`, b.nome,
-    () => bolaNaBolsa(k), { zero: !estado.bolas[k], uso: papel(k) }));
-  const pocoes = Object.entries(POCOES).map(([k, p]) => quadro(iconeDoItem(p.img), `×${estado.pocoes[k]}`, p.nome.replace(' Poção', '').replace('Poção ', ''),
-    () => itemNaBolsa(iconeDoItem(p.img), `${p.nome} ×${estado.pocoes[k]}`, cardDaPocao(p)), { zero: !estado.pocoes[k] }));
+  const bolas = Object.entries(BOLAS).map(([k, b]) => quadro({ img: iconeDoItem(b.img), nome: b.nome, estoque: estado.bolas, k, preco: b.preco, texto: cardDaBola(k) }));
+  const pocoes = Object.entries(POCOES).map(([k, p]) => quadro({ img: iconeDoItem(p.img), nome: p.nome, estoque: estado.pocoes, k, preco: p.preco, texto: cardDaPocao(p) },
+    p.nome.replace(' Poção', '').replace('Poção ', '')));
   const ovos = (estado.ovos.comum || 0) + (estado.ovos.raro || 0);
   const itens = [
-    quadro(ICONE_DA_EXP_CANDY, `×${estado.expCandy}`, 'Exp Candy', () => itemNaBolsa(ICONE_DA_EXP_CANDY, `Exp Candy ×${estado.expCandy}`,
-      '<p>Dá XP a um Pokémon. Abra o card dele na aba Pokémon e use por lá.</p>'), { zero: !estado.expCandy }),
-    quadro(ICONE_DO_OVO, `×${ovos}`, 'Ovos', () => itemNaBolsa(ICONE_DO_OVO, `Ovos ×${ovos}`,
-      `<p>Comum: ${estado.ovos.comum || 0} · Raro: ${estado.ovos.raro || 0}</p><p>Para chocar, vá na aba Missões, em 🥚 Ovos.</p>`), { zero: !ovos }),
-    quadro(ICONE_DA_INCUBADORA, `×${estado.incubadoras}`, 'Incubadora', () => itemNaBolsa(ICONE_DA_INCUBADORA, `Incubadora ×${estado.incubadoras}`,
-      '<p>Choca 1 ovo e acaba. A incubadora grátis, que nunca acaba, não aparece aqui.</p>'), { zero: !estado.incubadoras }),
-    ...premiosDosGinasios().filter(([, , , tem]) => tem).map(([img, nome, faz]) => quadro(iconeDoItem(img), '✓', nome,
-      () => itemNaBolsa(iconeDoItem(img), nome, `<p>Prêmio dos ginásios: ${faz}.</p>`))),
+    quadro({ img: ICONE_DA_EXP_CANDY, nome: 'Exp Candy', qtd: estado.expCandy, texto: '<p>Dá XP a um Pokémon. Use no card dele, na aba Pokémon.</p><p>Não dá para vender.</p>' }),
+    quadro({ img: ICONE_DO_OVO, nome: 'Ovos', qtd: ovos,
+      texto: `<p>Comum: ${estado.ovos.comum || 0} · Raro: ${estado.ovos.raro || 0}</p><p>Choque na aba Missões, em 🥚 Ovos. Ovo não pode ser vendido.</p>` }),
+    quadro({ img: ICONE_DA_INCUBADORA, nome: 'Incubadora', qtd: estado.incubadoras, texto: '<p>Choca 1 ovo e acaba. A incubadora grátis, que nunca acaba, não aparece aqui.</p><p>Não dá para vender.</p>' }),
+    ...premiosDosGinasios().filter(([, , , tem]) => tem).map(([img, nome, faz]) => quadro({ img: iconeDoItem(img), nome, qtd: 1, marca: '✓', texto: `<p>Prêmio dos ginásios: ${faz}.</p>` })),
   ];
   const grade = (titulo, lista) => `<h4>${titulo}</h4><div class="grade-bolsa">${lista.join('')}</div>`;
   janela(`<h3 class="titulo-bolsa"><i class="mochila" style="background-image:url(${FOLHA_DA_MOCHILA})"></i> Bolsa</h3>
-    ${grade('Pokébolas · toque para escolher', bolas)}${grade('Poções', pocoes)}${grade('Itens', itens)}`, [['Fechar']]);
-  for (const bt of document.querySelectorAll('#aviso .na-bolsa')) bt.onclick = () => acoes[bt.dataset.i]();
+    ${grade('Pokébolas', bolas)}${grade('Poções', pocoes)}${grade('Itens', itens)}`, [['Fechar']]);
+  for (const bt of document.querySelectorAll('#aviso .na-bolsa')) bt.onclick = () => itemDaBolsa(acoes[bt.dataset.i]);
 }
 
 // uma linha da loja, com os botões de comprar 1, 10 ou 50; tocar na foto ou no nome abre o card
@@ -10711,7 +10855,7 @@ function abaSave(aba) {
     : '<li>Ainda sem registros: aparece aqui quando você ficar fora mais de 5 minutos.</li>'));
 }
 
-const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaDasMissoes, loja: abaLoja, mercado: abaMercado, raides: canalDeRaides, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave, instalar: abaInstalar };
+const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaDasMissoes, loja: abaLoja, mercado: abaMercado, raides: canalDeRaides, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave, instalar: abaInstalar, wiki: abaWiki };
 
 function desenharAba() {
   const aba = $('#aba');
@@ -10982,7 +11126,8 @@ let painelDaEngrenagem = null; // { chave, titulo }: o Bot ou o Salvar abertos p
 
 function menuDaEngrenagem() {
   painelDaEngrenagem = null;
-  const itens = [['Bot', 'Compra, poção e arena automáticas', () => abrirPainelDaEngrenagem('bot', 'Bot')]];
+  const itens = [['📖 Wiki', 'Tudo sobre o jogo, separado por tópicos', () => { topicoDaWiki = null; abrirPainelDaEngrenagem('wiki', 'Wiki'); }]];
+  itens.push(['Bot', 'Compra, poção e arena automáticas', () => abrirPainelDaEngrenagem('bot', 'Bot')]);
   itens.push([modoEscuro() ? '🌞 Modo claro' : '🌙 Modo escuro', modoEscuro() ? 'Voltar às cores do dia' : 'Para jogar à noite sem doer o olho',
     () => { alternarTema(); menuDaEngrenagem(); }]);
   if (!COM_LOGIN) itens.push(['Salvar / Carregar', 'Levar o progresso para outro aparelho', () => abrirPainelDaEngrenagem('save', 'Salvar / Carregar')]);
@@ -10990,7 +11135,6 @@ function menuDaEngrenagem() {
     () => { alternar('musica', musicaLigada()); menuDaEngrenagem(); }]);
   itens.push([somLigado() ? '🔊 Efeitos ligados' : '🔇 Efeitos desligados', somLigado() ? 'Golpes e bolas. Toque para desligar' : 'Toque para ligar',
     () => { alternar('som', somLigado()); menuDaEngrenagem(); }]);
-  itens.push(['Meu perfil', 'Treinador, nickname, time e medalhas', () => { fecharFicha(); meuPerfil(); }]);
   if (!noAppInstalado()) itens.push(['📲 Instalar o jogo', 'Ícone na tela inicial ou na área de trabalho', () => { plataformaEscolhida = null; abrirPainelDaEngrenagem('instalar', 'Instalar o jogo'); }]);
   if (COM_LOGIN) itens.push(['🚪 Sair da conta', 'Desconecta a conta Google deste aparelho', () => perguntar('<p>Sair da conta neste aparelho?</p>', sairDaConta)]);
   const lista = el('div', 'menu-engrenagem');
@@ -11012,7 +11156,9 @@ function desenharPainelDaEngrenagem() {
   const conteudo = el('div');
   ABAS[chave](conteudo);
   if (DICAS[chave]) conteudo.prepend(painelDeDicas(chave));
-  const topo = topoDoModal(titulo, fecharFicha, menuDaEngrenagem);
+  const noTopico = chave === 'wiki' && topicoDaWiki !== null;
+  const topo = topoDoModal(noTopico ? TOPICOS_DA_WIKI[topicoDaWiki][1] : titulo, fecharFicha,
+    noTopico ? () => { topicoDaWiki = null; desenharPainelDaEngrenagem(); } : menuDaEngrenagem);
   topo.id = 'topo-painel';
   caixa.replaceChildren(topo, conteudo);
   $('#ficha').classList.remove('hidden');
