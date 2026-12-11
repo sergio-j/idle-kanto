@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261211024042">
+<meta name="versao" content="20261211205249">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -511,6 +511,28 @@ nav svg, .titulo-bolsa i { flex: none; }
 .wiki td small { font-size: 11px; opacity: .75; }
 .wiki td { vertical-align: middle; }
 .wiki { text-align: left; }
+
+/* tutorial do Rotom: o alvo fica iluminado e o resto escurece; as janelas do jogo ficam por cima */
+#tut { position: fixed; inset: 0; z-index: 8; pointer-events: none; }
+.tut-escuro { position: absolute; inset: 0; background: #000a; }
+.tut-foco { position: fixed; display: none; border-radius: 10px; box-shadow: 0 0 0 9999px #000a; outline: 3px solid #f8d860; transition: left .2s, top .2s, width .2s, height .2s; animation: tut-pulso 1.2s ease-in-out infinite; }
+@keyframes tut-pulso { 50% { outline-color: #fff; } }
+.tut-fala { position: fixed; left: 8px; right: 8px; max-width: 520px; margin: auto; display: flex; gap: 10px; padding: 10px; pointer-events: auto; }
+.tut-fala.no-pe { bottom: 10px; }
+.tut-fala.no-alto { top: 10px; }
+.tut-fala.meio { top: 28%; }
+.tut-rotom { width: 64px; height: 64px; flex: none; align-self: flex-start; image-rendering: pixelated; animation: tut-flutua 1.6s ease-in-out infinite; }
+@keyframes tut-flutua { 50% { transform: translateY(-5px); } }
+.tut-conteudo { flex: 1; min-width: 0; }
+.tut-texto { line-height: 1.35; }
+.tut-rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.tut-rodape small { opacity: .65; }
+.tut-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tut-acoes button { padding: 4px 8px; font-size: 13px; }
+.tut-fala.sacode { animation: tut-sacode .3s; }
+@keyframes tut-sacode { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+.aviso-fa { margin: 10px 0 0; font-size: 11px; line-height: 1.3; text-align: center; opacity: .7; }
 </style>
 </head>
 <body>
@@ -547,7 +569,7 @@ nav svg, .titulo-bolsa i { flex: none; }
       <button type="button" data-aba="raides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235" /></svg><span>Raides</span></button>
       <button type="button" data-aba="chat" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1" /></svg><span>Chat</span></button>
       <button type="button" data-aba="arena"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3v5l-11 9l-4 4l-3 -3l4 -4l9 -11l5 0" /><path d="M5 13l6 6" /><path d="M14.32 17.32l3.68 3.68l3 -3l-3.365 -3.365" /><path d="M10 5.5l-2 -2.5h-5v5l3 2.5" /></svg><span>Arena</span></button>
-      <button type="button" data-aba="ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21l8 0" /><path d="M12 17l0 4" /><path d="M7 4l10 0" /><path d="M17 4v8a5 5 0 0 1 -10 0v-8" /><path d="M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /></svg><span>Ranking</span></button>
+      <button type="button" data-aba="bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2" /><path d="M12 2v4" /><path d="M9 12v.01" /><path d="M15 12v.01" /><path d="M9.5 15.5h5" /></svg><span>Bot</span></button>
     </nav>
     <div id="aba" class="caixa"></div>
   </section>
@@ -557,6 +579,7 @@ nav svg, .titulo-bolsa i { flex: none; }
   <div class="caixa">
     <p>Escolha o seu primeiro Pokémon:</p>
     <div id="iniciais" class="linha"></div>
+    <p class="aviso-fa">Idle de Kanto é um jogo feito por fã, sem fins lucrativos. Pokémon e tudo relacionado pertencem à The Pokémon Company, que reserva todos os direitos.</p>
   </div>
 </div>
 <div id="ficha" class="modal hidden"><div class="caixa"></div></div>
@@ -1230,11 +1253,19 @@ const NOMES_TIPOS = {
 // gba diz quais blocos do tiles.js o mapa usa: chao e variante (o piso), mato (a cobertura), enfeite (uma flor solta),
 // agua (a poça, 3x3), borda (o mar em volta), arvore + arbusto (as árvores grandes e o que fecha as casas que sobram)
 // ou pedras (obstáculos de uma casa). `chao` aqui é só a cor, para o instante em que a folha ainda não carregou.
+// o aviso de jogo de fã: curto na entrada e no começo, completo em ⚙ > Sobre o jogo
+const AVISO_DE_FA = 'Idle de Kanto é um jogo feito por fã, sem fins lucrativos. Pokémon e tudo relacionado pertencem à The Pokémon Company, que reserva todos os direitos.';
+const AVISO_DE_FA_COMPLETO = `<h3>Sobre o jogo</h3>
+  <p>O <b>Idle de Kanto</b> é um jogo criado por um fã, só por diversão e <b>sem fins lucrativos</b>: ninguém ganha dinheiro com ele.</p>
+  <p>Pokémon e os nomes, personagens, imagens e sons relacionados são propriedade da <b>The Pokémon Company</b>, que reserva todos os direitos.</p>
+  <p>Este jogo não é oficial e não tem ligação com a empresa.</p>`;
+
 const MAPAS = {
-  campo: { nome: 'Campo', chao: '#98d868', layout: [9, 2, 2.5, 10],
-    gba: { chao: 'grama', variante: 'grama2', enfeite: 'flor', mato: 'mato', agua: 'lago', arvore: 'arvore', arbusto: 'arbusto' } },
-  floresta: { nome: 'Floresta', chao: '#70b050', layout: [14, 2, 2, 20],
-    gba: { chao: 'grama', variante: 'grama2', enfeite: 'flor', mato: 'mato', agua: 'lago', arvore: 'arvore', arbusto: 'arbusto' } },
+  // o campo é aberto e cheio de flores; a floresta é fechada, escura, com clareiras e quase sem flor
+  campo: { nome: 'Campo', chao: '#98d868', layout: [7, 1, 2, 4],
+    gba: { chao: 'grama', variante: 'grama2', enfeite: 'flor', enfeiteCada: 13, mato: 'mato', agua: 'lago', arvore: 'arvore', arbusto: 'arbusto' } },
+  floresta: { nome: 'Floresta', chao: '#4a8050', layout: [10, 1, 1.5, 32],
+    gba: { chao: 'grama', variante: 'grama2', enfeite: 'flor', enfeiteCada: 59, folha: 'floresta', mato: 'mato', agua: 'lago', arvore: 'arvore', arbusto: 'arbusto' } },
   praia: { nome: 'Praia', chao: '#f0e0a0', layout: [5, 7, 3.5, 7],
     gba: { chao: 'areia', agua: 'mar', borda: 'ilha', pedras: ['pedra1', 'pedra2'] } },
   vulcao: { nome: 'Vulcão', chao: '#806058', layout: [8, 5, 3, 12],
@@ -2998,11 +3029,36 @@ const pixel = (cor, x, y, dx, dy, l, a) => bloco(cor, x + dx * 3, y + dy * 3, l 
 
 // ---------- blocos do GameBoy ----------
 
+// a floresta usa a mesma folha com os verdes mais escuros e frios; null = a folha normal
+let folhaEmUso = null;
+let folhaDaFloresta = null;
+function folhaDoMapa(gba) {
+  if (gba.folha !== 'floresta' || !carregada(FOLHA_GBA)) return null;
+  if (!folhaDaFloresta) {
+    folhaDaFloresta = document.createElement('canvas');
+    folhaDaFloresta.width = FOLHA_GBA.naturalWidth;
+    folhaDaFloresta.height = FOLHA_GBA.naturalHeight;
+    const c = folhaDaFloresta.getContext('2d');
+    c.drawImage(FOLHA_GBA, 0, 0);
+    const dados = c.getImageData(0, 0, folhaDaFloresta.width, folhaDaFloresta.height);
+    const d = dados.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 1] > d[i] && d[i + 1] >= d[i + 2]) { // só o que é verde: flores e troncos ficam como estão
+        d[i] *= 0.62;
+        d[i + 1] *= 0.82;
+        d[i + 2] *= 0.70;
+      }
+    }
+    c.putImageData(dados, 0, 0);
+  }
+  return folhaDaFloresta;
+}
+
 // (dc, dl) escolhe uma peça dentro de um desenho maior; l e a são o tamanho em casas
 function blocoGBA(nome, x, y, dc = 0, dl = 0, l = 1, a = 1) {
   if (!carregada(FOLHA_GBA)) return;
   const [coluna, linha] = BLOCOS_GBA[nome];
-  ctx.drawImage(FOLHA_GBA, (coluna + dc) * 16, (linha + dl) * 16, l * 16, a * 16, x, y, l * CASA, a * CASA);
+  ctx.drawImage(folhaEmUso ?? FOLHA_GBA, (coluna + dc) * 16, (linha + dl) * 16, l * 16, a * 16, x, y, l * CASA, a * CASA);
 }
 
 // o piso de uma casa: `grade` é o mapa (ou a arena da raide), para a margem da água e a borda saberem onde estão
@@ -3016,7 +3072,7 @@ function desenharChao(tipo, x, y, { gba, chao }, mx, my, grade) {
     blocoGBA(gba.borda, x, y, mx === 0 ? 0 : mx === grade[0].length - 1 ? 2 : 1, my === 0 ? 0 : my === grade.length - 1 ? 2 : 1);
   } else if (tipo === 1 && gba.mato) {
     blocoGBA(gba.mato, x, y);
-  } else if (tipo === 0 && gba.enfeite && (mx * 11 + my * 5) % 29 === 0) {
+  } else if (tipo === 0 && gba.enfeite && (mx * 11 + my * 5) % (gba.enfeiteCada ?? 29) === 0) {
     blocoGBA(gba.enfeite, x, y);
   }
 }
@@ -3024,6 +3080,54 @@ function desenharChao(tipo, x, y, { gba, chao }, mx, my, grade) {
 // obstáculo de uma casa só: o toco que fecha o que sobra nos mapas de árvore, ou a pedra (que também é a cerca)
 function desenharObstaculo(x, y, mx, my, { gba }) {
   blocoGBA(gba.arvore ? gba.arbusto : gba.pedras[(mx + my) % 3 ? 0 : 1], x, y);
+}
+
+// ---------- hora do mapa ----------
+
+// o mapa da caçada esquenta no fim da tarde e escurece à noite, pelo relógio do aparelho.
+// Por aparelho: aparelho.horario = 'dia' ou 'noite' trava; sem nada, segue o relógio
+const LUZ_DA_HORA = { dia: [[255, 255, 255], [255, 255, 255]], tarde: [[255, 198, 150], [225, 150, 115]], noite: [[108, 118, 182], [86, 94, 140]] };
+const LUZ_POR_HORA = [[0, 'noite'], [5, 'noite'], [6.5, 'tarde'], [8, 'dia'], [16.5, 'dia'], [18, 'tarde'], [19.5, 'noite'], [24, 'noite']];
+
+function horaDoMapa() {
+  if (aparelho.horario === 'dia') return 12;
+  if (aparelho.horario === 'noite') return 23;
+  const agora = new Date();
+  return agora.getHours() + agora.getMinutes() / 60;
+}
+
+// a cor no centro e na borda da tela naquela hora, entre as duas paradas mais próximas
+function luzDaHora(h) {
+  let i = 1;
+  while (i < LUZ_POR_HORA.length - 1 && LUZ_POR_HORA[i][0] < h) i++;
+  const [h0, n0] = LUZ_POR_HORA[i - 1];
+  const [h1, n1] = LUZ_POR_HORA[i];
+  const k = Math.max(0, Math.min(1, (h - h0) / (h1 - h0)));
+  return [0, 1].map((p) => LUZ_DA_HORA[n0][p].map((v, c) => Math.round(v + (LUZ_DA_HORA[n1][p][c] - v) * k)));
+}
+
+let luzPronta = { chave: '', tela: null };
+function escurecerPelaHora() {
+  const [centro, borda] = luzDaHora(horaDoMapa());
+  if (centro.every((v) => v === 255)) return; // dia cheio: nada a fazer
+  const chave = `${centro}|${borda}|${tela.width}x${tela.height}`;
+  if (luzPronta.chave !== chave) { // desenhada uma vez por mudança de cor, não a cada quadro
+    const t = document.createElement('canvas');
+    t.width = tela.width;
+    t.height = tela.height;
+    const c = t.getContext('2d');
+    c.fillStyle = `rgb(${centro})`;
+    c.fillRect(0, 0, t.width, t.height);
+    const v = c.createRadialGradient(t.width / 2, t.height / 2, t.height * 0.3, t.width / 2, t.height / 2, t.width * 0.65);
+    v.addColorStop(0, `rgba(${borda},0)`);
+    v.addColorStop(1, `rgb(${borda})`);
+    c.fillStyle = v;
+    c.fillRect(0, 0, t.width, t.height);
+    luzPronta = { chave, tela: t };
+  }
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.drawImage(luzPronta.tela, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
 }
 
 // ---------- personagens ----------
@@ -3219,6 +3323,7 @@ function desenhar() {
   camera.y = Math.round(limite(((h.y + mundo.par.y) / 2) * CASA + CASA / 2 - tela.height / 2, MAPA_A * CASA - tela.height));
   ctx.imageSmoothingEnabled = false;
   const mapa = MAPAS[mundo.tema];
+  folhaEmUso = folhaDoMapa(mapa.gba);
   const px = (v) => Math.round(v * CASA - camera.x);
   const py = (v) => Math.round(v * CASA - camera.y);
 
@@ -3283,6 +3388,8 @@ function desenhar() {
   }
   coisas.push({ y: h.y + 0.05, pintar: () => desenharTreinador(px(h.x), py(h.y), h) });
   coisas.concat(altos).sort((a, b) => a.y - b.y).forEach((c) => c.pintar());
+  folhaEmUso = null; // a arena da raide e o resto desenham com a folha normal
+  escurecerPelaHora(); // golpes, números e avisos ficam por cima, sem escurecer
 
   desenharGolpes(px, py);
   for (const c of mundo.capturas) {
@@ -4365,6 +4472,7 @@ function telaDeConta(html, botoes = []) {
   const caixa = tela.firstChild;
   caixa.innerHTML = html;
   for (const [texto, aoClicar] of botoes) caixa.append(botao(texto, aoClicar, 'comprar'));
+  caixa.append(Object.assign(document.createElement('p'), { className: 'aviso-fa', textContent: AVISO_DE_FA }));
   tela.classList.remove('hidden');
 }
 
@@ -5429,7 +5537,12 @@ function desenharRanking() {
     nome.append(seloAdm(r.id));
     linha.append(el('b', null, ['🥇', '🥈', '🥉'][i] ?? `${i + 1}º`), nome, el('b', null, texto(valor(r))));
     linha.title = 'Ver o perfil';
-    linha.onclick = () => abrirPerfil(r.id, r.nome);
+    linha.onclick = async () => {
+      const voltar = painelDaEngrenagem?.chave === 'ranking' ? () => abrirPainelDaEngrenagem('ranking', 'Ranking') : null;
+      await abrirPerfil(r.id, r.nome);
+      // aberto pelo menu ⚙, o perfil devolve para o Ranking em vez de fechar tudo
+      if (voltar) for (const b of document.querySelectorAll('#ficha .caixa button')) if (b.textContent.trim() === 'Fechar') b.onclick = voltar;
+    };
     return linha;
   }));
   if (!ranking.length) lista.textContent = erroDoRanking ? '' : 'Carregando…';
@@ -5456,7 +5569,7 @@ function abaRanking(aba) {
 
 // com a aba aberta atualiza a lista; fechada, manda os seus números quando mudam
 setInterval(() => {
-  if (abaAtual === 'ranking' && Date.now() - ultimoRanking > 10000) lerRanking();
+  if ((abaAtual === 'ranking' || painelDaEngrenagem?.chave === 'ranking') && Date.now() - ultimoRanking > 10000) lerRanking();
   else publicarNoRanking().catch(() => {});
 }, 15000);
 
@@ -8893,7 +9006,7 @@ const DICAS = {
   hunt: () => [
     ['Caçada', [
       `Toque em um Pokémon para caçar. Em "Escolher vários" dá para juntar até ${HUNT_MAX}.`,
-      'O mapa muda conforme o tipo do primeiro da hunt.',
+      'O mapa muda conforme o tipo do primeiro da hunt. Ele também acompanha o horário do seu aparelho: esquenta no fim da tarde e escurece à noite. No menu ⚙ dá para deixar sempre de dia ou sempre de noite.',
       'Os selvagens vêm em ondas de 5.',
       'Toque na mochila do canto do mapa para ver as suas bolas, poções e itens. Bolas e poções que sobram dá para vender ali, pela metade do preço da Loja.',
       `O selvagem luta com o nível da área, mas chega na sua caixa com ${Math.round(NIVEL_NA_CAPTURA * 100)}% dele (Nv 89 vira ${nivelCapturado(89)}). Para ele ficar forte, é treinar.`,
@@ -9032,7 +9145,7 @@ const DICAS = {
     ['Pontos', [
       'Vitória: de 10 a 35 pontos (mais contra quem está acima de você).',
       `Derrota: menos 5 pontos no Bronze e na Prata, 10 no Ouro e na Platina, 15 no Diamante e no Desafiante. Fechar o jogo no meio também conta como derrota.`,
-      'Você só ganha ou perde nas batalhas que você começa (ou que a arena automática do Bot, na engrenagem, começa por você).',
+      'Você só ganha ou perde nas batalhas que você começa (ou que a arena automática do Bot começa por você).',
       `O time que lutou ganha XP: ${emPct(XP_DA_ARENA.vitoria * TAXA_DE_XP)} da barra do nível na vitória e ${emPct(XP_DA_ARENA.derrota * TAXA_DE_XP)} na derrota.`,
       `A vitória também dá XP de treinador: ${String(Math.round(XP_DA_ARENA.treinador * TAXA_DE_XP * 1000) / 10).replace('.', ',')}% da barra da conta.`,
       `Na arena automática, todo esse XP vale ${emPct(XP_NA_AUTOMATICA)}.`,
@@ -9198,6 +9311,154 @@ function abaWiki(aba) {
     return;
   }
   aba.append(secoesDaWiki(TOPICOS_DA_WIKI[topicoDaWiki][3]()));
+}
+</script>
+<script>
+// O tutorial de quem está começando: o Rotom puxa conversa, faz a pessoa mexer no Bot (a única coisa que precisa aprender)
+// e dá uma volta rápida pelos outros botões. `estado.tutorial` fica 'pendente' até acabar (ou pular); só quem escolhe o
+// primeiro Pokémon passa por ele, e o menu ⚙ deixa rever (nesse caso nada é obrigatório e nada muda no save).
+const TUTORIAL_ROTOM = 479;
+
+// o que cada passo destaca: o elemento é procurado de novo a cada instante, porque as abas se redesenham sozinhas
+const tutNav = (aba) => () => document.querySelector(`nav [data-aba=${aba}]`);
+const tutSecao = (titulo) => () => [...document.querySelectorAll('#aba h4')].find((h) => titulo.test(h.textContent))?.parentElement;
+const tutMarca = (texto) => () => [...document.querySelectorAll('#aba label.marca')].find((l) => l.textContent.includes(texto));
+const tutNoSelect = (t) => !!(t.closest('select') || t.closest('label')?.querySelector('select'));
+
+// alvo: o que fica iluminado. toque: o que a pessoa pode tocar (sem isso, só o "Próximo" avança).
+// avanca: 'toque' segue ao tocar; 'mudanca' segue quando ela escolhe outra opção
+const PASSOS_DO_TUTORIAL = [
+  { texto: 'Bzzt! Olá, treinador! 👋 Eu sou o <b>Rotom</b> e vou te mostrar o jogo em um minutinho.', ok: 'Vamos lá!', antes: () => irParaAba('hunt') },
+  { alvo: () => $('#mapa'), texto: 'Aqui o seu Pokémon <b>caça sozinho</b>: luta, derruba os selvagens e captura. Você não precisa ficar tocando.' },
+  { alvo: tutNav('bot'), toque: (t) => !!t.closest('[data-aba=bot]'), avanca: 'toque',
+    texto: 'A única coisa que você precisa aprender é o <b>Bot</b>. Toque nele!' },
+  { alvo: tutSecao(/^Captura/), toque: tutNoSelect, avanca: 'mudanca',
+    texto: 'Aqui você escolhe <b>o que capturar</b> e <b>com qual bola</b>. Toque numa das bolas e escolha outra (as melhores capturam mais, mas custam mais).' },
+  { alvo: tutMarca('Comprar bolas'), texto: 'As bolas acabam, né? Com isto ligado o jogo <b>compra mais sozinho</b>. Já deixei ligado para você.' },
+  { alvo: tutSecao(/^(Venda|Soltura)/), toque: (t) => !!t.closest('button'), avanca: 'toque',
+    texto: 'Aqui o jogo <b>vende sozinho</b> os Pokémon fracos que você captura. Toque numa opção (<i>Desligada</i> também vale).' },
+  { alvo: tutSecao(/^Poções/), texto: 'E as <b>poções</b>: o jogo usa sozinho quando a vida do seu Pokémon baixa.' },
+  { alvo: tutNav('hunt'), texto: '<b>Hunt</b>: escolha onde caçar. Quanto mais forte você fica, mais lugares abrem.' },
+  { alvo: tutNav('caixa'), texto: '<b>Pokémon</b>: a sua caixa, o seu time de 6 e as evoluções.' },
+  { alvo: tutNav('dex'), texto: '<b>Dex</b>: todos os Pokémon que existem e os que você já capturou.' },
+  { alvo: tutNav('missoes'), texto: '<b>Missões</b>: tarefas do dia, ovos e prêmios.' },
+  { alvo: tutNav('loja'), texto: '<b>Loja</b>: bolas, poções e mais vagas na caixa.' },
+  { alvo: tutNav('mercado'), texto: '<b>Mercado</b>: compre e venda Pokémon com outros jogadores.' },
+  { alvo: tutNav('raides'), texto: '<b>Raides</b>: lute junto com a turma contra Pokémon lendários, em horários marcados.' },
+  { alvo: tutNav('chat'), texto: '<b>Chat</b>: converse com a turma e veja as novidades do jogo.' },
+  { alvo: tutNav('arena'), texto: '<b>Arena</b>: batalhe contra o time de outros jogadores e suba de posição.' },
+  { alvo: () => $('#engrenagem'), texto: 'E neste <b>⚙</b> ficam a <b>Wiki</b> (todas as regras e a chance de captura), o <b>Ranking</b> e o modo escuro.' },
+  { texto: 'Pronto! Agora é só deixar o jogo rodar. Qualquer dúvida, chame a Wiki. Boa caçada! 🎉', ok: 'Jogar', ultimo: true },
+];
+
+let tutorial = null; // { i, rever, ultimo, raiz, ... } enquanto o tutorial está na tela
+let tutorialAgendado = false;
+
+// espera as janelas (escolha do primeiro Pokémon, nickname, login) fecharem antes de começar
+function agendarTutorial() {
+  if (tutorial || tutorialAgendado) return;
+  tutorialAgendado = true;
+  const espera = setInterval(() => {
+    const aberta = ['#inicio', '#aviso', '#ficha', '#conta'].some((s) => { const e = $(s); return e && !e.classList.contains('hidden'); });
+    if (aberta) return;
+    clearInterval(espera);
+    tutorialAgendado = false;
+    if (estado.tutorial === 'pendente' && ativo()) iniciarTutorial();
+  }, 500);
+}
+
+function iniciarTutorial(rever = false) {
+  if (tutorial) return;
+  const raiz = el('div');
+  raiz.id = 'tut';
+  raiz.innerHTML = '<div class="tut-escuro"></div><div class="tut-foco"></div>';
+  const fala = el('div', 'caixa tut-fala meio');
+  fala.innerHTML = `<img class="tut-rotom" alt="Rotom" src="${retrato(TUTORIAL_ROTOM)}">
+    <div class="tut-conteudo"><div class="tut-texto"></div>
+    <div class="tut-rodape"><small></small><span class="tut-acoes"></span></div></div>`;
+  raiz.append(fala);
+  document.body.append(raiz);
+  tutorial = { i: -1, rever, ultimo: null, raiz, fala, escuro: raiz.querySelector('.tut-escuro'), foco: raiz.querySelector('.tut-foco') };
+  tutorial.relogio = setInterval(tutPosicionar, 120);
+  document.addEventListener('click', tutGuarda, true);
+  document.addEventListener('change', tutMudanca, true);
+  tutProximo();
+}
+
+function tutProximo() {
+  if (!tutorial) return;
+  tutorial.i++;
+  const p = PASSOS_DO_TUTORIAL[tutorial.i];
+  if (!p) return tutFim();
+  p.antes?.();
+  const { fala } = tutorial;
+  fala.querySelector('.tut-texto').innerHTML = p.texto;
+  fala.querySelector('small').textContent = `${tutorial.i + 1}/${PASSOS_DO_TUTORIAL.length}`;
+  const acoes = fala.querySelector('.tut-acoes');
+  acoes.replaceChildren();
+  const exige = p.toque && !tutorial.rever; // passo em que a pessoa precisa mexer
+  if (!p.ultimo) acoes.append(botao('Pular tutorial', tutFim));
+  acoes.append(botao(exige ? 'Pular passo' : p.ok ?? 'Próximo', tutProximo, exige ? '' : 'comprar'));
+  tutorial.ultimo = null;
+  tutPosicionar();
+}
+
+// ilumina o alvo e põe o Rotom do lado oposto, para não tampar o que está sendo mostrado
+function tutPosicionar() {
+  if (!tutorial) return;
+  const alvo = PASSOS_DO_TUTORIAL[tutorial.i]?.alvo?.();
+  const { fala, foco, escuro } = tutorial;
+  if (!alvo?.isConnected) {
+    foco.style.display = 'none';
+    escuro.style.display = 'block';
+    fala.className = 'caixa tut-fala meio';
+    return;
+  }
+  if (alvo !== tutorial.ultimo) {
+    tutorial.ultimo = alvo;
+    alvo.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  const r = alvo.getBoundingClientRect();
+  escuro.style.display = 'none';
+  foco.style.display = 'block';
+  Object.assign(foco.style, { left: `${r.left - 5}px`, top: `${r.top - 5}px`, width: `${r.width + 10}px`, height: `${r.height + 10}px` });
+  fala.className = `caixa tut-fala ${r.top + r.height / 2 > innerHeight / 2 ? 'no-alto' : 'no-pe'}`;
+}
+
+// durante o tutorial só dá para tocar no que o passo pede; o resto do jogo fica parado
+function tutGuarda(ev) {
+  if (!tutorial) return;
+  const t = ev.target;
+  if (t.closest('#tut, #aviso, #ficha')) return;
+  const p = PASSOS_DO_TUTORIAL[tutorial.i];
+  const alvo = p.alvo?.();
+  if (!tutorial.rever && p.toque && alvo?.contains(t) && p.toque(t)) {
+    if (p.avanca === 'toque') setTimeout(tutProximo, 400);
+    return;
+  }
+  ev.stopPropagation();
+  ev.preventDefault();
+  tutorial.fala.classList.remove('sacode');
+  void tutorial.fala.offsetWidth;
+  tutorial.fala.classList.add('sacode');
+}
+
+function tutMudanca(ev) {
+  if (!tutorial) return;
+  const p = PASSOS_DO_TUTORIAL[tutorial.i];
+  if (p.avanca === 'mudanca' && !tutorial.rever && p.alvo?.()?.contains(ev.target)) setTimeout(tutProximo, 500);
+}
+
+function tutFim() {
+  if (!tutorial) return;
+  const { rever, raiz, relogio } = tutorial;
+  clearInterval(relogio);
+  document.removeEventListener('click', tutGuarda, true);
+  document.removeEventListener('change', tutMudanca, true);
+  raiz.remove();
+  tutorial = null;
+  if (!rever) { estado.tutorial = 'feito'; mudou(); }
+  irParaAba('hunt');
 }
 </script>
 <script>
@@ -9626,6 +9887,16 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '11.12.26.4',
+    itens: [
+      '🌅 <b>Dia e noite:</b> o mapa da caçada esquenta no fim da tarde e escurece à noite, pelo horário do seu aparelho. No menu ⚙ dá para deixar sempre de dia ou sempre de noite.',
+      '🌲 <b>Campo e Floresta</b> mudaram: o Campo ficou aberto e cheio de flores, e a Floresta ficou fechada e escura.',
+      '🤖 O <b>Bot</b> agora fica na barra de baixo, e o <b>Ranking</b> foi para o menu ⚙.',
+      '🎓 <b>Tutorial</b> com o Rotom para quem está começando. Dá para refazer quando quiser no menu ⚙.',
+      'ℹ️ <b>Sobre</b> no menu ⚙: o Idle de Kanto é um jogo de fã, sem fins lucrativos; Pokémon pertence à The Pokémon Company.',
+    ],
+  },
+  {
     versao: '11.12.26.3',
     itens: [
       '⚔ <b>Caçada mais viva:</b> quem ataca dá um bote curto no alvo e quem apanha treme de leve.',
@@ -9639,12 +9910,6 @@ const ATUALIZACOES = [
       '🎒 <b>Bolsa:</b> toque numa bola ou poção para vender as que sobram, pela metade do preço da Loja.',
       '🛒 <b>Preços novos:</b> Poké Ball ₽5, Great ₽50, Ultra ₽100; poções ₽25, ₽50, ₽100 e ₽200.',
       '🔧 Os cards do time da raide e da arena não crescem mais ao selecionar. O perfil agora abre só tocando no seu nome lá em cima.',
-    ],
-  },
-  {
-    versao: '11.12.26.1',
-    itens: [
-      '🎒 <b>Bolsa:</b> no canto do mapa agora fica só a mochila. Toque nela para ver as bolas, poções e itens.',
     ],
   },
 ];
@@ -11143,14 +11408,26 @@ temaDoSistema.addEventListener?.('change', aplicarTema);
 aplicarTema();
 
 // a engrenagem, ao lado do dinheiro: o que não precisa de botão na barra
-let painelDaEngrenagem = null; // { chave, titulo }: o Bot ou o Salvar abertos por cima do jogo, no lugar do menu
+let painelDaEngrenagem = null; // { chave, titulo }: o Ranking ou o Salvar abertos por cima do jogo, no lugar do menu
 
 function menuDaEngrenagem() {
   painelDaEngrenagem = null;
   const itens = [['📖 Wiki', 'Tudo sobre o jogo, separado por tópicos', () => { topicoDaWiki = null; abrirPainelDaEngrenagem('wiki', 'Wiki'); }]];
-  itens.push(['Bot', 'Compra, poção e arena automáticas', () => abrirPainelDaEngrenagem('bot', 'Bot')]);
+  itens.push(['🏆 Ranking', 'Nível da conta, Pokédex e Liga', () => abrirPainelDaEngrenagem('ranking', 'Ranking')]);
+  itens.push(['ℹ️ Sobre', 'Jogo de fã, sem fins lucrativos', () => janela(AVISO_DE_FA_COMPLETO, [['Ok']])]);
+  itens.push(['🎓 Tutorial', 'Refazer o passo a passo com o Rotom', () => { fecharFicha(); iniciarTutorial(true); }]);
   itens.push([modoEscuro() ? '🌞 Modo claro' : '🌙 Modo escuro', modoEscuro() ? 'Voltar às cores do dia' : 'Para jogar à noite sem doer o olho',
     () => { alternarTema(); menuDaEngrenagem(); }]);
+  const horario = aparelho.horario ?? 'auto';
+  itens.push([horario === 'dia' ? '☀️ Mapa: sempre de dia' : horario === 'noite' ? '🌌 Mapa: sempre de noite' : '🌗 Mapa: pelo horário',
+    'Toque para trocar: pelo horário, sempre de dia ou sempre de noite',
+    () => {
+      if (horario === 'auto') aparelho.horario = 'dia';
+      else if (horario === 'dia') aparelho.horario = 'noite';
+      else delete aparelho.horario;
+      guardarAparelho();
+      menuDaEngrenagem();
+    }]);
   if (!COM_LOGIN) itens.push(['Salvar / Carregar', 'Levar o progresso para outro aparelho', () => abrirPainelDaEngrenagem('save', 'Salvar / Carregar')]);
   itens.push([musicaLigada() ? '🎵 Música ligada' : '🎵 Música desligada', musicaLigada() ? 'Toque para desligar' : 'Toque para ligar',
     () => { alternar('musica', musicaLigada()); menuDaEngrenagem(); }]);
@@ -11195,9 +11472,11 @@ for (const id of [1, 4, 7]) {
       estado.ativo = p.uid;
       estado.time = [p.uid];
       estado.ultimo = Date.now();
+      estado.tutorial = 'pendente'; // o Rotom aparece depois do nickname
       $('#inicio').classList.add('hidden');
       pedirApelido();
       mudou();
+      agendarTutorial();
     },
   }));
 }
@@ -11220,6 +11499,7 @@ function iniciarJogo(salvo) {
   lerEvento().finally(conferido);
   setTimeout(conferido, 8000);
   if (ativo() && !estado.apelido) pedirApelido();
+  if (ativo() && estado.tutorial === 'pendente') agendarTutorial(); // fechou o jogo no meio do tutorial
   desenharTopo();
   desenharAba();
   quadro();
