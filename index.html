@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261211223220">
+<meta name="versao" content="20261211234536">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -9933,6 +9933,12 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '11.12.26.13',
+    itens: [
+      '🎉 <b>Eventos:</b> a faixa agora sempre fica recolhida. Toque nela para ver os bônus.',
+    ],
+  },
+  {
     versao: '11.12.26.12',
     itens: [
       '⚙ <b>Menu:</b> corrigido, o botão sempre abre o menu. As bolinhas só avisam.',
@@ -9943,12 +9949,6 @@ const ATUALIZACOES = [
     itens: [
       '🎉 <b>Eventos:</b> a faixa agora fica recolhida em uma linha. Toque nela para ver os bônus.',
       '🆕 <b>Atualizações</b> saíram do chat e foram para o menu ⚙. Uma bolinha vermelha no ⚙ avisa quando tem novidade.',
-    ],
-  },
-  {
-    versao: '11.12.26.10',
-    itens: [
-      '💜 <b>Apoie o criador:</b> o pedido de ajuda com os custos do servidor (Pix, opcional) agora é o primeiro item do menu ⚙.',
     ],
   },
 ];
@@ -11647,9 +11647,7 @@ const bonusAtivos = () => [
 ].filter(Boolean);
 
 // monta a faixa uma vez por evento; depois só o relógio muda (para os ícones não piscarem)
-// a faixa fica recolhida numa linha só (nome, quantos bônus e o relógio); tocar nela abre a lista dos bônus.
-// Quando o evento começa ela abre sozinha por uns 10 segundos, se a pessoa não tocar antes.
-let eventoTocado = false;
+// a faixa fica sempre recolhida numa linha só (nome, quantos bônus e o relógio); quem quiser ver os bônus toca nela
 function montarEvento(faixa) {
   const bonus = bonusAtivos();
   const nome = el('b', 'evento-nome');
@@ -11660,13 +11658,11 @@ function montarEvento(faixa) {
   linha.append(nome, ...(bonus.length > 1 ? [el('small', 'evento-qtd', `· ${bonus.length} bônus`)] : []), el('span', 'tempo'), el('span', 'evento-seta', '▾'));
   const lista = el('div', 'evento-lista');
   lista.append(...bonus.map(([img, texto]) => el('span', 'bonus', `<img alt="" src="${SPRITES}/items/${img}.png">${texto}`)));
-  const alternar = () => { eventoTocado = true; faixa.classList.toggle('aberto'); };
+  const alternar = () => faixa.classList.toggle('aberto');
   linha.onclick = alternar;
   linha.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternar(); } };
   faixa.replaceChildren(linha, lista);
-  eventoTocado = false;
-  faixa.classList.add('aberto');
-  setTimeout(() => { if (!eventoTocado) faixa.classList.remove('aberto'); }, 10000);
+  faixa.classList.remove('aberto');
 }
 
 function desenharEvento() {
