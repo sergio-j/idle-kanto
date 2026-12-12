@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261212112024">
+<meta name="versao" content="20261212124519">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -187,6 +187,8 @@ nav button.premio, .linha button.premio { background: #f8a040; font-weight: 700;
 /* confirmação de compra */
 #aviso img.grande { width: 72px; height: 72px; image-rendering: pixelated; }
 #aviso h3 { margin: 4px 0 10px; }
+.cena-evolucao { cursor: pointer; }
+.cena-evolucao canvas { display: block; width: 240px; height: 200px; max-width: 100%; margin: 0 auto; }
 .recibo { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 4px 12px; text-align: left; }
 .recibo b { text-align: right; }
 button.comprar { background: #c8f0b0; font-weight: 700; }
@@ -3820,6 +3822,152 @@ function janela(html, botoes) {
 
 const perguntar = (html, aoConfirmar) => janela(html, [['Sim', aoConfirmar], ['Não']]);
 
+// ---------- cena de evolução ----------
+// os pixels do antigo ficam azul clarinho, se juntam num ponto e remontam o novo, na janela de sempre; um toque pula
+
+const CENA_CLARO = [200, 234, 255];
+const CENA_CONTORNO = [96, 152, 200]; // o claro é quase branco: o contorno segura o desenho sobre a janela clara
+const CENA_L = 240, CENA_A = 200, CENA_RETRATO = 128; // área e desenho, em px de CSS
+const CENA_REVELA_S = 3.55, CENA_ACABA_S = 5.4; // quando aparece o resultado e quando o último brilho some
+
+// os pixels precisam de uma imagem com CORS; o ?cena evita a cópia sem CORS que a tela já baixou
+const imagemParaCena = (src) => new Promise((ok, erro) => {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => ok(img);
+  img.onerror = erro;
+  img.src = `${src}?cena`;
+});
+
+function pontosDaImagem(img) {
+  const c = el('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, img.width, img.height).data;
+  const lista = [];
+  for (let y = 0; y < img.height; y++) {
+    for (let x = 0; x < img.width; x++) {
+      const o = (y * img.width + x) * 4;
+      if (d[o + 3] > 40) lista.push({ dx: x - img.width / 2, dy: y - img.height / 2, cor: [d[o], d[o + 1], d[o + 2]] });
+    }
+  }
+  const raio = lista.reduce((m, p) => Math.max(m, Math.hypot(p.dx, p.dy)), 1);
+  for (const p of lista) p.dist = Math.hypot(p.dx, p.dy) / raio; // 0 no meio, 1 na ponta mais longe
+  return { img, lista, zoom: CENA_RETRATO / img.width };
+}
+
+// um instante `t` (em segundos) da cena
+function desenharEvolucao(g, antigo, novo, t) {
+  const cx = CENA_L / 2, cy = CENA_A / 2;
+  const lim = (v) => Math.max(0, Math.min(1, v));
+  const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  // `fase` 0 = no lugar, 1 = tudo no centro; `tinta` 0 = cor de verdade, 1 = azul clarinho
+  const desenhar = ({ img, lista, zoom }, fase, tinta) => {
+    if (!fase && !tinta) return g.drawImage(img, cx - CENA_RETRATO / 2, cy - CENA_RETRATO / 2, CENA_RETRATO, CENA_RETRATO);
+    const pontos = lista.map((p, i) => {
+      const k = lim((fase - (1 - p.dist) * 0.25) / 0.75), e = k * k * (3 - 2 * k);
+      const giro = e * 3.6, resta = 1 - e;
+      const x = (p.dx * Math.cos(giro) - p.dy * Math.sin(giro)) * resta;
+      const y = (p.dx * Math.sin(giro) + p.dy * Math.cos(giro)) * resta;
+      // no meio do caminho cada pixel se solta um pouco, para dar para ver as pecinhas
+      const solto = Math.sin(k * Math.PI) * (6 + (i * 7919 % 23)), rumo = i * 2.399963;
+      return [cx + (x + Math.cos(rumo) * solto) * zoom, cy + (y + Math.sin(rumo) * solto) * zoom, p.cor];
+    });
+    if (tinta) {
+      g.fillStyle = rgb(CENA_CONTORNO, tinta);
+      for (const [x, y] of pontos) g.fillRect(x - 1.2, y - 1.2, zoom + 2.4, zoom + 2.4);
+    }
+    for (const [x, y, cor] of pontos) {
+      g.fillStyle = rgb(cor.map((v, i) => Math.round(v + (CENA_CLARO[i] - v) * tinta)));
+      g.fillRect(x, y, zoom + 0.3, zoom + 0.3);
+    }
+  };
+  const bola = (r) => {
+    g.beginPath();
+    g.arc(cx, cy, r, 0, 2 * Math.PI);
+    g.fillStyle = rgb(CENA_CLARO);
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = rgb(CENA_CONTORNO);
+    g.stroke();
+  };
+  const estrela = (x, y, quanto) => {
+    if (quanto <= 0 || quanto >= 1) return;
+    const n = Math.round(Math.sin(quanto * Math.PI) * 4) * 2;
+    g.fillStyle = rgb(CENA_CONTORNO);
+    g.fillRect(x - 1, y - n, 3, n * 2 + 2);
+    g.fillRect(x - n, y - 1, n * 2 + 2, 3);
+  };
+
+  g.clearRect(0, 0, CENA_L, CENA_A);
+  g.imageSmoothingEnabled = false;
+  if (t < 0.8) desenhar(antigo, 0, 0);
+  else if (t < 1.3) desenhar(antigo, 0, lim((t - 0.8) / 0.4));
+  else if (t < 2.1) {
+    desenhar(antigo, lim((t - 1.3) / 0.8), 1);
+    if (t > 1.8) bola(22 * lim((t - 1.8) / 0.3));
+  } else if (t < 2.3) {
+    const k = (t - 2.1) / 0.2;
+    bola(22 + 26 * Math.sin(k * Math.PI));
+    estrela(cx, cy, k);
+  } else if (t < 3.1) desenhar(novo, (1 - lim((t - 2.3) / 0.8)) ** 2, 1);
+  else desenhar(novo, 0, 1 - lim((t - 3.1) / 0.45));
+  for (const [dx, dy, comeca] of [[-78, -34, 3.4], [74, -52, 3.6], [82, 30, 3.85], [-66, 44, 4.05], [-84, 6, 4.6], [62, -10, 4.8]]) {
+    estrela(cx + dx, cy + dy, (t - comeca) / 0.5);
+  }
+}
+
+// `p` já evoluiu (o jogo é salvo antes): a cena só mostra o que aconteceu
+function cenaDeEvolucao(p, de, aoFechar) {
+  const antes = ESPECIES[de].nome, depois = ESPECIES[p.id].nome;
+  janela(`<div class="cena-evolucao"><canvas></canvas><h3>${antes} está evoluindo…</h3>
+    <p>Agora é um <b>${depois}${p.shiny ? ' ✨' : ''}</b><br>Nv ${p.nivel} · IV ${ivPct(p)}%</p></div>`, [['Ok', aoFechar, 'comprar']]);
+  const caixa = $('#aviso .caixa');
+  const area = caixa.querySelector('.cena-evolucao'), tela = area.querySelector('canvas');
+  const titulo = area.querySelector('h3'), texto = area.querySelector('p'), botoes = caixa.querySelector('.linha');
+  const escala = Math.min(3, window.devicePixelRatio || 1);
+  tela.width = CENA_L * escala;
+  tela.height = CENA_A * escala;
+  const g = tela.getContext('2d');
+  g.scale(escala, escala);
+  texto.style.visibility = botoes.style.visibility = 'hidden'; // já ocupam o lugar, para a janela não pular
+
+  let revelado = false, comecou = 0;
+  const revelar = () => {
+    if (revelado) return;
+    revelado = true;
+    titulo.textContent = `${antes} evoluiu!`;
+    texto.style.visibility = botoes.style.visibility = '';
+  };
+  area.onclick = () => {
+    if (comecou) comecou = Math.min(comecou, performance.now() - CENA_ACABA_S * 1000);
+    revelar();
+  };
+  Promise.all([imagemParaCena(retrato(de, p.shiny)), imagemParaCena(retrato(p.id, p.shiny))])
+    .then((imagens) => {
+      const [antigo, novo] = imagens.map(pontosDaImagem);
+      comecou = performance.now() - (revelado ? CENA_ACABA_S * 1000 : 0); // tocou antes de a imagem chegar
+      const quadro = () => {
+        if (!tela.isConnected) return; // a janela mudou
+        const t = Math.max(0, (performance.now() - comecou) / 1000);
+        desenharEvolucao(g, antigo, novo, Math.min(t, CENA_ACABA_S));
+        if (t >= CENA_REVELA_S) revelar();
+        if (t < CENA_ACABA_S) requestAnimationFrame(quadro);
+      };
+      quadro();
+    })
+    .catch(() => { // sem a imagem (a internet caiu): mostra o resultado direto
+      const img = el('img', 'grande');
+      img.alt = '';
+      img.src = retrato(p.id, p.shiny);
+      tela.replaceWith(img);
+      revelar();
+    });
+  setTimeout(revelar, 6000); // imagem que nunca chega não pode deixar a janela sem o Ok
+}
+
 // toda venda passa por aqui; se houver Pokémon bom no meio, avisa antes
 function venderComAviso(lista, depois) {
   const vendiveis = lista.filter(podeVender);
@@ -4399,9 +4547,10 @@ function abrirFicha(uid) {
     const custo = custoEvolucao(p.id);
     const b = botao(`Evoluir para ${ESPECIES[nova].nome} (🍬 ${custo})`, () => {
       perguntar(`<p>Evoluir ${e.nome} (IV ${ivPct(p)}%) para <b>${ESPECIES[nova].nome}</b> gastando ${custo} doces?</p>`, () => {
-        evoluir(uid, nova);
+        const de = p.id;
+        if (!evoluir(uid, nova)) return abrirFicha(uid);
         mudou();
-        abrirFicha(uid);
+        cenaDeEvolucao(doUid(uid), de, () => abrirFicha(uid));
       });
       fecharFicha();
     }, 'evoluir');
@@ -9940,6 +10089,12 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '12.12.26.2',
+    itens: [
+      '✨ <b>Evolução:</b> agora tem uma animação quando o seu Pokémon evolui. Toque nela para pular.',
+    ],
+  },
+  {
     versao: '12.12.26.1',
     itens: [
       '⚡ <b>Usina elétrica:</b> os barris agora aparecem inteiros.',
@@ -9949,12 +10104,6 @@ const ATUALIZACOES = [
     versao: '11.12.26.13',
     itens: [
       '🎉 <b>Eventos:</b> a faixa agora sempre fica recolhida. Toque nela para ver os bônus.',
-    ],
-  },
-  {
-    versao: '11.12.26.12',
-    itens: [
-      '⚙ <b>Menu:</b> corrigido, o botão sempre abre o menu. As bolinhas só avisam.',
     ],
   },
 ];
