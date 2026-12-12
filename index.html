@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261211214410">
+<meta name="versao" content="20261211222447">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -27,6 +27,12 @@ header .nick { display: flex; align-items: center; min-width: 0; }
 header strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 header .grana { margin-left: auto; }
 #engrenagem { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; margin-left: 2px; }
+#engrenagem { position: relative; }
+#engrenagem.ponto-roxo::after, #engrenagem.ponto-vermelho::after { content: ''; position: absolute; top: -7px; right: -7px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; pointer-events: none; }
+#engrenagem.ponto-roxo::after { background: #7a3fb5; }
+#engrenagem.ponto-vermelho::after { background: #d02020; }
+:where(html.escuro) #engrenagem.ponto-roxo::after, :where(html.escuro) #engrenagem.ponto-vermelho::after { border-color: #1d2327; }
+.ponto-item { display: inline-block; width: 10px; height: 10px; margin-left: 4px; border-radius: 50%; background: #d02020; vertical-align: middle; }
 #engrenagem svg { width: 20px; height: 20px; fill: currentColor; }
 /* barra da conta: dourada, para não confundir com a azul do Pokémon */
 #xpconta { height: 7px; margin-top: 4px; background: #505860; border-radius: 4px; overflow: hidden; }
@@ -261,11 +267,17 @@ button.lutar { width: 100%; padding: 12px; }
 button.jogador { display: block; width: 100%; margin-bottom: 6px; overflow-wrap: anywhere; }
 
 /* evento com contador */
-#evento { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 5px 8px; font-weight: 700; background: #f8e060; border: 3px solid #7040a0; border-radius: 8px; }
-#evento b { width: 100%; text-align: center; }
+#evento { padding: 4px 8px; font-weight: 700; background: #f8e060; border: 3px solid #7040a0; border-radius: 8px; }
+#evento .evento-linha { display: flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; }
+#evento .evento-nome { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#evento .evento-qtd { flex: none; font-size: 12px; opacity: .8; }
+#evento .evento-seta { flex: none; transition: transform .15s; }
+#evento.aberto .evento-seta { transform: rotate(180deg); }
+#evento .evento-lista { display: none; flex-wrap: wrap; justify-content: center; gap: 6px; padding-top: 6px; }
+#evento.aberto .evento-lista { display: flex; }
 #evento .bonus { display: inline-flex; align-items: center; gap: 2px; padding: 0 8px 0 2px; background: #fff; border: 2px solid #7040a0; border-radius: 20px; font-size: 13px; }
 #evento img { width: 28px; height: 28px; image-rendering: pixelated; }
-#evento .tempo { padding: 2px 8px; background: #7040a0; color: #fff; border-radius: 20px; }
+#evento .tempo { flex: none; padding: 2px 8px; background: #7040a0; color: #fff; border-radius: 20px; font-size: 13px; }
 
 /* raides: os cards da aba Raides */
 .cartao-raide { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 10px; align-items: center; margin-bottom: 8px; }
@@ -5420,18 +5432,17 @@ function anunciarVendaNoChat(turma, anuncio) {
     undefined, { anuncio: anuncio.id }).catch(() => {});
 }
 
-let canalDoChat = 'global'; // ou 'batalha' ou 'atualizacoes'
+let canalDoChat = 'global'; // ou 'batalha'
 
 function abaChat(aba) {
   const canais = el('div', 'linha');
-  for (const [chave, texto] of [['global', 'Global'], ['batalha', 'Batalha'], ['atualizacoes', 'Atualizações']]) {
+  for (const [chave, texto] of [['global', 'Global'], ['batalha', 'Batalha']]) {
     const b = botao(texto, () => { canalDoChat = chave; mudou(); }, canalDoChat === chave ? 'on' : '');
     b.id = `canal-${chave}`;
     canais.append(b);
   }
   aba.append(canais);
   marcarBotaoDoChat();
-  if (canalDoChat === 'atualizacoes') return canalDeAtualizacoes(aba);
   if (canalDoChat === 'batalha') {
     const caixa = el('div');
     caixa.id = 'batalha-lista';
@@ -9368,9 +9379,9 @@ const PASSOS_DO_TUTORIAL = [
   { alvo: tutNav('loja'), passa: true, texto: '<b>Loja</b>: bolas, poções e mais vagas na caixa.' },
   { alvo: tutNav('mercado'), passa: true, texto: '<b>Mercado</b>: compre e venda Pokémon com outros jogadores.' },
   { alvo: tutNav('raides'), passa: true, texto: '<b>Raides</b>: lute junto com a turma contra Pokémon lendários, em horários marcados.' },
-  { alvo: tutNav('chat'), passa: true, texto: '<b>Chat</b>: converse com a turma e veja as novidades do jogo.' },
+  { alvo: tutNav('chat'), passa: true, texto: '<b>Chat</b>: converse com a turma e veja o diário das suas batalhas.' },
   { alvo: tutNav('arena'), passa: true, texto: '<b>Arena</b>: batalhe contra o time de outros jogadores e suba de posição.' },
-  { alvo: () => $('#engrenagem'), texto: 'E neste <b>⚙</b> ficam a <b>Wiki</b> (todas as regras e a chance de captura), o <b>Ranking</b> e o modo escuro.' },
+  { alvo: () => $('#engrenagem'), texto: 'E neste <b>⚙</b> ficam a <b>Wiki</b> (todas as regras e a chance de captura), o <b>Ranking</b>, as <b>Atualizações</b> e o modo escuro.' },
   { texto: 'Pronto! Agora é só deixar o jogo rodar. Qualquer dúvida, chame a Wiki. Boa caçada! 🎉', ok: 'Jogar', ultimo: true, antes: () => irParaAba('hunt') },
 ];
 
@@ -9918,9 +9929,16 @@ setInterval(() => {
 setTimeout(marcarBotaoDasMissoes, 10000);
 </script>
 <script>
-// O canal "Atualizações" do chat: um card fechado por atualização, com o resumo do que mudou.
+// ⚙ > Atualizações: um card por atualização, com o resumo do que mudou (o mais novo já vem aberto).
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
+  {
+    versao: '11.12.26.11',
+    itens: [
+      '🎉 <b>Eventos:</b> a faixa agora fica recolhida em uma linha. Toque nela para ver os bônus.',
+      '🆕 <b>Atualizações</b> saíram do chat e foram para o menu ⚙. Uma bolinha vermelha no ⚙ avisa quando tem novidade.',
+    ],
+  },
   {
     versao: '11.12.26.10',
     itens: [
@@ -9933,17 +9951,27 @@ const ATUALIZACOES = [
       'ℹ️ <b>Sobre:</b> agora dá para ajudar com os custos do servidor por Pix. É opcional e não dá vantagem no jogo.',
     ],
   },
-  {
-    versao: '11.12.26.8',
-    itens: [
-      '🎓 <b>Tutorial:</b> na volta pelos botões (Hunt, Pokémon, Dex...) agora dá para tocar no botão iluminado.',
-    ],
-  },
 ];
 
-const atualizacoesAbertas = new Set();
+const atualizacoesAbertas = new Set([ATUALIZACOES[0].versao]);
+
+// a bolinha vermelha avisa nota nova (por aparelho); a roxa, no ⚙, aparece toda vez que o jogo abre, até a pessoa abrir o menu
+const haNotaNova = () => aparelho.notaVista !== ATUALIZACOES[0].versao;
+let bolinhaDeApoio = true;
+function atualizarBolinha() {
+  const botaoMenu = $('#engrenagem');
+  botaoMenu.classList.toggle('ponto-vermelho', haNotaNova());
+  botaoMenu.classList.toggle('ponto-roxo', !haNotaNova() && bolinhaDeApoio);
+}
+function marcarNotasVistas() {
+  if (!haNotaNova()) return;
+  aparelho.notaVista = ATUALIZACOES[0].versao;
+  guardarAparelho();
+  atualizarBolinha();
+}
 
 function canalDeAtualizacoes(aba) {
+  marcarNotasVistas();
   for (const a of ATUALIZACOES) {
     const caixa = painel(`Atualização ${a.versao}`, atualizacoesAbertas.has(a.versao),
       (aberto) => (aberto ? atualizacoesAbertas.add(a.versao) : atualizacoesAbertas.delete(a.versao)));
@@ -11169,7 +11197,7 @@ function abaSave(aba) {
     : '<li>Ainda sem registros: aparece aqui quando você ficar fora mais de 5 minutos.</li>'));
 }
 
-const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaDasMissoes, loja: abaLoja, mercado: abaMercado, raides: canalDeRaides, chat: abaChat, arena: abaArena, ranking: abaRanking, save: abaSave, instalar: abaInstalar, wiki: abaWiki };
+const ABAS = { bot: abaBot, hunt: abaHunt, caixa: abaCaixa, dex: abaDex, missoes: abaDasMissoes, loja: abaLoja, mercado: abaMercado, raides: canalDeRaides, chat: abaChat, atualizacoes: canalDeAtualizacoes, arena: abaArena, ranking: abaRanking, save: abaSave, instalar: abaInstalar, wiki: abaWiki };
 
 function desenharAba() {
   const aba = $('#aba');
@@ -11179,7 +11207,7 @@ function desenharAba() {
   aba.innerHTML = '';
   ABAS[abaAtual](aba);
   const tela = abaAtual === 'mercado' && secaoDoMercado === 'trocas' ? 'trocas' : vendoRaides() ? 'raide'
-    : abaAtual === 'chat' && canalDoChat === 'atualizacoes' ? 'atualizacoes' : abaAtual;
+    : abaAtual;
   if (DICAS[tela]) aba.prepend(painelDeDicas(tela));
   aba.scrollTop = rolagem;
   aba.style.minHeight = '';
@@ -11457,12 +11485,15 @@ function abrirApoio() {
 
 function menuDaEngrenagem() {
   painelDaEngrenagem = null;
+  bolinhaDeApoio = false; // abriu o menu: a bolinha roxa só volta na próxima vez que o jogo abrir
+  atualizarBolinha();
   const horario = aparelho.horario ?? 'auto';
   // agrupado por assunto: o que se usa mais no alto, as preferências no meio e a conta no fim (com o Sair por último)
   const grupos = [
     { itens: [['💜 Apoie o criador', 'Ajude com os custos do servidor (Pix)', abrirApoio, 'apoio']] },
     { itens: [['🏆 Ranking', 'Nível da conta, Pokédex e Liga', () => abrirPainelDaEngrenagem('ranking', 'Ranking')]] },
     { titulo: 'Ajuda', itens: [
+      [`🆕 Atualizações${haNotaNova() ? ' <i class="ponto-item"></i>' : ''}`, 'O que mudou em cada versão', () => abrirPainelDaEngrenagem('atualizacoes', 'Atualizações')],
       ['📖 Wiki', 'Tudo sobre o jogo, separado por tópicos', () => { topicoDaWiki = null; abrirPainelDaEngrenagem('wiki', 'Wiki'); }],
       ['🎓 Tutorial', 'Refazer o passo a passo com o Rotom', () => { fecharFicha(); iniciarTutorial(true); }],
     ] },
@@ -11524,7 +11555,15 @@ function desenharPainelDaEngrenagem() {
   $('#ficha').classList.remove('hidden');
   caixa.scrollTop = rolagem;
 }
-$('#engrenagem').onclick = menuDaEngrenagem;
+// com bolinha (vermelha ou roxa) no ⚙, o primeiro toque já abre as Atualizações: a bolinha leva a algo que vale ver,
+// e o menu (com o "Apoie o criador" no topo) fica a uma seta de distância
+$('#engrenagem').onclick = () => {
+  if (!haNotaNova() && !bolinhaDeApoio) return menuDaEngrenagem();
+  bolinhaDeApoio = false;
+  abrirPainelDaEngrenagem('atualizacoes', 'Atualizações');
+  atualizarBolinha();
+};
+atualizarBolinha();
 
 for (const id of [1, 4, 7]) {
   $('#iniciais').append(carta(id, ESPECIES[id].nome, {
@@ -11535,6 +11574,9 @@ for (const id of [1, 4, 7]) {
       estado.time = [p.uid];
       estado.ultimo = Date.now();
       estado.tutorial = 'pendente'; // o Rotom aparece depois do nickname
+      aparelho.notaVista = ATUALIZACOES[0].versao; // quem está começando não tem nota "nova" para ver
+      guardarAparelho();
+      atualizarBolinha();
       $('#inicio').classList.add('hidden');
       pedirApelido();
       mudou();
@@ -11611,11 +11653,26 @@ const bonusAtivos = () => [
 ].filter(Boolean);
 
 // monta a faixa uma vez por evento; depois só o relógio muda (para os ícones não piscarem)
+// a faixa fica recolhida numa linha só (nome, quantos bônus e o relógio); tocar nela abre a lista dos bônus.
+// Quando o evento começa ela abre sozinha por uns 10 segundos, se a pessoa não tocar antes.
+let eventoTocado = false;
 function montarEvento(faixa) {
-  const nome = el('b');
+  const bonus = bonusAtivos();
+  const nome = el('b', 'evento-nome');
   nome.textContent = `🎉 ${evento.nome}`;
-  const itens = bonusAtivos().map(([img, texto]) => el('span', 'bonus', `<img alt="" src="${SPRITES}/items/${img}.png">${texto}`));
-  faixa.replaceChildren(nome, ...itens, el('span', 'tempo'));
+  const linha = el('div', 'evento-linha');
+  linha.setAttribute('role', 'button');
+  linha.tabIndex = 0;
+  linha.append(nome, ...(bonus.length > 1 ? [el('small', 'evento-qtd', `· ${bonus.length} bônus`)] : []), el('span', 'tempo'), el('span', 'evento-seta', '▾'));
+  const lista = el('div', 'evento-lista');
+  lista.append(...bonus.map(([img, texto]) => el('span', 'bonus', `<img alt="" src="${SPRITES}/items/${img}.png">${texto}`)));
+  const alternar = () => { eventoTocado = true; faixa.classList.toggle('aberto'); };
+  linha.onclick = alternar;
+  linha.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternar(); } };
+  faixa.replaceChildren(linha, lista);
+  eventoTocado = false;
+  faixa.classList.add('aberto');
+  setTimeout(() => { if (!eventoTocado) faixa.classList.remove('aberto'); }, 10000);
 }
 
 function desenharEvento() {
