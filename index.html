@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261211222447">
+<meta name="versao" content="20261211223220">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -9933,6 +9933,12 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '11.12.26.12',
+    itens: [
+      '⚙ <b>Menu:</b> corrigido, o botão sempre abre o menu. As bolinhas só avisam.',
+    ],
+  },
+  {
     versao: '11.12.26.11',
     itens: [
       '🎉 <b>Eventos:</b> a faixa agora fica recolhida em uma linha. Toque nela para ver os bônus.',
@@ -9943,12 +9949,6 @@ const ATUALIZACOES = [
     versao: '11.12.26.10',
     itens: [
       '💜 <b>Apoie o criador:</b> o pedido de ajuda com os custos do servidor (Pix, opcional) agora é o primeiro item do menu ⚙.',
-    ],
-  },
-  {
-    versao: '11.12.26.9',
-    itens: [
-      'ℹ️ <b>Sobre:</b> agora dá para ajudar com os custos do servidor por Pix. É opcional e não dá vantagem no jogo.',
     ],
   },
 ];
@@ -11555,14 +11555,8 @@ function desenharPainelDaEngrenagem() {
   $('#ficha').classList.remove('hidden');
   caixa.scrollTop = rolagem;
 }
-// com bolinha (vermelha ou roxa) no ⚙, o primeiro toque já abre as Atualizações: a bolinha leva a algo que vale ver,
-// e o menu (com o "Apoie o criador" no topo) fica a uma seta de distância
-$('#engrenagem').onclick = () => {
-  if (!haNotaNova() && !bolinhaDeApoio) return menuDaEngrenagem();
-  bolinhaDeApoio = false;
-  abrirPainelDaEngrenagem('atualizacoes', 'Atualizações');
-  atualizarBolinha();
-};
+// o ⚙ sempre abre o menu; as bolinhas só avisam: a vermelha (nota nova) some ao abrir as Atualizações, a roxa ao abrir o menu
+$('#engrenagem').onclick = menuDaEngrenagem;
 atualizarBolinha();
 
 for (const id of [1, 4, 7]) {
