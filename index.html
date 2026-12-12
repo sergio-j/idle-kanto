@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261211210913">
+<meta name="versao" content="20261211211405">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -9334,6 +9334,8 @@ const tutNoSelect = (t) => !!(t.closest('select') || t.closest('label')?.querySe
 
 // alvo: o que fica iluminado. toque: o que a pessoa pode tocar (sem isso, só o "Próximo" avança).
 // avanca: 'toque' segue ao tocar; 'mudanca' segue quando ela escolhe outra opção.
+// passa: na volta pelos botões, tocar no botão iluminado também vale (vai para a aba e segue); nos outros passos só informativos, tocar no
+// que está iluminado equivale a "Próximo" sem acionar nada.
 // rever: o que muda quando o tutorial é refeito pelo menu ⚙. Quem já joga não deve mexer sem querer nas opções do Bot
 // (uma venda automática ligada vende Pokémon de verdade), então ali só o toque no botão Bot (que é só navegar) continua valendo.
 const PASSOS_DO_TUTORIAL = [
@@ -9349,17 +9351,17 @@ const PASSOS_DO_TUTORIAL = [
     texto: 'Aqui o jogo <b>vende sozinho</b> os Pokémon fracos que você captura. Toque numa opção (<i>Desligada</i> também vale).',
     rever: { toque: undefined, avanca: undefined, texto: 'Aqui o jogo <b>vende sozinho</b> (ou solta por doce) os Pokémon fracos que você captura, abaixo do IV que você escolher.' } },
   { alvo: tutSecao(/^Poções/), texto: 'E as <b>poções</b>: o jogo usa sozinho quando a vida do seu Pokémon baixa.' },
-  { alvo: tutNav('hunt'), texto: '<b>Hunt</b>: escolha onde caçar. Quanto mais forte você fica, mais lugares abrem.' },
-  { alvo: tutNav('caixa'), texto: '<b>Pokémon</b>: a sua caixa, o seu time de 6 e as evoluções.' },
-  { alvo: tutNav('dex'), texto: '<b>Dex</b>: todos os Pokémon que existem e os que você já capturou.' },
-  { alvo: tutNav('missoes'), texto: '<b>Missões</b>: tarefas do dia, ovos e prêmios.' },
-  { alvo: tutNav('loja'), texto: '<b>Loja</b>: bolas, poções e mais vagas na caixa.' },
-  { alvo: tutNav('mercado'), texto: '<b>Mercado</b>: compre e venda Pokémon com outros jogadores.' },
-  { alvo: tutNav('raides'), texto: '<b>Raides</b>: lute junto com a turma contra Pokémon lendários, em horários marcados.' },
-  { alvo: tutNav('chat'), texto: '<b>Chat</b>: converse com a turma e veja as novidades do jogo.' },
-  { alvo: tutNav('arena'), texto: '<b>Arena</b>: batalhe contra o time de outros jogadores e suba de posição.' },
+  { alvo: tutNav('hunt'), passa: true, texto: '<b>Hunt</b>: escolha onde caçar. Quanto mais forte você fica, mais lugares abrem.' },
+  { alvo: tutNav('caixa'), passa: true, texto: '<b>Pokémon</b>: a sua caixa, o seu time de 6 e as evoluções.' },
+  { alvo: tutNav('dex'), passa: true, texto: '<b>Dex</b>: todos os Pokémon que existem e os que você já capturou.' },
+  { alvo: tutNav('missoes'), passa: true, texto: '<b>Missões</b>: tarefas do dia, ovos e prêmios.' },
+  { alvo: tutNav('loja'), passa: true, texto: '<b>Loja</b>: bolas, poções e mais vagas na caixa.' },
+  { alvo: tutNav('mercado'), passa: true, texto: '<b>Mercado</b>: compre e venda Pokémon com outros jogadores.' },
+  { alvo: tutNav('raides'), passa: true, texto: '<b>Raides</b>: lute junto com a turma contra Pokémon lendários, em horários marcados.' },
+  { alvo: tutNav('chat'), passa: true, texto: '<b>Chat</b>: converse com a turma e veja as novidades do jogo.' },
+  { alvo: tutNav('arena'), passa: true, texto: '<b>Arena</b>: batalhe contra o time de outros jogadores e suba de posição.' },
   { alvo: () => $('#engrenagem'), texto: 'E neste <b>⚙</b> ficam a <b>Wiki</b> (todas as regras e a chance de captura), o <b>Ranking</b> e o modo escuro.' },
-  { texto: 'Pronto! Agora é só deixar o jogo rodar. Qualquer dúvida, chame a Wiki. Boa caçada! 🎉', ok: 'Jogar', ultimo: true },
+  { texto: 'Pronto! Agora é só deixar o jogo rodar. Qualquer dúvida, chame a Wiki. Boa caçada! 🎉', ok: 'Jogar', ultimo: true, antes: () => irParaAba('hunt') },
 ];
 
 let tutorial = null; // { i, rever, ultimo, raiz, ... } enquanto o tutorial está na tela
@@ -9450,6 +9452,13 @@ function tutGuarda(ev) {
   const alvo = p.alvo?.();
   if (p.toque && alvo?.contains(t) && p.toque(t)) {
     if (p.avanca === 'toque') setTimeout(tutProximo, 400);
+    return;
+  }
+  if (!p.toque && !p.ultimo && alvo?.contains(t)) { // passo só de olhar: tocar no que está iluminado vale como "Próximo"
+    if (p.passa) { setTimeout(tutProximo, 150); return; } // o botão funciona e leva à aba
+    ev.stopPropagation();
+    ev.preventDefault();
+    setTimeout(tutProximo, 0);
     return;
   }
   ev.stopPropagation();
@@ -9903,6 +9912,12 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '11.12.26.8',
+    itens: [
+      '🎓 <b>Tutorial:</b> na volta pelos botões (Hunt, Pokémon, Dex...) agora dá para tocar no botão iluminado.',
+    ],
+  },
+  {
     versao: '11.12.26.7',
     itens: [
       '⌨️ <b>Campos de número</b> (quantidade, preço, IV do Bot e outros) agora abrem só o teclado numérico no celular.',
@@ -9912,12 +9927,6 @@ const ATUALIZACOES = [
     versao: '11.12.26.6',
     itens: [
       '🎓 <b>Tutorial:</b> corrigido o toque no botão Bot ao refazer o tutorial pelo menu ⚙.',
-    ],
-  },
-  {
-    versao: '11.12.26.5',
-    itens: [
-      '🗂️ <b>Menu ⚙ reorganizado:</b> Ranking no alto, depois a ajuda (Wiki e Tutorial), as preferências (modo escuro, mapa, música e efeitos, dois por linha) e, no fim, a conta.',
     ],
   },
 ];
