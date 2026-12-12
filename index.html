@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261211211405">
+<meta name="versao" content="20261211213820">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -89,6 +89,7 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .menu-grupo.duas { grid-template-columns: 1fr 1fr; }
 .menu-grupo.duas button b { font-size: 14px; }
 .menu-grupo button.sair { border-color: #c03020; }
+.pix { display: inline-block; margin-top: 4px; padding: 4px 6px; border: 2px solid #888; border-radius: 4px; background: rgba(0, 0, 0, .06); font-size: 12px; word-break: break-all; user-select: all; }
 .menu-titulo { margin: 6px 0 -2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .65; text-align: left; }
 .menu-engrenagem button { display: grid; gap: 2px; text-align: left; padding: 8px 10px; }
 .menu-engrenagem small { font-weight: 400; color: #606870; }
@@ -1261,9 +1262,15 @@ const NOMES_TIPOS = {
 // o aviso de jogo de fã: curto na entrada e no começo, completo em ⚙ > Sobre o jogo
 const AVISO_DE_FA = 'Idle de Kanto é um jogo feito por fã, sem fins lucrativos. Pokémon e tudo relacionado pertencem à The Pokémon Company, que reserva todos os direitos.';
 const AVISO_DE_FA_COMPLETO = `<h3>Sobre o jogo</h3>
-  <p>O <b>Idle de Kanto</b> é um jogo criado por um fã, só por diversão e <b>sem fins lucrativos</b>: ninguém ganha dinheiro com ele.</p>
+  <p>O <b>Idle de Kanto</b> é um jogo criado por um fã, só por diversão e <b>sem fins lucrativos</b>: é grátis e ninguém ganha vantagem no jogo por pagar.</p>
   <p>Pokémon e os nomes, personagens, imagens e sons relacionados são propriedade da <b>The Pokémon Company</b>, que reserva todos os direitos.</p>
   <p>Este jogo não é oficial e não tem ligação com a empresa.</p>`;
+// ajuda voluntária com os custos do servidor; não dá nada em troca dentro do jogo
+const CHAVE_PIX = '1ece3dfe-ceca-4806-a8c1-5ba768b038eb';
+const LINK_PIX = 'https://nubank.com.br/cobrar/sngy8/6b1c97d7-1147-4002-86c3-51e6544ff8b8'; // pedido de Pix sem valor: cada um digita quanto quer dar
+const AVISO_DE_APOIO = `<h3>Ajudar com os custos</h3>
+  <p>Se quiser, dá para ajudar com os custos do servidor. É <b>totalmente opcional</b> e não dá nenhuma vantagem no jogo.</p>
+  <p>Toque em <b>Abrir o Pix</b> (serve de qualquer banco) ou copie a chave aleatória:<br><code class="pix">${CHAVE_PIX}</code></p>`;
 
 const MAPAS = {
   // o campo é aberto e cheio de flores; a floresta é fechada, escura, com clareiras e quase sem flor
@@ -9912,6 +9919,12 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '11.12.26.9',
+    itens: [
+      'ℹ️ <b>Sobre:</b> agora dá para ajudar com os custos do servidor por Pix. É opcional e não dá vantagem no jogo.',
+    ],
+  },
+  {
     versao: '11.12.26.8',
     itens: [
       '🎓 <b>Tutorial:</b> na volta pelos botões (Hunt, Pokémon, Dex...) agora dá para tocar no botão iluminado.',
@@ -9921,12 +9934,6 @@ const ATUALIZACOES = [
     versao: '11.12.26.7',
     itens: [
       '⌨️ <b>Campos de número</b> (quantidade, preço, IV do Bot e outros) agora abrem só o teclado numérico no celular.',
-    ],
-  },
-  {
-    versao: '11.12.26.6',
-    itens: [
-      '🎓 <b>Tutorial:</b> corrigido o toque no botão Bot ao refazer o tutorial pelo menu ⚙.',
     ],
   },
 ];
@@ -11428,6 +11435,23 @@ aplicarTema();
 // a engrenagem, ao lado do dinheiro: o que não precisa de botão na barra
 let painelDaEngrenagem = null; // { chave, titulo }: o Ranking ou o Salvar abertos por cima do jogo, no lugar do menu
 
+// ⚙ > Sobre: o aviso de jogo de fã e, no fim, o pedido (opcional) de ajuda com os custos do servidor
+function abrirSobre() {
+  janela(AVISO_DE_FA_COMPLETO + AVISO_DE_APOIO, [['Ok']]);
+  const copiar = botao('📋 Copiar chave Pix', async () => {
+    try { await navigator.clipboard.writeText(CHAVE_PIX); } catch {
+      const faixa = document.createRange(); // sem permissão de copiar: deixa a chave selecionada para copiar à mão
+      faixa.selectNodeContents($('#aviso .pix'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(faixa);
+    }
+    copiar.textContent = '✔ Chave copiada';
+  });
+  const abrir = botao('💜 Abrir o Pix', () => window.open(LINK_PIX, '_blank', 'noopener'), 'comprar');
+  $('#aviso .caixa').insertBefore(abrir, $('#aviso .caixa .linha'));
+  $('#aviso .caixa').insertBefore(copiar, $('#aviso .caixa .linha'));
+}
+
 function menuDaEngrenagem() {
   painelDaEngrenagem = null;
   const horario = aparelho.horario ?? 'auto';
@@ -11457,7 +11481,7 @@ function menuDaEngrenagem() {
     { titulo: 'Conta e aplicativo', itens: [
       !COM_LOGIN && ['Salvar / Carregar', 'Levar o progresso para outro aparelho', () => abrirPainelDaEngrenagem('save', 'Salvar / Carregar')],
       !noAppInstalado() && ['📲 Instalar o jogo', 'Ícone na tela inicial ou na área de trabalho', () => { plataformaEscolhida = null; abrirPainelDaEngrenagem('instalar', 'Instalar o jogo'); }],
-      ['ℹ️ Sobre', 'Jogo de fã, sem fins lucrativos', () => janela(AVISO_DE_FA_COMPLETO, [['Ok']])],
+      ['ℹ️ Sobre', 'Jogo de fã e como ajudar com os custos', abrirSobre],
       COM_LOGIN && ['🚪 Sair da conta', 'Desconecta a conta Google deste aparelho', () => perguntar('<p>Sair da conta neste aparelho?</p>', sairDaConta), 'sair'],
     ] },
   ];
