@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261211205743">
+<meta name="versao" content="20261211210613">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -9321,7 +9321,7 @@ function abaWiki(aba) {
 <script>
 // O tutorial de quem está começando: o Rotom puxa conversa, faz a pessoa mexer no Bot (a única coisa que precisa aprender)
 // e dá uma volta rápida pelos outros botões. `estado.tutorial` fica 'pendente' até acabar (ou pular); só quem escolhe o
-// primeiro Pokémon passa por ele, e o menu ⚙ deixa rever (nesse caso nada é obrigatório e nada muda no save).
+// primeiro Pokémon passa por ele, e o menu ⚙ deixa rever (nesse caso só o toque no Bot vale; o resto é só olhar e nada muda no save).
 const TUTORIAL_ROTOM = 479;
 
 // o que cada passo destaca: o elemento é procurado de novo a cada instante, porque as abas se redesenham sozinhas
@@ -9331,17 +9331,21 @@ const tutMarca = (texto) => () => [...document.querySelectorAll('#aba label.marc
 const tutNoSelect = (t) => !!(t.closest('select') || t.closest('label')?.querySelector('select'));
 
 // alvo: o que fica iluminado. toque: o que a pessoa pode tocar (sem isso, só o "Próximo" avança).
-// avanca: 'toque' segue ao tocar; 'mudanca' segue quando ela escolhe outra opção
+// avanca: 'toque' segue ao tocar; 'mudanca' segue quando ela escolhe outra opção.
+// rever: o que muda quando o tutorial é refeito pelo menu ⚙. Quem já joga não deve mexer sem querer nas opções do Bot
+// (uma venda automática ligada vende Pokémon de verdade), então ali só o toque no botão Bot (que é só navegar) continua valendo.
 const PASSOS_DO_TUTORIAL = [
   { texto: 'Bzzt! Olá, treinador! 👋 Eu sou o <b>Rotom</b> e vou te mostrar o jogo em um minutinho.', ok: 'Vamos lá!', antes: () => irParaAba('hunt') },
   { alvo: () => $('#mapa'), texto: 'Aqui o seu Pokémon <b>caça sozinho</b>: luta, derruba os selvagens e captura. Você não precisa ficar tocando.' },
   { alvo: tutNav('bot'), toque: (t) => !!t.closest('[data-aba=bot]'), avanca: 'toque',
     texto: 'A única coisa que você precisa aprender é o <b>Bot</b>. Toque nele!' },
   { alvo: tutSecao(/^Captura/), toque: tutNoSelect, avanca: 'mudanca',
-    texto: 'Aqui você escolhe <b>o que capturar</b> e <b>com qual bola</b>. Toque numa das bolas e escolha outra (as melhores capturam mais, mas custam mais).' },
+    texto: 'Aqui você escolhe <b>o que capturar</b> e <b>com qual bola</b>. Toque numa das bolas e escolha outra (as melhores capturam mais, mas custam mais).',
+    rever: { toque: undefined, avanca: undefined, texto: 'Aqui você escolhe <b>o que capturar</b> e <b>com qual bola</b>. As melhores bolas capturam mais, mas custam mais.' } },
   { alvo: tutMarca('Comprar bolas'), texto: 'As bolas acabam, né? Com isto ligado o jogo <b>compra mais sozinho</b>. Já deixei ligado para você.' },
   { alvo: tutSecao(/^(Venda|Soltura)/), toque: (t) => !!t.closest('button'), avanca: 'toque',
-    texto: 'Aqui o jogo <b>vende sozinho</b> os Pokémon fracos que você captura. Toque numa opção (<i>Desligada</i> também vale).' },
+    texto: 'Aqui o jogo <b>vende sozinho</b> os Pokémon fracos que você captura. Toque numa opção (<i>Desligada</i> também vale).',
+    rever: { toque: undefined, avanca: undefined, texto: 'Aqui o jogo <b>vende sozinho</b> (ou solta por doce) os Pokémon fracos que você captura, abaixo do IV que você escolher.' } },
   { alvo: tutSecao(/^Poções/), texto: 'E as <b>poções</b>: o jogo usa sozinho quando a vida do seu Pokémon baixa.' },
   { alvo: tutNav('hunt'), texto: '<b>Hunt</b>: escolha onde caçar. Quanto mais forte você fica, mais lugares abrem.' },
   { alvo: tutNav('caixa'), texto: '<b>Pokémon</b>: a sua caixa, o seu time de 6 e as evoluções.' },
@@ -9357,6 +9361,11 @@ const PASSOS_DO_TUTORIAL = [
 ];
 
 let tutorial = null; // { i, rever, ultimo, raiz, ... } enquanto o tutorial está na tela
+// o passo de agora, já com o que muda quando o tutorial é refeito
+const tutPasso = () => {
+  const p = PASSOS_DO_TUTORIAL[tutorial.i];
+  return p && tutorial.rever && p.rever ? { ...p, ...p.rever } : p;
+};
 let tutorialAgendado = false;
 
 // espera as janelas (escolha do primeiro Pokémon, nickname, login) fecharem antes de começar
@@ -9393,7 +9402,7 @@ function iniciarTutorial(rever = false) {
 function tutProximo() {
   if (!tutorial) return;
   tutorial.i++;
-  const p = PASSOS_DO_TUTORIAL[tutorial.i];
+  const p = tutPasso();
   if (!p) return tutFim();
   p.antes?.();
   const { fala } = tutorial;
@@ -9401,7 +9410,7 @@ function tutProximo() {
   fala.querySelector('small').textContent = `${tutorial.i + 1}/${PASSOS_DO_TUTORIAL.length}`;
   const acoes = fala.querySelector('.tut-acoes');
   acoes.replaceChildren();
-  const exige = p.toque && !tutorial.rever; // passo em que a pessoa precisa mexer
+  const exige = !!p.toque; // passo em que a pessoa precisa mexer
   if (!p.ultimo) acoes.append(botao('Pular tutorial', tutFim));
   acoes.append(botao(exige ? 'Pular passo' : p.ok ?? 'Próximo', tutProximo, exige ? '' : 'comprar'));
   tutorial.ultimo = null;
@@ -9411,7 +9420,7 @@ function tutProximo() {
 // ilumina o alvo e põe o Rotom do lado oposto, para não tampar o que está sendo mostrado
 function tutPosicionar() {
   if (!tutorial) return;
-  const alvo = PASSOS_DO_TUTORIAL[tutorial.i]?.alvo?.();
+  const alvo = tutPasso()?.alvo?.();
   const { fala, foco, escuro } = tutorial;
   if (!alvo?.isConnected) {
     foco.style.display = 'none';
@@ -9435,9 +9444,9 @@ function tutGuarda(ev) {
   if (!tutorial) return;
   const t = ev.target;
   if (t.closest('#tut, #aviso, #ficha')) return;
-  const p = PASSOS_DO_TUTORIAL[tutorial.i];
+  const p = tutPasso();
   const alvo = p.alvo?.();
-  if (!tutorial.rever && p.toque && alvo?.contains(t) && p.toque(t)) {
+  if (p.toque && alvo?.contains(t) && p.toque(t)) {
     if (p.avanca === 'toque') setTimeout(tutProximo, 400);
     return;
   }
@@ -9450,8 +9459,8 @@ function tutGuarda(ev) {
 
 function tutMudanca(ev) {
   if (!tutorial) return;
-  const p = PASSOS_DO_TUTORIAL[tutorial.i];
-  if (p.avanca === 'mudanca' && !tutorial.rever && p.alvo?.()?.contains(ev.target)) setTimeout(tutProximo, 500);
+  const p = tutPasso();
+  if (p.avanca === 'mudanca' && p.alvo?.()?.contains(ev.target)) setTimeout(tutProximo, 500);
 }
 
 function tutFim() {
@@ -9892,6 +9901,12 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '11.12.26.6',
+    itens: [
+      '🎓 <b>Tutorial:</b> corrigido o toque no botão Bot ao refazer o tutorial pelo menu ⚙.',
+    ],
+  },
+  {
     versao: '11.12.26.5',
     itens: [
       '🗂️ <b>Menu ⚙ reorganizado:</b> Ranking no alto, depois a ajuda (Wiki e Tutorial), as preferências (modo escuro, mapa, música e efeitos, dois por linha) e, no fim, a conta.',
@@ -9905,13 +9920,6 @@ const ATUALIZACOES = [
       '🤖 O <b>Bot</b> agora fica na barra de baixo, e o <b>Ranking</b> foi para o menu ⚙.',
       '🎓 <b>Tutorial</b> com o Rotom para quem está começando. Dá para refazer quando quiser no menu ⚙.',
       'ℹ️ <b>Sobre</b> no menu ⚙: o Idle de Kanto é um jogo de fã, sem fins lucrativos; Pokémon pertence à The Pokémon Company.',
-    ],
-  },
-  {
-    versao: '11.12.26.3',
-    itens: [
-      '⚔ <b>Caçada mais viva:</b> quem ataca dá um bote curto no alvo e quem apanha treme de leve.',
-      '💥 O evento de Fúria agora se chama <b>Dano na caçada</b>.',
     ],
   },
 ];
