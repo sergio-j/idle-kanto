@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261211210613">
+<meta name="versao" content="20261211210913">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -3870,6 +3870,7 @@ function campoNumero(rotulo, valor, aoMudar) {
   const l = el('label', null, rotulo);
   const i = el('input');
   i.type = 'number';
+  i.inputMode = 'numeric';
   i.min = 0;
   i.max = 100;
   i.value = valor;
@@ -4040,7 +4041,7 @@ function escolherExpCandy(uid) {
   let campo;
   const quantas = () => Math.max(0, Math.min(maximo, Math.floor(Number(campo.value) || 0)));
   janela(`<h3>Exp Candy em ${ESPECIES[p.id].nome}</h3>
-    <label>Quantas (até ${comPontos(maximo)})<input type="number" id="quantas-exp" min="1" max="${maximo}" value="${maximo}"></label>
+    <label>Quantas (até ${comPontos(maximo)})<input type="number" inputmode="numeric" id="quantas-exp" min="1" max="${maximo}" value="${maximo}"></label>
     <p id="depois-exp"></p>`, [
     ['Usar', () => { usarExpCandy(uid, quantas()); mudou(); abrirFicha(uid); }, 'comprar'],
     ['Cancelar'],
@@ -4874,6 +4875,7 @@ function abrirAnunciar() {
   campoBusca.autocomplete = 'off';
   const campoQtd = el('input');
   campoQtd.type = 'number';
+  campoQtd.inputMode = 'numeric';
   campoQtd.min = 1;
   const rotuloQtd = el('label', null, 'Quantidade de doces');
   rotuloQtd.append(campoQtd);
@@ -9901,6 +9903,12 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '11.12.26.7',
+    itens: [
+      '⌨️ <b>Campos de número</b> (quantidade, preço, IV do Bot e outros) agora abrem só o teclado numérico no celular.',
+    ],
+  },
+  {
     versao: '11.12.26.6',
     itens: [
       '🎓 <b>Tutorial:</b> corrigido o toque no botão Bot ao refazer o tutorial pelo menu ⚙.',
@@ -9910,16 +9918,6 @@ const ATUALIZACOES = [
     versao: '11.12.26.5',
     itens: [
       '🗂️ <b>Menu ⚙ reorganizado:</b> Ranking no alto, depois a ajuda (Wiki e Tutorial), as preferências (modo escuro, mapa, música e efeitos, dois por linha) e, no fim, a conta.',
-    ],
-  },
-  {
-    versao: '11.12.26.4',
-    itens: [
-      '🌅 <b>Dia e noite:</b> o mapa da caçada esquenta no fim da tarde e escurece à noite, pelo horário do seu aparelho. No menu ⚙ dá para deixar sempre de dia ou sempre de noite.',
-      '🌲 <b>Campo e Floresta</b> mudaram: o Campo ficou aberto e cheio de flores, e a Floresta ficou fechada e escura.',
-      '🤖 O <b>Bot</b> agora fica na barra de baixo, e o <b>Ranking</b> foi para o menu ⚙.',
-      '🎓 <b>Tutorial</b> com o Rotom para quem está começando. Dá para refazer quando quiser no menu ⚙.',
-      'ℹ️ <b>Sobre</b> no menu ⚙: o Idle de Kanto é um jogo de fã, sem fins lucrativos; Pokémon pertence à The Pokémon Company.',
     ],
   },
 ];
@@ -10487,6 +10485,7 @@ function secaoDePresente() {
   rotuloQuem.append(quem);
   const numero = el('input');
   numero.type = 'number';
+  numero.inputMode = 'numeric'; // teclado só de números no celular
   numero.id = 'presente-numero';
   numero.min = 1;
   numero.max = ESPECIES.length - 1;
