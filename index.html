@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="20261211205249">
+<meta name="versao" content="20261211205743">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#306850">
 <title>Meu Idle de Kanto</title>
@@ -85,6 +85,11 @@ input[type=number], input[type=text] { width: 100%; font: inherit; padding: 4px;
 .topo-modal button.x-fechar { padding: 2px 10px; font-weight: 700; }
 .lista-rolavel { max-height: 34vh; overflow-y: auto; margin: 6px 0; }
 .menu-engrenagem { display: grid; gap: 8px; margin: 8px 0; }
+.menu-grupo { display: grid; gap: 8px; }
+.menu-grupo.duas { grid-template-columns: 1fr 1fr; }
+.menu-grupo.duas button b { font-size: 14px; }
+.menu-grupo button.sair { border-color: #c03020; }
+.menu-titulo { margin: 6px 0 -2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .65; text-align: left; }
 .menu-engrenagem button { display: grid; gap: 2px; text-align: left; padding: 8px 10px; }
 .menu-engrenagem small { font-weight: 400; color: #606870; }
 .medalhas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0; }
@@ -9887,6 +9892,12 @@ setTimeout(marcarBotaoDasMissoes, 10000);
 // A cada publicação entra uma nova aqui, no topo, e a mais antiga sai: ficam só 3. O nome é a data (dia.mês.ano) e um número.
 const ATUALIZACOES = [
   {
+    versao: '11.12.26.5',
+    itens: [
+      '🗂️ <b>Menu ⚙ reorganizado:</b> Ranking no alto, depois a ajuda (Wiki e Tutorial), as preferências (modo escuro, mapa, música e efeitos, dois por linha) e, no fim, a conta.',
+    ],
+  },
+  {
     versao: '11.12.26.4',
     itens: [
       '🌅 <b>Dia e noite:</b> o mapa da caçada esquenta no fim da tarde e escurece à noite, pelo horário do seu aparelho. No menu ⚙ dá para deixar sempre de dia ou sempre de noite.',
@@ -9901,15 +9912,6 @@ const ATUALIZACOES = [
     itens: [
       '⚔ <b>Caçada mais viva:</b> quem ataca dá um bote curto no alvo e quem apanha treme de leve.',
       '💥 O evento de Fúria agora se chama <b>Dano na caçada</b>.',
-    ],
-  },
-  {
-    versao: '11.12.26.2',
-    itens: [
-      '📖 <b>Wiki</b> no menu ⚙: tudo do jogo separado por tópicos, com a chance de captura de qualquer Pokémon e a tabela de preços.',
-      '🎒 <b>Bolsa:</b> toque numa bola ou poção para vender as que sobram, pela metade do preço da Loja.',
-      '🛒 <b>Preços novos:</b> Poké Ball ₽5, Great ₽50, Ultra ₽100; poções ₽25, ₽50, ₽100 e ₽200.',
-      '🔧 Os cards do time da raide e da arena não crescem mais ao selecionar. O perfil agora abre só tocando no seu nome lá em cima.',
     ],
   },
 ];
@@ -11412,31 +11414,47 @@ let painelDaEngrenagem = null; // { chave, titulo }: o Ranking ou o Salvar abert
 
 function menuDaEngrenagem() {
   painelDaEngrenagem = null;
-  const itens = [['📖 Wiki', 'Tudo sobre o jogo, separado por tópicos', () => { topicoDaWiki = null; abrirPainelDaEngrenagem('wiki', 'Wiki'); }]];
-  itens.push(['🏆 Ranking', 'Nível da conta, Pokédex e Liga', () => abrirPainelDaEngrenagem('ranking', 'Ranking')]);
-  itens.push(['ℹ️ Sobre', 'Jogo de fã, sem fins lucrativos', () => janela(AVISO_DE_FA_COMPLETO, [['Ok']])]);
-  itens.push(['🎓 Tutorial', 'Refazer o passo a passo com o Rotom', () => { fecharFicha(); iniciarTutorial(true); }]);
-  itens.push([modoEscuro() ? '🌞 Modo claro' : '🌙 Modo escuro', modoEscuro() ? 'Voltar às cores do dia' : 'Para jogar à noite sem doer o olho',
-    () => { alternarTema(); menuDaEngrenagem(); }]);
   const horario = aparelho.horario ?? 'auto';
-  itens.push([horario === 'dia' ? '☀️ Mapa: sempre de dia' : horario === 'noite' ? '🌌 Mapa: sempre de noite' : '🌗 Mapa: pelo horário',
-    'Toque para trocar: pelo horário, sempre de dia ou sempre de noite',
-    () => {
-      if (horario === 'auto') aparelho.horario = 'dia';
-      else if (horario === 'dia') aparelho.horario = 'noite';
-      else delete aparelho.horario;
-      guardarAparelho();
-      menuDaEngrenagem();
-    }]);
-  if (!COM_LOGIN) itens.push(['Salvar / Carregar', 'Levar o progresso para outro aparelho', () => abrirPainelDaEngrenagem('save', 'Salvar / Carregar')]);
-  itens.push([musicaLigada() ? '🎵 Música ligada' : '🎵 Música desligada', musicaLigada() ? 'Toque para desligar' : 'Toque para ligar',
-    () => { alternar('musica', musicaLigada()); menuDaEngrenagem(); }]);
-  itens.push([somLigado() ? '🔊 Efeitos ligados' : '🔇 Efeitos desligados', somLigado() ? 'Golpes e bolas. Toque para desligar' : 'Toque para ligar',
-    () => { alternar('som', somLigado()); menuDaEngrenagem(); }]);
-  if (!noAppInstalado()) itens.push(['📲 Instalar o jogo', 'Ícone na tela inicial ou na área de trabalho', () => { plataformaEscolhida = null; abrirPainelDaEngrenagem('instalar', 'Instalar o jogo'); }]);
-  if (COM_LOGIN) itens.push(['🚪 Sair da conta', 'Desconecta a conta Google deste aparelho', () => perguntar('<p>Sair da conta neste aparelho?</p>', sairDaConta)]);
+  // agrupado por assunto: o que se usa mais no alto, as preferências no meio e a conta no fim (com o Sair por último)
+  const grupos = [
+    { itens: [['🏆 Ranking', 'Nível da conta, Pokédex e Liga', () => abrirPainelDaEngrenagem('ranking', 'Ranking')]] },
+    { titulo: 'Ajuda', itens: [
+      ['📖 Wiki', 'Tudo sobre o jogo, separado por tópicos', () => { topicoDaWiki = null; abrirPainelDaEngrenagem('wiki', 'Wiki'); }],
+      ['🎓 Tutorial', 'Refazer o passo a passo com o Rotom', () => { fecharFicha(); iniciarTutorial(true); }],
+    ] },
+    { titulo: 'Preferências', lado: true, itens: [ // botões de ligar e desligar: dois por linha
+      [modoEscuro() ? '🌞 Modo claro' : '🌙 Modo escuro', modoEscuro() ? 'Voltar ao dia' : 'Para jogar à noite',
+        () => { alternarTema(); menuDaEngrenagem(); }],
+      [horario === 'dia' ? '☀️ Mapa: dia' : horario === 'noite' ? '🌌 Mapa: noite' : '🌗 Mapa: horário', 'Toque para trocar',
+        () => {
+          if (horario === 'auto') aparelho.horario = 'dia';
+          else if (horario === 'dia') aparelho.horario = 'noite';
+          else delete aparelho.horario;
+          guardarAparelho();
+          menuDaEngrenagem();
+        }],
+      ['🎵 Música', musicaLigada() ? 'Ligada' : 'Desligada',
+        () => { alternar('musica', musicaLigada()); menuDaEngrenagem(); }],
+      [somLigado() ? '🔊 Efeitos' : '🔇 Efeitos', somLigado() ? 'Ligados' : 'Desligados',
+        () => { alternar('som', somLigado()); menuDaEngrenagem(); }],
+    ] },
+    { titulo: 'Conta e aplicativo', itens: [
+      !COM_LOGIN && ['Salvar / Carregar', 'Levar o progresso para outro aparelho', () => abrirPainelDaEngrenagem('save', 'Salvar / Carregar')],
+      !noAppInstalado() && ['📲 Instalar o jogo', 'Ícone na tela inicial ou na área de trabalho', () => { plataformaEscolhida = null; abrirPainelDaEngrenagem('instalar', 'Instalar o jogo'); }],
+      ['ℹ️ Sobre', 'Jogo de fã, sem fins lucrativos', () => janela(AVISO_DE_FA_COMPLETO, [['Ok']])],
+      COM_LOGIN && ['🚪 Sair da conta', 'Desconecta a conta Google deste aparelho', () => perguntar('<p>Sair da conta neste aparelho?</p>', sairDaConta), 'sair'],
+    ] },
+  ];
   const lista = el('div', 'menu-engrenagem');
-  for (const [titulo, detalhe, acao] of itens) lista.append(botao(`<b>${titulo}</b><small>${detalhe}</small>`, acao));
+  for (const { titulo, lado, itens } of grupos) {
+    if (titulo) lista.append(el('h4', 'menu-titulo', titulo));
+    const bloco = el('div', lado ? 'menu-grupo duas' : 'menu-grupo');
+    for (const item of itens.filter(Boolean)) {
+      const [nome, detalhe, acao, classe] = item;
+      bloco.append(botao(`<b>${nome}</b><small>${detalhe}</small>`, acao, classe));
+    }
+    lista.append(bloco);
+  }
   $('#ficha .caixa').replaceChildren(topoDoModal('Menu', fecharFicha), lista);
   $('#ficha').classList.remove('hidden');
 }
